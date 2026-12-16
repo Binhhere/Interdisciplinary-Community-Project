@@ -756,43 +756,54 @@
 
         <div class="ribbon-sep"></div>
 
-        <!-- Canvas Dimensions Dropdown -->
-        <div class="ribbon-item">
-          <Dropdown @on-click="onSelectCanvasPreset">
+        <!-- Canvas Dimensions Popover (native DOM, avoids ViewUIPlus _erd unmount crash) -->
+        <div class="ribbon-item popover-anchor">
+          <button
+            type="button"
+            :class="['ribbon-text-btn', activePopover === 'canvas-size' && 'active']"
+            title="Đổi kích thước khung thiệp chuẩn Canva"
+            @click="togglePopover('canvas-size')"
+          >
+            <Icon type="ios-card" size="14" color="#1F385C" />
+            <span>{{ currentDimensionLabel }}</span>
+            <Icon type="ios-arrow-down" size="11" />
+          </button>
+
+          <div v-if="activePopover === 'canvas-size'" class="canva-popover size-popover">
+            <div class="popover-title">Kích thước khung thiệp</div>
             <button
               type="button"
-              class="ribbon-text-btn"
-              title="Đổi kích thước khung thiệp chuẩn Canva"
+              class="size-option-btn"
+              @click="onSelectCanvasPreset('standard')"
             >
-              <Icon type="ios-card" size="14" color="#1F385C" />
-              <span>{{ currentDimensionLabel }}</span>
-              <Icon type="ios-arrow-down" size="11" />
+              <strong>Chuẩn Doanh Nghiệp</strong>
+              <span>1200 × 630 px</span>
             </button>
-            <template #list>
-              <DropdownMenu>
-                <DropdownItem name="standard">
-                  <Icon type="md-tablet-landscape" />
-                  <strong>Chuẩn Doanh Nghiệp</strong>
-                  (1200 × 630 px)
-                </DropdownItem>
-                <DropdownItem name="compact">
-                  <Icon type="md-card" />
-                  <strong>Thiệp Tiêu Chuẩn</strong>
-                  (900 × 600 px)
-                </DropdownItem>
-                <DropdownItem name="square">
-                  <Icon type="md-square" />
-                  <strong>Thiệp Vuông Đồng Đội</strong>
-                  (1080 × 1080 px)
-                </DropdownItem>
-                <DropdownItem name="a5">
-                  <Icon type="md-document" />
-                  <strong>Thư Khen Thưởng A5</strong>
-                  (1748 × 1240 px)
-                </DropdownItem>
-              </DropdownMenu>
-            </template>
-          </Dropdown>
+            <button
+              type="button"
+              class="size-option-btn"
+              @click="onSelectCanvasPreset('compact')"
+            >
+              <strong>Thiệp Tiêu Chuẩn</strong>
+              <span>900 × 600 px</span>
+            </button>
+            <button
+              type="button"
+              class="size-option-btn"
+              @click="onSelectCanvasPreset('square')"
+            >
+              <strong>Thiệp Vuông Đồng Đội</strong>
+              <span>1080 × 1080 px</span>
+            </button>
+            <button
+              type="button"
+              class="size-option-btn"
+              @click="onSelectCanvasPreset('a5')"
+            >
+              <strong>Thư Khen Thưởng A5</strong>
+              <span>1748 × 1240 px</span>
+            </button>
+          </div>
         </div>
 
         <div class="ribbon-sep"></div>
@@ -921,6 +932,7 @@ const canvasBgColor = ref('#0B1728');
 const currentDimensionLabel = ref('Khung thiệp: 900 × 600 px');
 
 const onSelectCanvasPreset = (name: string) => {
+  activePopover.value = null;
   if (!canvasEditor) return;
   const presets: Record<string, { w: number; h: number; label: string }> = {
     standard: { w: 1200, h: 630, label: 'Khung thiệp: 1200 × 630 px' },
@@ -1448,16 +1460,7 @@ const deleteElement = () => {
   z-index: 35;
   user-select: none;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  overflow-x: auto;
-  overflow-y: hidden;
-
-  &::-webkit-scrollbar {
-    height: 3px;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 3px;
-  }
+  overflow: visible;
 }
 
 .ribbon-left {
@@ -2030,6 +2033,38 @@ const deleteElement = () => {
       color: #1e293b;
       min-width: 36px;
       text-align: right;
+    }
+  }
+}
+
+.size-popover {
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .size-option-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 7px 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    color: #1e293b;
+    transition: all 0.12s ease;
+
+    span {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    &:hover {
+      background: #ede9fe;
+      border-color: #7d2ae8;
     }
   }
 }

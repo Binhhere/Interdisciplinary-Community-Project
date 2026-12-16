@@ -32,27 +32,27 @@
         <span>Hình Dạng & Khung Viền</span>
       </div>
       <div class="shapes-grid">
-        <div class="shape-card" title="Khung chữ nhật bo góc" @click="addCardFrame">
+        <div class="shape-card" title="Khung chữ nhật bo góc" @click="addCardFrame()">
           <div class="shape-preview rect-frame"></div>
           <span class="shape-label">Khung thẻ</span>
         </div>
-        <div class="shape-card" title="Huy hiệu tròn" @click="addCircleBadge">
+        <div class="shape-card" title="Huy hiệu tròn" @click="addCircleBadge()">
           <div class="shape-preview circle-badge"></div>
           <span class="shape-label">Hình tròn</span>
         </div>
-        <div class="shape-card" title="Ngôi sao vinh danh" @click="addHonorStar">
+        <div class="shape-card" title="Ngôi sao vinh danh" @click="addHonorStar()">
           <div class="shape-preview star-badge">★</div>
           <span class="shape-label">Ngôi sao</span>
         </div>
-        <div class="shape-card" title="Tam giác định hướng" @click="addTriangle">
+        <div class="shape-card" title="Tam giác định hướng" @click="addTriangle()">
           <div class="shape-preview triangle-badge">▲</div>
           <span class="shape-label">Tam giác</span>
         </div>
-        <div class="shape-card" title="Lục giác Kaizen" @click="addKaizenHexagon">
+        <div class="shape-card" title="Lục giác Kaizen" @click="addKaizenHexagon()">
           <div class="shape-preview hexagon-badge">⬢</div>
           <span class="shape-label">Lục giác</span>
         </div>
-        <div class="shape-card" title="Khung viền vàng sang trọng" @click="addGoldBorderBox">
+        <div class="shape-card" title="Khung viền vàng sang trọng" @click="addGoldBorderBox()">
           <div class="shape-preview gold-border-box"></div>
           <span class="shape-label">Viền vàng</span>
         </div>
@@ -66,11 +66,11 @@
         <span>Đường Kẻ & Phân Cách</span>
       </div>
       <div class="lines-grid">
-        <div class="line-card" title="Đường kẻ vàng phân cách" @click="addGoldenDivider">
+        <div class="line-card" title="Đường kẻ vàng phân cách" @click="addGoldenDivider()">
           <div class="line-visual golden-line"></div>
           <span class="line-label">Kẻ vàng Kaizen</span>
         </div>
-        <div class="line-card" title="Đường kẻ nét đứt trang nhã" @click="addDashedDivider">
+        <div class="line-card" title="Đường kẻ nét đứt trang nhã" @click="addDashedDivider()">
           <div class="line-visual dashed-line"></div>
           <span class="line-label">Nét đứt</span>
         </div>
@@ -246,7 +246,7 @@ const matchesSection = (sec: string) => {
 const brushColor = ref('#D4AF37');
 
 // 1. ADD SHAPES
-const addCardFrame = (event?: any) => {
+const addCardFrame = () => {
   cancelDraw();
   const rect = new fabric.Rect({
     ...defaultPosition,
@@ -259,10 +259,10 @@ const addCardFrame = (event?: any) => {
     height: 280,
     name: 'Khung thẻ bo góc',
   });
-  canvasEditor.addBaseType(rect, { center: true, event });
+  canvasEditor.addBaseType(rect, { center: true });
 };
 
-const addCircleBadge = (event?: any) => {
+const addCircleBadge = () => {
   cancelDraw();
   const circle = new fabric.Circle({
     ...defaultPosition,
@@ -272,10 +272,10 @@ const addCircleBadge = (event?: any) => {
     strokeWidth: 3,
     name: 'Huy hiệu tròn',
   });
-  canvasEditor.addBaseType(circle, { center: true, event });
+  canvasEditor.addBaseType(circle, { center: true });
 };
 
-const addHonorStar = (event?: any) => {
+const addHonorStar = () => {
   cancelDraw();
   // Generate 5-point star
   const points = [
@@ -299,10 +299,10 @@ const addHonorStar = (event?: any) => {
     height: 180,
     name: 'Ngôi sao vinh danh',
   });
-  canvasEditor.addBaseType(star, { center: true, event });
+  canvasEditor.addBaseType(star, { center: true });
 };
 
-const addTriangle = (event?: any) => {
+const addTriangle = () => {
   cancelDraw();
   const triangle = new fabric.Triangle({
     ...defaultPosition,
@@ -311,10 +311,10 @@ const addTriangle = (event?: any) => {
     fill: '#2D6A4F',
     name: 'Tam giác an toàn',
   });
-  canvasEditor.addBaseType(triangle, { center: true, event });
+  canvasEditor.addBaseType(triangle, { center: true });
 };
 
-const addKaizenHexagon = (event?: any) => {
+const addKaizenHexagon = () => {
   cancelDraw();
   const polygon = new fabric.Polygon(getPolygonVertices(6, 110), {
     ...defaultPosition,
@@ -323,10 +323,10 @@ const addKaizenHexagon = (event?: any) => {
     strokeWidth: 2,
     name: 'Lục giác Kaizen',
   });
-  canvasEditor.addBaseType(polygon, { center: true, event });
+  canvasEditor.addBaseType(polygon, { center: true });
 };
 
-const addGoldBorderBox = (event?: any) => {
+const addGoldBorderBox = () => {
   cancelDraw();
   const rect = new fabric.Rect({
     ...defaultPosition,
@@ -339,11 +339,11 @@ const addGoldBorderBox = (event?: any) => {
     height: 320,
     name: 'Khung viền vàng',
   });
-  canvasEditor.addBaseType(rect, { center: true, event });
+  canvasEditor.addBaseType(rect, { center: true });
 };
 
 // 2. ADD LINES
-const addGoldenDivider = (event?: any) => {
+const addGoldenDivider = () => {
   cancelDraw();
   const line = new fabric.Line([50, 50, 450, 50], {
     stroke: '#D4AF37',
@@ -351,10 +351,10 @@ const addGoldenDivider = (event?: any) => {
     strokeLineCap: 'round',
     name: 'Đường kẻ vàng Kaizen',
   });
-  canvasEditor.addBaseType(line, { center: true, event });
+  canvasEditor.addBaseType(line, { center: true });
 };
 
-const addDashedDivider = (event?: any) => {
+const addDashedDivider = () => {
   cancelDraw();
   const line = new fabric.Line([50, 50, 450, 50], {
     stroke: '#D4AF37',
@@ -362,7 +362,7 @@ const addDashedDivider = (event?: any) => {
     strokeDashArray: [8, 6],
     name: 'Đường nét đứt',
   });
-  canvasEditor.addBaseType(line, { center: true, event });
+  canvasEditor.addBaseType(line, { center: true });
 };
 
 // 3. DRAW TOOLS

@@ -1,6 +1,7 @@
 import { fabric } from 'fabric';
-import { drawImg } from '../utils/utils';
-import edgeImg from '../assets/edgecontrol.svg?url';
+import { drawImg, svgToDataUrl } from '../utils/utils';
+import edgeImgRaw from '../assets/edgecontrol.svg?raw';
+const edgeImg = svgToDataUrl(edgeImgRaw);
 import { noop } from 'lodash-es';
 import type { IEditor, IPluginTempl } from '@kuaitu/core';
 

@@ -26,8 +26,25 @@ export class DringPlugin implements IPluginTempl {
     this.dragMode = false;
     this.init();
   }
+  private handleWindowRelease = () => {
+    const extCanvas = this.canvas as ExtCanvas;
+    if (extCanvas.isDragging) {
+      extCanvas.isDragging = false;
+      this.canvas.selection = true;
+      this.canvas.getObjects().forEach((obj) => {
+        if (obj.id !== 'workspace' && obj.hasControls) {
+          obj.selectable = true;
+        }
+      });
+      this.canvas.setCursor(this.dragMode ? 'grab' : 'default');
+      this.canvas.requestRenderAll();
+    }
+  };
+
   init() {
     this._initDring();
+    window.addEventListener('mouseup', this.handleWindowRelease);
+    window.addEventListener('blur', this.handleWindowRelease);
   }
 
   startDring() {
@@ -79,8 +96,10 @@ export class DringPlugin implements IPluginTempl {
     });
 
     this.canvas.on('mouse:up', function (this: ExtCanvas) {
-      if (!this.viewportTransform) return;
-      this.setViewportTransform(this.viewportTransform);
+      if (!this.isDragging) return;
+      if (this.viewportTransform) {
+        this.setViewportTransform(this.viewportTransform);
+      }
       this.isDragging = false;
       this.selection = true;
       this.getObjects().forEach((obj) => {
@@ -102,12 +121,24 @@ export class DringPlugin implements IPluginTempl {
   }
 
   destroy() {
+    window.removeEventListener('mouseup', this.handleWindowRelease);
+    window.removeEventListener('blur', this.handleWindowRelease);
     console.log('pluginDestroy');
   }
 
   // 快捷键扩展回调
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   hotkeyEvent(eventName: string, e: KeyboardEvent) {
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (
+      activeEl &&
+      (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)
+    ) {
+      return;
+    }
+    const activeObj = this.canvas.getActiveObject() as any;
+    if (activeObj && activeObj.isEditing) return;
+
     if (e.code === 'Space' && e.type === 'keydown') {
       if (!this.dragMode) {
         this.startDring();

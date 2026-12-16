@@ -8,9 +8,10 @@
 import { fabric } from 'fabric';
 import { SelectEvent, SelectMode } from '../eventType';
 import type { IEditor, IPluginTempl } from '@kuaitu/core';
-import lockImg from '../assets/lock.svg?url';
-// import lockImg from '../assets/rotateicon.svg?url';
-// import unlockImg from '../assets/unlock.svg?url'
+import lockImgRaw from '../assets/lock.svg?raw';
+import { svgToDataUrl } from '../utils/utils';
+
+const lockImg = svgToDataUrl(lockImgRaw);
 
 type IPlugin = Pick<LockPlugin, 'lock' | 'unLock'>;
 
@@ -58,6 +59,7 @@ export default class LockPlugin implements IPluginTempl {
       styleOverride: any,
       fabricObject: fabric.Object
     ) {
+      if (!imgEl.complete || imgEl.naturalWidth === 0) return;
       const iconWith = 25;
       ctx.save();
       ctx.translate(left, top);

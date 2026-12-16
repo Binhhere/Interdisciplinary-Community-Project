@@ -15062,9 +15062,43 @@ function addOverviewSamples(data) {
         reactions: i === 1 ? [['ILD-001'], ['ILD-002'], [], []] : [[], [], [], []]
       };
     });
-    const cardSpecs=[['ILD-002','ILD-009',0,'public','approved'],['ILD-006','ILD-014',1,'public','approved'],['ILD-009','ILD-019',2,'public','approved'],['ILD-001','ILD-002',3,'public','approved'],['ILD-006','ILD-001',0,'private','approved'],['ILD-003','ILD-001',3,'private','approved']];
-    const cards=cardSpecs.map((x,i)=>({id:`C${i+1}`,sender:x[0],recipient:x[1],value:x[2],visibility:x[3],status:x[4],message:S.recognition.seedMessages[i],date:'2026-11-02',opened:[],hearts:i===0?['ILD-003','ILD-006']:[],claps:i===1?['ILD-001']:[],moderator:null}));
-    cards.push({id:'CARD-TEMPLATE-TY4',sender:'ILD-002',recipient:'ILD-009',value:0,visibility:'public',status:'approved',message:S.recognition.seedMessages[0],design:{mode:'template_asset',dataUrl:'./editor/templates/TY_4.png',message:S.recognition.seedMessages[0]},date:'2026-11-02',opened:[],hearts:[],claps:[],moderator:null});
+    const cardTemplates = ['./editor/templates/TY_3_1.png', './editor/templates/TY_2.png', './editor/templates/TY_3_2.png', './editor/templates/TY_1.png', './editor/templates/TY_4.png'];
+    const cardSpecs = [
+      ['ILD-002','ILD-009',0,'public','approved',0,0],
+      ['ILD-006','ILD-014',1,'public','approved',1,1],
+      ['ILD-009','ILD-019',2,'public','approved',2,2],
+      ['ILD-001','ILD-002',3,'public','approved',3,3],
+      ['ILD-004','ILD-003',0,'public','approved',4,0],
+      ['ILD-003','ILD-004',3,'private','approved',0,1],
+      ['ILD-006','ILD-001',0,'private','approved',2,4],
+      ['ILD-003','ILD-001',3,'private','approved',1,5],
+      ['ILD-005','ILD-002',2,'private','approved',4,2],
+      ['ILD-007','ILD-008',1,'private','approved',3,0],
+      ['ILD-008','ILD-005',2,'private','approved',0,3],
+      ['ILD-002','ILD-007',0,'private','approved',2,1],
+      ['ILD-001','ILD-006',2,'public','pending',0,2],
+      ['ILD-002','ILD-004',0,'public','pending',1,3],
+      ['ILD-004','ILD-006',1,'private','approved',3,4]
+    ];
+    const cards = cardSpecs.map((x, i) => {
+      const msg = S.recognition.seedMessages[x[6] % S.recognition.seedMessages.length];
+      const tplUrl = cardTemplates[x[5] % cardTemplates.length];
+      return {
+        id: `C${i + 1}`,
+        sender: x[0],
+        recipient: x[1],
+        value: x[2],
+        visibility: x[3],
+        status: x[4],
+        message: msg,
+        design: { mode: 'template_asset', dataUrl: tplUrl, message: msg },
+        date: '2026-11-02',
+        opened: [],
+        hearts: i === 0 ? ['ILD-003', 'ILD-006'] : (i === 4 ? ['ILD-001', 'ILD-002'] : []),
+        claps: i === 1 ? ['ILD-001'] : (i === 3 ? ['ILD-004'] : []),
+        moderator: null
+      };
+    });
     const applications=[
       {
         id:'A1',job:0,type:'internal',owner:'ILD-001',candidate:people[0].name,specialty:'Kỹ sư vận hành · Phân xưởng Sấy lạnh',status:'received',step:0,phone:'',cv:null,trialConfirmed:false,
@@ -15125,7 +15159,31 @@ function addOverviewSamples(data) {
         {at:'2026-10-28',by:a.owner,action:'create',from:null,to:'received',note:'Nộp hồ sơ ứng tuyển'}
       ]
     }));
-    const wishes=[['ILD-002','ILD-024',0],['ILD-001','ILD-014',1],['ILD-003','ILD-001',0],['ILD-006','ILD-019',2],['ILD-009','ILD-001',1]].map((x,i)=>({id:`W${i+1}`,sender:x[0],recipient:x[1],gift:x[2],message:S.birthday.seedWishes[i],date:ENV.businessDate}));
+    const wishTemplates = ['./editor/templates/HP_3_1.png', './editor/templates/HP_1.png', './editor/templates/HP_3_2.png', './editor/templates/HP_4.png'];
+    const wishSpecs = [
+      ['ILD-002','ILD-024',0],
+      ['ILD-001','ILD-014',1],
+      ['ILD-003','ILD-001',0],
+      ['ILD-006','ILD-019',2],
+      ['ILD-009','ILD-001',1],
+      ['ILD-004','ILD-003',0],
+      ['ILD-003','ILD-004',2],
+      ['ILD-005','ILD-002',1],
+      ['ILD-007','ILD-008',0],
+      ['ILD-008','ILD-005',2]
+    ];
+    const wishes = wishSpecs.map((x, i) => {
+      const msg = S.birthday.seedWishes[i % S.birthday.seedWishes.length];
+      return {
+        id: `W${i + 1}`,
+        sender: x[0],
+        recipient: x[1],
+        gift: x[2],
+        message: msg,
+        design: { mode: 'template_asset', dataUrl: wishTemplates[i % wishTemplates.length], message: msg },
+        date: ENV.businessDate
+      };
+    });
     const notifications=cards.filter(c=>c.visibility==='private').map(c=>({id:`NC${c.id}`,to:c.recipient,text:fmt(S.recognition.notification,{sender:people.find(p=>p.id===c.sender).name}),route:'recognition',target:c.id,type:'card',date:ENV.businessDate,read:false}));
     wishes.forEach(w=>notifications.push({id:`NW${w.id}`,to:w.recipient,text:fmt(S.birthday.notification,{sender:people.find(p=>p.id===w.sender).name,gift:S.birthday.gifts[w.gift].toLowerCase()}),route:'birthday',target:w.id,type:'wish',date:ENV.businessDate,read:false}));
     const talentPool = [
@@ -15185,15 +15243,34 @@ function addOverviewSamples(data) {
     const seed=makeSeed();
     const data={...seed,...old,version:ENV.version,overviewSamplesAdded:old.overviewSamplesAdded};
     ['people','tickets','news','cards','applications','talentPool','wishes','notifications','documents','faqs','cremaConversations','cremaMessages'].forEach(k=>{if(!Array.isArray(data[k]))data[k]=seed[k];});
-    data.cards = data.cards.map(c => c ? { ...c, status: c.status || 'approved' } : c);
-    const hasTemplateAsset = data.cards.some(c => c?.design?.mode === 'template_asset' && c.design.dataUrl === './editor/templates/TY_4.png');
-    if (hasTemplateAsset) {
-      data.cards = data.cards.filter(c => !(c?.id === 'CARD-TEMPLATE-TY4' && c.design?.dataUrl === './editor/templates/TY_4.png'));
-    }
-    if (!old.recognitionWallTemplateAssetAdded) {
-      const templateSample = seed.cards.find(c => c.id === 'CARD-TEMPLATE-TY4');
-      if (!hasTemplateAsset && templateSample && !data.cards.some(c => c?.id === templateSample.id)) data.cards.push(templateSample);
-      data.recognitionWallTemplateAssetAdded = true;
+    data.cards = data.cards
+      .filter(c => c && c.id !== 'CARD-TEMPLATE-TY4')
+      .map(c => {
+        const seedMatch = seed.cards.find(sc => sc.id === c.id);
+        const needsVisual = !c.design && seedMatch?.design;
+        return {
+          ...c,
+          status: c.status || 'approved',
+          ...(needsVisual ? { design: clone(seedMatch.design) } : {})
+        };
+      });
+    if (!old.v5VisualCardsMigrated) {
+      seed.cards.forEach(sc => {
+        if (!data.cards.some(c => c?.id === sc.id)) {
+          data.cards.push(clone(sc));
+        }
+      });
+      data.wishes = data.wishes.map(w => {
+        if (!w) return w;
+        const seedWish = seed.wishes.find(sw => sw.id === w.id);
+        return (!w.design && seedWish?.design) ? { ...w, design: clone(seedWish.design) } : w;
+      });
+      seed.wishes.forEach(sw => {
+        if (!data.wishes.some(w => w?.id === sw.id)) {
+          data.wishes.push(clone(sw));
+        }
+      });
+      data.v5VisualCardsMigrated = true;
     }
     if (!Array.isArray(data.jobs) || !data.jobs.length) data.jobs = seed.jobs;
     data.jobs = data.jobs.map((j, idx) => {
@@ -26753,19 +26830,25 @@ function renderBirthday() {
           <h2>${S.birthday.history}</h2>
         </div>
         ${wishes.length?`
-          <div class="panel">
+          <div class="wall-grid">
             ${wishes.map(w=>{
               const recText=w.secret?tr('Đồng nghiệp bí mật', 'Secret Colleague'):personName(w.recipient);
               const sendText=w.senderHidden?tr('Đồng nghiệp ẩn danh', 'Anonymous Colleague'):personName(w.sender);
+              const giftLabel = S.birthday.gifts[w.gift] || S.birthday.gifts[0];
               return `
-                <button class="notification-item" data-action="wish-detail" data-id="${w.id}">
-                  ${avatar(w.sender===state.userId?(w.secret?w.sender:w.recipient):w.sender)}
-                  <span class="grow">
-                    <p>${esc(sendText+S.common.dot+recText)}</p>
-                    <small class="muted">${esc(tx(w.message))}</small>
-                  </span>
-                  ${icon(['coffee','sprout','book'][w.gift]||'cake')}
-                </button>
+                <article class="thank-card" style="cursor:pointer" data-action="wish-detail" data-id="${w.id}">
+                  <div class="wall-note-meta">
+                    <span class="wall-value">${icon(['coffee','sprout','book'][w.gift]||'cake','sm')}${esc(giftLabel)}</span>
+                    <span class="wall-note-status"><time datetime="${esc(w.date)}">${shortDate(w.date)}</time></span>
+                  </div>
+                  <div class="wall-note-recipient">
+                    ${avatar(w.sender===state.userId?(w.secret?w.sender:w.recipient):w.sender)}
+                    <span><small>${esc(sendText)} →</small><strong>${esc(recText)}</strong></span>
+                  </div>
+                  <div class="wall-note-art">
+                    ${renderCardArtwork(w.design, w.message, recText, sendText, 0)}
+                  </div>
+                </article>
               `;
             }).join('')}
           </div>

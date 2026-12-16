@@ -489,19 +489,25 @@ function renderBirthday() {
           <h2>${S.birthday.history}</h2>
         </div>
         ${wishes.length?`
-          <div class="panel">
+          <div class="wall-grid">
             ${wishes.map(w=>{
               const recText=w.secret?tr('Đồng nghiệp bí mật', 'Secret Colleague'):personName(w.recipient);
               const sendText=w.senderHidden?tr('Đồng nghiệp ẩn danh', 'Anonymous Colleague'):personName(w.sender);
+              const giftLabel = S.birthday.gifts[w.gift] || S.birthday.gifts[0];
               return `
-                <button class="notification-item" data-action="wish-detail" data-id="${w.id}">
-                  ${avatar(w.sender===state.userId?(w.secret?w.sender:w.recipient):w.sender)}
-                  <span class="grow">
-                    <p>${esc(sendText+S.common.dot+recText)}</p>
-                    <small class="muted">${esc(tx(w.message))}</small>
-                  </span>
-                  ${icon(['coffee','sprout','book'][w.gift]||'cake')}
-                </button>
+                <article class="thank-card" style="cursor:pointer" data-action="wish-detail" data-id="${w.id}">
+                  <div class="wall-note-meta">
+                    <span class="wall-value">${icon(['coffee','sprout','book'][w.gift]||'cake','sm')}${esc(giftLabel)}</span>
+                    <span class="wall-note-status"><time datetime="${esc(w.date)}">${shortDate(w.date)}</time></span>
+                  </div>
+                  <div class="wall-note-recipient">
+                    ${avatar(w.sender===state.userId?(w.secret?w.sender:w.recipient):w.sender)}
+                    <span><small>${esc(sendText)} →</small><strong>${esc(recText)}</strong></span>
+                  </div>
+                  <div class="wall-note-art">
+                    ${renderCardArtwork(w.design, w.message, recText, sendText, 0)}
+                  </div>
+                </article>
               `;
             }).join('')}
           </div>

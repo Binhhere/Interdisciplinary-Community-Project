@@ -6,12 +6,17 @@
  * @Description: 控制条插件
  */
 import { fabric } from 'fabric';
-import verticalImg from '../assets/middlecontrol.svg?url';
-// import verticalImg from './middlecontrol.svg';
-import horizontalImg from '../assets/middlecontrolhoz.svg?url';
-import edgeImg from '../assets/edgecontrol.svg?url';
-import rotateImg from '../assets/rotateicon.svg?url';
+import verticalImgRaw from '../assets/middlecontrol.svg?raw';
+import horizontalImgRaw from '../assets/middlecontrolhoz.svg?raw';
+import edgeImgRaw from '../assets/edgecontrol.svg?raw';
+import rotateImgRaw from '../assets/rotateicon.svg?raw';
+import { svgToDataUrl } from '../utils/utils';
 import type { IEditor, IPluginTempl } from '@kuaitu/core';
+
+const verticalImg = svgToDataUrl(verticalImgRaw);
+const horizontalImg = svgToDataUrl(horizontalImgRaw);
+const edgeImg = svgToDataUrl(edgeImgRaw);
+const rotateImg = svgToDataUrl(rotateImgRaw);
 
 /**
  * 实际场景: 在进行某个对象缩放的时候，由于fabricjs默认精度使用的是toFixed(2)。
@@ -28,7 +33,7 @@ function drawImg(
   hSize: number,
   angle: number | undefined
 ) {
-  if (angle === undefined) return;
+  if (angle === undefined || !img || !img.complete || img.naturalWidth === 0) return;
   ctx.save();
   ctx.translate(left, top);
   ctx.rotate(fabric.util.degreesToRadians(angle));

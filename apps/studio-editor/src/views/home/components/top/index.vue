@@ -54,25 +54,33 @@
         </Button>
         <template #list>
           <DropdownMenu>
-            <DropdownItem name="thanks_gold">
-              <Icon type="md-ribbon" color="#D4AF37" />
-              Tri Ân Hoàng Kim (Navy Gold)
-            </DropdownItem>
-            <DropdownItem name="birthday_royal">
-              <Icon type="md-cake" color="#FFDF85" />
-              Sinh Nhật Hoàng Gia (Royal Navy)
-            </DropdownItem>
-            <DropdownItem name="thanks_espresso">
+            <DropdownItem name="TY_3_1">
               <Icon type="ios-cafe" color="#8C5824" />
-              Tri Ân Ấm Áp (Warm Espresso)
+              Tri Ân Mộc Cà Phê (Beige)
             </DropdownItem>
-            <DropdownItem name="birthday_warm">
-              <Icon type="md-heart" color="#E2A03F" />
-              Sinh Nhật Tươi Sáng
+            <DropdownItem name="TY_2">
+              <Icon type="md-ribbon" color="#7F1D1D" />
+              Tri Ân Cổ Điển Rượu Vang
             </DropdownItem>
-            <DropdownItem name="thanks_hse">
-              <Icon type="md-shield" color="#2D6A4F" />
-              Tri Ân Tiên Phong (Deep Emerald)
+            <DropdownItem name="TY_3_2">
+              <Icon type="ios-cafe" color="#B45309" />
+              Tri Ân Espresso Caramel
+            </DropdownItem>
+            <DropdownItem name="TY_1">
+              <Icon type="md-card" color="#18181B" />
+              Tri Ân Tối Giản Trắng Đen
+            </DropdownItem>
+            <DropdownItem name="HP_3_1" divided>
+              <Icon type="md-cake" color="#8C5824" />
+              Sinh Nhật Mộc Ấm Áp
+            </DropdownItem>
+            <DropdownItem name="HP_3_2">
+              <Icon type="md-heart" color="#D97706" />
+              Sinh Nhật Caramel Hổ Phách
+            </DropdownItem>
+            <DropdownItem name="HP_1">
+              <Icon type="md-card" color="#18181B" />
+              Sinh Nhật Tối Giản Trắng Đen
             </DropdownItem>
           </DropdownMenu>
         </template>
@@ -246,6 +254,7 @@ const onSelectIldTemplate = (kind: string) => {
   const tpl = getIldTemplateJson({ kind: kind as any, recipient, department, message });
   canvasEditor.loadJSON(JSON.stringify(tpl), () => {
     Spin.hide();
+    canvasEditor.canvas?.discardActiveObject();
     setTimeout(() => {
       if (typeof canvasEditor.auto === 'function') {
         canvasEditor.auto();

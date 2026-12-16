@@ -72,6 +72,10 @@ export function downFile(fileStr: string, fileType: string) {
   anchorEl.remove();
 }
 
+export function svgToDataUrl(rawSvg: string) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rawSvg)}`;
+}
+
 export function drawImg(
   ctx: CanvasRenderingContext2D,
   left: number,
@@ -81,7 +85,7 @@ export function drawImg(
   hSize: number,
   angle: number | undefined
 ) {
-  if (angle === undefined) return;
+  if (angle === undefined || !img || !img.complete || img.naturalWidth === 0) return;
   ctx.save();
   ctx.translate(left, top);
   ctx.rotate(angle);

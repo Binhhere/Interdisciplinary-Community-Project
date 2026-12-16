@@ -30,28 +30,21 @@
         :class="['filter-btn', activeTab === 'all' && 'active']"
         @click="activeTab = 'all'"
       >
-        Tất cả (12)
+        Tất cả (7)
       </button>
       <button
         type="button"
         :class="['filter-btn', activeTab === 'thanks' && 'active']"
         @click="activeTab = 'thanks'"
       >
-        Tri Ân
+        Tri Ân (4)
       </button>
       <button
         type="button"
         :class="['filter-btn', activeTab === 'birthday' && 'active']"
         @click="activeTab = 'birthday'"
       >
-        Sinh Nhật
-      </button>
-      <button
-        type="button"
-        :class="['filter-btn', activeTab === 'png' && 'active']"
-        @click="activeTab = 'png'"
-      >
-        Ảnh Mẫu (7)
+        Sinh Nhật (3)
       </button>
     </div>
 
@@ -126,69 +119,14 @@ const activeTab = ref('all');
 const searchKeyword = ref('');
 
 const templates = [
+  // === PNG PHOTO TEMPLATES (7 MẪU NỀN ẢNH PNG CHUẨN iLD) ===
   {
-    key: 'thanks_gold',
-    cat: 'thanks',
-    name: 'Tri Ân Hoàng Kim',
-    theme: 'gold',
-    accentColor: '#D4AF37',
-    subColor: '#E5C07B',
-    nameBarColor: '#FFFDF0',
-    previewStyle: { background: 'linear-gradient(135deg, #0B1728 0%, #152A47 100%)' },
-    frameStyle: { border: '1.5px solid #D4AF37' },
-  },
-  {
-    key: 'birthday_royal',
-    cat: 'birthday',
-    name: 'Sinh Nhật Hoàng Gia',
-    theme: 'royal',
-    accentColor: '#FFDF85',
-    subColor: '#94A3B8',
-    nameBarColor: '#FFFFFF',
-    previewStyle: { background: 'linear-gradient(135deg, #0E1B2E 0%, #1A2E4B 100%)' },
-    frameStyle: { border: '1.5px solid #D4AF37' },
-  },
-  {
-    key: 'thanks_espresso',
-    cat: 'thanks',
-    name: 'Tri Ân Ấm Áp',
-    theme: 'espresso',
-    accentColor: '#8C5824',
-    subColor: '#A06E3B',
-    nameBarColor: '#4A2E18',
-    previewStyle: { background: 'linear-gradient(135deg, #FDFBF7 0%, #F5ECE1 100%)' },
-    frameStyle: { border: '1.5px solid #8C5824' },
-  },
-  {
-    key: 'birthday_warm',
-    cat: 'birthday',
-    name: 'Sinh Nhật Tươi Sáng',
-    theme: 'warm',
-    accentColor: '#E2A03F',
-    subColor: '#C86A1D',
-    nameBarColor: '#92400E',
-    previewStyle: { background: 'linear-gradient(135deg, #FFFDF9 0%, #FEF3C7 100%)' },
-    frameStyle: { border: '1.5px solid #E2A03F' },
-  },
-  {
-    key: 'thanks_hse',
-    cat: 'thanks',
-    name: 'Tri Ân Tiên Phong',
-    theme: 'emerald',
-    accentColor: '#D4AF37',
-    subColor: '#52B788',
-    nameBarColor: '#FFFFFF',
-    previewStyle: { background: 'linear-gradient(135deg, #08231A 0%, #164234 100%)' },
-    frameStyle: { border: '1.5px solid #D4AF37' },
-  },
-  // === PNG PHOTO TEMPLATES (7 MẪU NỀN ẢNH PNG TỪ DOWNLOADS) ===
-  {
-    key: 'TY_1',
+    key: 'TY_3_1',
     cat: 'thanks',
     isPng: true,
-    name: 'Tri Ân Tối Giản Trắng Đen (Dọc)',
+    name: 'Tri Ân Mộc Cà Phê (Beige)',
     previewStyle: {
-      backgroundImage: `url(${PNG_TEMPLATES_DATA['TY_1']?.b64})`,
+      backgroundImage: `url(${PNG_TEMPLATES_DATA['TY_3_1']?.b64})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     },
@@ -207,18 +145,6 @@ const templates = [
     frameStyle: { border: '1px solid rgba(0,0,0,0.1)' },
   },
   {
-    key: 'TY_3_1',
-    cat: 'thanks',
-    isPng: true,
-    name: 'Tri Ân Mộc Cà Phê (Beige)',
-    previewStyle: {
-      backgroundImage: `url(${PNG_TEMPLATES_DATA['TY_3_1']?.b64})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    },
-    frameStyle: { border: '1px solid rgba(0,0,0,0.1)' },
-  },
-  {
     key: 'TY_3_2',
     cat: 'thanks',
     isPng: true,
@@ -231,12 +157,12 @@ const templates = [
     frameStyle: { border: '1px solid rgba(0,0,0,0.1)' },
   },
   {
-    key: 'HP_1',
-    cat: 'birthday',
+    key: 'TY_1',
+    cat: 'thanks',
     isPng: true,
-    name: 'Sinh Nhật Tối Giản Trắng Đen (Dọc)',
+    name: 'Tri Ân Tối Giản Trắng Đen (Dọc)',
     previewStyle: {
-      backgroundImage: `url(${PNG_TEMPLATES_DATA['HP_1']?.b64})`,
+      backgroundImage: `url(${PNG_TEMPLATES_DATA['TY_1']?.b64})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     },
@@ -261,6 +187,18 @@ const templates = [
     name: 'Sinh Nhật Caramel Hổ Phách',
     previewStyle: {
       backgroundImage: `url(${PNG_TEMPLATES_DATA['HP_3_2']?.b64})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    },
+    frameStyle: { border: '1px solid rgba(0,0,0,0.1)' },
+  },
+  {
+    key: 'HP_1',
+    cat: 'birthday',
+    isPng: true,
+    name: 'Sinh Nhật Tối Giản Trắng Đen (Dọc)',
+    previewStyle: {
+      backgroundImage: `url(${PNG_TEMPLATES_DATA['HP_1']?.b64})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     },
@@ -301,6 +239,7 @@ const applyTemplate = (key) => {
 
   canvasEditor.loadJSON(JSON.stringify(json), () => {
     Spin.hide();
+    canvasEditor.canvas?.discardActiveObject();
     setTimeout(() => {
       if (typeof canvasEditor.auto === 'function') {
         canvasEditor.auto();

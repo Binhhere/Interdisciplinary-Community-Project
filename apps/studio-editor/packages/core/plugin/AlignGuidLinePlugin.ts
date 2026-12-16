@@ -794,7 +794,7 @@ class AlignGuidLinePlugin implements IPluginTempl {
     });
 
     canvas.on('mouse:up', (e) => {
-      const activeObject = e.target;
+      const activeObject = e.target || canvas.getActiveObject();
       if (activeObject && activeObject.selectable && !activeObject.lockRotation) {
         activeObject.set('hasControls', true);
       }

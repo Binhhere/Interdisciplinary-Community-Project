@@ -158,8 +158,16 @@ class WorkspacePlugin implements IPluginTempl {
 
   // 初始化监听器
   _initResizeObserve() {
+    let lastW = this.workspaceEl.offsetWidth;
+    let lastH = this.workspaceEl.offsetHeight;
     const resizeObserver = new ResizeObserver(
       throttle(() => {
+        const w = this.workspaceEl.offsetWidth;
+        const h = this.workspaceEl.offsetHeight;
+        if (Math.abs(w - lastW) <= 2 && Math.abs(h - lastH) <= 2) return;
+        if ((this.canvas as any)._currentTransform || (this.canvas as any).isDragging) return;
+        lastW = w;
+        lastH = h;
         this.auto();
       }, 50)
     );

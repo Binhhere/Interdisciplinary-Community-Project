@@ -109,6 +109,30 @@ const state = reactive({
 });
 
 let handleParentMessage: any = null;
+let handleGlobalMouseRelease: any = null;
+
+// Prevent Fabric IText hiddenTextarea focus from auto-scrolling page/iframe
+const originalInitHiddenTextarea = (fabric.IText.prototype as any).initHiddenTextarea;
+(fabric.IText.prototype as any).initHiddenTextarea = function (...args: any[]) {
+  originalInitHiddenTextarea.apply(this, args);
+  if (this.hiddenTextarea) {
+    this.hiddenTextarea.style.position = 'fixed';
+    this.hiddenTextarea.style.left = '0px';
+    this.hiddenTextarea.style.top = '0px';
+    this.hiddenTextarea.style.width = '1px';
+    this.hiddenTextarea.style.height = '1px';
+    this.hiddenTextarea.style.opacity = '0';
+    const origFocus = this.hiddenTextarea.focus.bind(this.hiddenTextarea);
+    this.hiddenTextarea.focus = () => {
+      try {
+        origFocus({ preventScroll: true });
+      } catch (_) {
+        origFocus();
+      }
+      window.scrollTo(0, 0);
+    };
+  }
+};
 
 onMounted(() => {
   // 初始化fabric
@@ -182,6 +206,7 @@ onMounted(() => {
       message: initialMsg,
     });
     canvasEditor.loadJSON(JSON.stringify(tpl), () => {
+      canvasEditor.canvas?.discardActiveObject();
       setTimeout(() => {
         if (typeof canvasEditor.auto === 'function') {
           canvasEditor.auto();
@@ -190,13 +215,41 @@ onMounted(() => {
     });
   }, 300);
 
-  // Lắng nghe sự kiện từ trang cha (01_Modular_Prototype)
+  // Safety guard: ensure objects ONLY drag while mouse button is held down
+  handleGlobalMouseRelease = (evt: MouseEvent) => {
+    const c: any = canvasEditor?.canvas;
+    if (!c) return;
+    if (c._currentTransform) {
+      try {
+        if (typeof c._finalizeCurrentTransform === 'function') {
+          c._finalizeCurrentTransform(evt);
+        }
+      } catch (_) {}
+      c._currentTransform = null;
+      const ao = c.getActiveObject();
+      if (ao && ao.selectable && !ao.lockRotation) {
+        ao.set('hasControls', true);
+      }
+      c.requestRenderAll();
+    }
+    if (c.isDragging) {
+      c.isDragging = false;
+      c.selection = true;
+      c.setCursor('default');
+      c.requestRenderAll();
+    }
+  };
+  window.addEventListener('mouseup', handleGlobalMouseRelease, true);
+  window.addEventListener('blur', handleGlobalMouseRelease);
+
+  // Lắng nghe sự kiện từ trang cha (apps/portal)
   handleParentMessage = (event: MessageEvent) => {
     if (!event.data) return;
     if (event.data.action === 'ILD_SET_CARD_DATA') {
       const { kind, recipient, department, message } = event.data;
       const tpl = getIldTemplateJson({ kind, recipient, department, message });
       canvasEditor.loadJSON(JSON.stringify(tpl), () => {
+        canvasEditor.canvas?.discardActiveObject();
         setTimeout(() => {
           if (typeof canvasEditor.auto === 'function') {
             canvasEditor.auto();
@@ -380,6 +433,10 @@ onUnmounted(() => {
   if (handleParentMessage) {
     window.removeEventListener('message', handleParentMessage);
   }
+  if (handleGlobalMouseRelease) {
+    window.removeEventListener('mouseup', handleGlobalMouseRelease, true);
+    window.removeEventListener('blur', handleGlobalMouseRelease);
+  }
   window.removeEventListener('keydown', handleGlobalKeydown);
   canvasEditor.destory();
 });
@@ -426,6 +483,7 @@ provide('canvasEditor', canvasEditor);
 .ivu-layout {
   height: 100%;
   max-height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -435,6 +493,11 @@ provide('canvasEditor', canvasEditor);
 
 .canvas-box {
   position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   /* Canva luxury floating paper drop shadow */
   filter: drop-shadow(0 20px 48px rgba(15, 23, 42, 0.22))
     drop-shadow(0 4px 12px rgba(15, 23, 42, 0.08));
@@ -458,6 +521,9 @@ provide('canvasEditor', canvasEditor);
 #workspace {
   flex: 1;
   width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   position: relative;
   background: #e8edf2;
   overflow: hidden;
