@@ -1,0 +1,13 @@
+google-genai
+pymupdf
+python-docx
+rank-bm25
+numpy
+fastapi
+uvicorn
+python-multipart
+pydantic
+python-dotenv
+pytest
+httpx
+ruff

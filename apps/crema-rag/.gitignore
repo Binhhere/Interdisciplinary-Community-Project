@@ -1,0 +1,58 @@
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+*credentials*.json
+
+# Python virtual environments and package managers
+.venv/
+venv/
+env/
+ENV/
+node_modules/
+
+# Python bytecode, test and type-check caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Local databases, indexes, embeddings and source documents
+*.db
+*.sqlite
+*.sqlite3
+*.faiss
+*.pkl
+*.npy
+!data/cache/embeddings_vectors.npy
+chroma_db/
+qdrant_storage/
+data/processed/
+eval/eval_checkpoint_progress.json
+
+# Logs and temporary files
+*.log
+logs/
+scratch/
+tmp/
+temp/
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
