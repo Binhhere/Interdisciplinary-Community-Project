@@ -1,0 +1,104 @@
+# OUTLINE BÁO CÁO: REFINED HR INTERNAL PORTAL PROPOSAL
+
+### 📋 TRANG BÌA (Cover Page)
+* **Tên đề án:** Proposal for Refined HR Internal Portal – iLD Coffee Vietnam
+* **Môn học:** ICPC 200 – Interdisciplinary Community Project Course (Quarter 1, 2026-2027)
+* **Nhóm thực hiện:** Group ONE
+* **Danh sách thành viên & Phân công (theo đúng bảng phân công của nhóm):**
+  * Bảo Trân (1.1 Case Management)
+  * Lima (1.2 Gửi thắc mắc/khiếu nại HR & 1.3 Theo dõi tiến độ hai chiều)
+  * Cẩm Tú (1.4 Phân quyền vai trò RBAC)
+  * D (1.5 Tìm kiếm, bộ lọc, dashboard)
+  * Ngọc Diệu (2. Tuyển dụng nội bộ)
+  * Hòa Thuận (3. AI Chatbot HR FAQ)
+  * Hoàng Anh (4. Tin tức, thông báo, chính sách)
+  * N Hoàng (5. Lịch sinh nhật & 6. Thank You Card)
+  * Trần Khánh Bình (Phụ trách kỹ thuật & Điều phối hệ thống)
+
+---
+
+### PHẦN 1: BỐI CẢNH & PHẢN HỒI CHUNG TỪ BUỔI DEMO TUẦN 5
+* **Bối cảnh:** Nhóm đã trình bày bản demo đầu tiên (`ild-together-portal-prototype`) cho cô Hạnh và Anh Bình (phụ trách AI iLD) / Chị Yến (HRM).
+* **Kết luận chung:** Doanh nghiệp đánh giá cao khung chức năng và **đồng ý với Ma trận phân quyền (RBAC)** của nhóm.
+* **Thay đổi về kiến trúc giao diện chung (UI Navigation):**
+  * *Trước (Demo Tuần 5):* Sử dụng thanh Sidebar dọc chiếm diện tích bên trái.
+  * *Tinh chỉnh (Tuần 6):* **Chuyển từ thanh tab dọc sang thanh tab ngang (Horizontal Top Bar)** theo đúng góp ý tại cuộc họp (dòng 51 `Meeting_3.txt`) để không gian hiển thị rộng rãi, tối ưu cho màn hình xưởng và Web Mobile.
+  * *`[ẢNH MINH HỌA]`*: *So sánh 2 ảnh: Ảnh 1 là giao diện cũ có Sidebar tab dọc bên trái; Ảnh 2 là giao diện mới chuyển toàn bộ menu lên thanh Header ngang với logo iLD Coffee.*
+
+---
+
+### PHẦN 2: CHI TIẾT TINH CHỈNH TỪNG MODULE (RÀ SOÁT THEO GHI ÂM)
+
+#### 🔹 1. MODULE 1: HR CASE MANAGEMENT (Giữ nguyên luồng cốt lõi, tinh chỉnh hiển thị)
+* **Thực tế ghi âm:** Anh Bình và Chị Yến đã OK với ma trận phân quyền RBAC và luồng ticket. Không đụng chạm hay đập đi xây lại luồng nghiệp vụ.
+* **Quy chuẩn giữ vững:**
+  * Thắc mắc thường: Toàn bộ HR tiếp nhận.
+  * Khiếu nại nhạy cảm/ẩn danh: Chỉ Trưởng phòng HR (HRM) và Tổng Giám đốc (GD) xem.
+  * Đóng ticket là đóng dứt điểm (không mở lại), có đánh giá sao (Rating).
+  * Tra cứu ẩn danh bằng Mã tham chiếu (`#TKT-001`).
+* **Tinh chỉnh nhỏ:** Tối ưu bộ lọc tìm kiếm theo trạng thái và mã tra cứu để kỹ sư dễ theo dõi trên một màn hình gọn hơn.
+* `[ẢNH MINH HỌA]`: *Giao diện chi tiết 1 Ticket với ô trạng thái, lịch sử trao đổi 2 chiều và nút gửi phản hồi của HR, có nhãn phân quyền rõ ràng.*
+
+---
+
+#### 🔹 2. MODULE 2: INTERNAL RECRUITMENT (Tích hợp chính thức lên Portal)
+* **Thực tế ghi âm (Dòng 21-24 `Meeting_3.txt`):** Bản demo Tuần 5 còn thiếu chức năng này trên cổng chung. Anh Bình nhấn mạnh: *"Đã tạo thành công cổng giao tiếp nhưng thiếu internal recruitment, cần integrate lên cổng có sẵn và phải đúng màu sắc công ty"*.
+* **Tinh chỉnh Tuần 6:**
+  * Tích hợp hoàn chỉnh tab **Tuyển dụng nội bộ** vào thanh menu chính.
+  * 2 tính năng bình chọn cao nhất:
+    1. **Tự ứng tuyển (Self-nomination):** Kỹ sư nộp hồ sơ ứng tuyển vị trí mới trong nhà máy.
+    2. **Giới thiệu ứng viên (Referral):** Giới thiệu người quen kèm thông tin liên hệ.
+  * Phối màu chuẩn thương hiệu nhận diện iLD Coffee.
+* `[ẢNH MINH HỌA]`: *Giao diện trang Tuyển dụng nội bộ hiển thị các thẻ công việc (Job Cards: Vị trí, Yêu cầu, Nơi làm việc) kèm 2 nút bấm nổi bật: "Tự ứng tuyển" và "Giới thiệu ứng viên".*
+
+---
+
+#### 🔹 3. MODULE 3: AI CHATBOT FOR HR FAQS (Tinh chỉnh định hướng công nghệ & Giọng văn)
+* **Thực tế ghi âm (Dòng 11-18, 52-54 `Meeting_3.txt`):** Anh Bình chia sẻ sâu về Chatbot:
+  1. *Bảo mật dữ liệu:* Đề xuất đi theo hướng **hệ sinh thái Microsoft (Copilot)** vì công ty đang lưu tài liệu ở đó, đảm bảo không rò rỉ dữ liệu nội bộ ra ngoài và kiểm soát chi phí token.
+  2. *Trải nghiệm người dùng:* Nhấn mạnh AI cần có tính **"humanity"** (sự gần gũi, giao tiếp như hai con người nói chuyện với nhau, đồng cảm với kỹ sư) thay vì là cỗ máy tra cứu thông tin khô khan; đề xuất cá nhân hóa câu trả lời.
+* **Tinh chỉnh Tuần 6:**
+  * Định vị kiến trúc Chatbot tích hợp an toàn dữ liệu nội bộ theo hệ sinh thái Microsoft.
+  * Tinh chỉnh prompt mẫu: Trả lời tự nhiên, thân thiện (human-centric), tốc độ phản hồi 3–4 giây, nếu không giải đáp được sẽ dẫn link tạo Ticket sang Module 1.
+* `[ẢNH MINH HỌA]`: *Khung chat Chatbot Crema với lời chào cá nhân hóa theo tên người dùng, câu trả lời bằng giọng văn đồng cảm, có trích dẫn điều khoản chính sách công ty và nút gợi ý câu hỏi liên quan.*
+
+---
+
+#### 🔹 4. MODULE 4: NEWS, ANNOUNCEMENTS, EVENTS & POLICIES (Giữ nguyên cấu trúc)
+* **Thực tế ghi âm:** Luồng 2 bước (Digital Admin tải lên $\rightarrow$ Trưởng bộ phận duyệt) và cơ chế thời hạn (Valid date/Expired date) đã được thống nhất từ buổi phỏng vấn ngày 28/10.
+* **Giữ nguyên:** Thư viện chính sách phân loại phiên bản và bản tin nội bộ.
+* `[ẢNH MINH HỌA]`: *Giao diện Bảng tin hiển thị bài viết kèm ngày đăng, tag phân loại phòng ban và tệp đính kèm văn bản chính sách.*
+
+---
+
+#### 🔹 5. MODULE 5: BIRTHDAY CALENDAR & MESSAGES (Giữ nguyên cấu trúc)
+* **Thực tế ghi âm:** Chức năng đơn giản, hiển thị widget sinh nhật trong tháng và tùy chọn ẩn ngày sinh nhật để bảo vệ quyền riêng tư cá nhân.
+* **Giữ nguyên:** Không có thay đổi lớn sau demo.
+* `[ẢNH MINH HỌA]`: *Widget Lịch sinh nhật theo tháng với danh sách đồng nghiệp có sinh nhật trong tuần.*
+
+---
+
+#### 🔹 6. MODULE 6: THANK YOU CARD & RECOGNITION WALL (Làm rõ tính riêng tư theo khảo sát)
+* **Thực tế ghi âm (Dòng 29 `Meeting_3.txt`):** Thảo luận về việc *"Birthday card / Thank you card có rồi nhưng phải làm sao để mọi người sử dụng nó một cách thoải mái"*.
+* **Tinh chỉnh Tuần 6:**
+  * Bổ sung rõ 2 chế độ gửi thiệp:
+    * **Gửi Công khai (Public Wall):** Hiển thị lên Bức tường vinh danh chung của công ty.
+    * **Gửi Riêng tư (Private):** Chỉ người gửi và người nhận nhìn thấy thiệp để nhân viên không bị ngại hay cảm thấy phô trương.
+* `[ẢNH MINH HỌA]`: *Form tạo Thank You Card với nút gạt tùy chọn (Toggle): "Đăng lên Bức tường vinh danh (Public)" hoặc "Gửi riêng cho đồng nghiệp (Private)".*
+
+---
+
+### PHẦN 3: BẢNG TỔNG HỢP MATRIX "TRƯỚC & SAU TINH CHỈNH"
+| Module | Trạng thái Demo Tuần 5 | Góp ý thực tế từ iLD (Meeting 3) | Tinh chỉnh Tuần 6 (Refined) |
+| :--- | :--- | :--- | :--- |
+| **Toàn bộ hệ thống** | Menu Sidebar dạng dọc | Chiếm chỗ, khó thao tác ngang | Đổi sang **Tab ngang (Top Navigation)** |
+| **Module 1: HR Ticket** | Đã có luồng RBAC, gửi ticket, tra cứu | Anh Bình OK ma trận quyền | **Giữ nguyên luồng**, tối ưu gọn giao diện |
+| **Module 2: Tuyển dụng nội bộ** | Chưa tích hợp lên cổng chung | Cần bổ sung và làm đúng màu sắc iLD | **Tích hợp chính thức**: Tự ứng tuyển & Giới thiệu |
+| **Module 3: AI Chatbot** | Trả lời máy móc, lo ngại rò rỉ dữ liệu | Khuyên dùng Copilot/Microsoft, cần humanity | **Định hướng hệ sinh thái Microsoft, tăng tính thân thiện** |
+| **Module 4: Tin tức & Chính sách** | 2 bước duyệt, Valid/Expired Date | Đúng yêu cầu ban đầu | **Giữ nguyên** |
+| **Module 5: Sinh nhật** | Lịch tháng & ẩn ngày sinh | Đúng yêu cầu ban đầu | **Giữ nguyên** |
+| **Module 6: Thank You Card** | Chưa rõ tính thoải mái khi gửi | Cần khảo sát để người dùng thoải mái | **Tách rõ: Public Wall vs Private Card** |
+
+---
+
+Bạn xem bản Outline này đã hoàn toàn khớp đúng với thực tế các buổi họp và code prototype chưa? Tôi có thể xuất bản này thành file Word hoàn chỉnh cho bạn ngay!

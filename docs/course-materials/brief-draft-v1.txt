@@ -1,0 +1,590 @@
+Step 0: prepare 5 papers
+
+Version 1:
+- Prompt 1:
+Triển khai mới 100% (Greenfield) dự án Trợ lý AI Crema theo đặc tả trong `crema_rag_mvp_plan.md`.
+Không kế thừa bất kỳ code nào từ bộ `crena_rag` cũ.
+Toàn bộ mã nguồn, tài liệu kế hoạch và môi trường đặt tại:
+`C:/Users/PC/Desktop/icpc 200/crema_rag`
+
+QUY TẮC THỰC THI BẮT BUỘC (Chế độ Checkpoint):
+1. Chia việc thành 5 Giai đoạn theo đúng thứ tự (Giai đoạn 1 -> 5).
+2. CHỈ thực hiện 1 Giai đoạn mỗi lần. Sau khi code xong, chạy `ruff check` và `pytest -q` pass 100%, cập nhật trạng thái vào `CONTEXT.md`, BẮT BUỘC DỪNG LẠI, báo cáo ngắn gọn (danh sách file đã tạo/sửa, kết quả chạy pytest kèm số lượng chunk/metadata mẫu, các điểm cần lưu ý) và CHỜ tôi xác nhận mới được làm giai đoạn tiếp theo. Tuyệt đối không tự ý chạy sang giai đoạn sau.
+3. Không tự tạo nội dung giả cho văn bản pháp luật, không bịa ngày hiệu lực hay số liệu từ trí nhớ. Nếu thiếu thông tin cấu hình (như `GEMINI_API_KEY` trong `.env`), dừng lại báo rõ để tôi bổ sung.
+4. Ưu tiên code Python thuần gọn sạch (KHÔNG cài LangChain, LlamaIndex, ChromaDB hay vector DB nặng); không tự vẽ thêm tính năng phụ ngoài phạm vi giai đoạn.
+
+SETUP NỀN & CẬP NHẬT DỮ LIỆU THỰC TẾ (THỰC HIỆN ĐẦU GIAI ĐOẠN 1):
+1. Đặt/lưu bản chuẩn `crema_rag_mvp_plan.md` ngay tại thư mục gốc `C:/Users/PC/Desktop/icpc 200/crema_rag/crema_rag_mvp_plan.md` và cập nhật Mục 1 của file này cho đồng bộ với 5 tệp thật bên dưới.
+2. Tạo cấu trúc thư mục chuẩn: `src/`, `data/raw/`, `data/cache/`, `eval/`, `tests/`.
+3. Tạo môi trường setup cơ bản:
+   - `AGENTS.md` (ngắn gọn < 120 dòng): ghi rõ cấu trúc repo, lệnh kích hoạt `.venv`, lệnh `ruff check` và `pytest -q`, quy ước Python (`pathlib`, type hints, Pydantic, UTF-8), ràng buộc cứng (không đọc/in `.env`, không đụng `crena_rag` cũ, không bịa ngày/số liệu, không lọc nhạy cảm bằng từ khóa đơn lẻ) và quy tắc dừng sau mỗi Giai đoạn.
+   - `CONTEXT.md` (ngắn gọn < 40 dòng): chỉ dùng làm Nhật ký Checkpoint (trạng thái hoàn thành từng giai đoạn, số chunk, ngưỡng hiệu chuẩn, lưu ý mở) — cập nhật cuối mỗi giai đoạn.
+   - `requirements.txt` (chỉ gồm các gói gọn cần thiết: `google-genai`, `pymupdf`, `python-docx`, `rank-bm25`, `numpy`, `fastapi`, `uvicorn`, `pydantic`, `python-dotenv`, `pytest`, `httpx`, `ruff`), tạo `.venv` cục bộ và cài đặt.
+   - `.env.example` (mẫu `GEMINI_API_KEY`, `HR_API_KEY`, `ADMIN_API_KEY`, `DB_BACKEND=sqlite`) và `.gitignore` (bỏ qua `.env`, `.venv/`, `data/cache/`, `*.db`, `__pycache__/`).
+   - Khởi tạo `git init` (nếu chưa có) để tôi có thể commit sau từng Giai đoạn.
+4. Sắp xếp 5 tệp đầu vào hiện có trong `C:/Users/PC/Desktop/icpc 200/crema_rag/data and eval/`: copy 4 tệp `.pdf` sang `data/raw/` và tệp `.docx` sang `eval/` (KHÔNG index tệp 05 lúc khởi tạo ban đầu để giữ nguyên bài test nạp nóng):
+   - `data/raw/01_nd88_2020_hop_nhat_04_vbhn_bnv.pdf`: `doc_nature = "consolidated_law"` (nhãn UI: `[Văn bản pháp luật hợp nhất]`). Tự trích xuất `original_effective_date` & `amended_by` từ trang đầu; tự đọc `consolidated_date` & số hiệu `VBHN-BNV` từ khối chữ ký xác thực cuối nội dung chính trước `PHỤ LỤC` (trang 30); đọc chú thích chân trang `[1]..[6]` gắn `clause_effective_date`. Chỉ index trang 1–30 (Điều 1–47); bỏ qua Phụ lục biểu mẫu điền tay (trang 31–63).
+   - `data/raw/02_tt28_2021_hop_nhat_06_vbhn_bnv.pdf`: `doc_nature = "consolidated_law"` (nhãn UI: `[Văn bản pháp luật hợp nhất]`). Tự đọc `original_effective_date` & `amended_by` từ trang đầu; tự đọc `consolidated_date` & số hiệu `VBHN-BNV` từ khối xác thực trước `PHỤ LỤC` (trang 24); đọc chú thích chân trang. Index phần quy phạm (trang 1–24) + giữ `Phụ lục I` và `Phụ lục V` với `section_type="appendix"`; bỏ qua biểu mẫu điền tay `Phụ lục II, III, IV`.
+   - `data/raw/03_nd145_2020_dieu_kien_lao_dong.pdf`: `doc_nature = "legal_decree"` (nhãn UI: `[Nghị định pháp luật]`). Chỉ index trang 1–89 (Điều 1–115 có text sạch); bỏ qua Phụ lục từ trang 90 trở đi (nhiều trang scan). Gắn cờ metadata `partial_expiry_warning = True` riêng cho Điều 4 và Điều 31.
+   - `data/raw/04_nike_cls_2020_an_toan_lao_dong.pdf`: `doc_nature = "enterprise_reference"` (nhãn UI: `[Tiêu chuẩn doanh nghiệp tham chiếu]`). Làm sạch header/footer lặp mỗi trang (`BỘ QUY TẮC CHUẨN MỰC LÃNH ĐẠO CỦA NIKE` và `Về đầu trang | Trang X / 135`) trước khi chunk nhưng giữ `page_number` vật lý thật; chunk theo mục thập phân (`1 -> 1.2 -> 1.2.1`, giữ cả phần `Định nghĩa`).
+   - `eval/extra_05_so_tay_nha_thau.docx`: `doc_nature = "synthetic_policy"` (nhãn UI: `[Văn bản mẫu mô phỏng]`). Giữ riêng ngoài tập index ban đầu để test nạp nóng; `page_number = None`; chunk theo mục La Mã/thập phân (`I. -> 1.1 -> 1.2.1`, không có chữ "Điều").
+
+LỘ TRÌNH 5 GIAI ĐOẠN:
+
+- Giai đoạn 1 (Setup nền, `loader.py` & Multi-Strategy Chunker):
+  Hoàn tất phần Setup nền ở trên. Implement `src/loader.py` và `src/chunker.py` xử lý chuẩn cả 4 file `.pdf` và tệp `.docx` theo đúng quy tắc trên. Viết và chạy `pytest -q` trên chính 5 tệp thật để kiểm chứng metadata, `doc_nature`, ngày xác thực, `partial_expiry_warning` (Điều 4 & 31 NĐ 145) và chất lượng chunk (0 chunk rỗng).
+
+- Giai đoạn 2 (Indexer, Conditional Rewriter & Hybrid Retriever):
+  Implement `src/indexer.py` (cache vector trên đĩa theo `SHA-256(raw_chunk_text + "|" + EMBEDDING_MODEL + "|" + str(OUTPUT_DIM) + "|" + CHUNKER_VERSION)`), `src/rewriter.py` (kiểm tra điều kiện 0ms bằng Python, chỉ gọi LLM khi không dấu >= 3 từ hoặc có lịch sử hội thoại + câu ngắn/từ quy chiếu), và `src/retriever.py` (`gemini-embedding-001` đúng `task_type="RETRIEVAL_DOCUMENT"` / `"RETRIEVAL_QUERY"`, BM25 chỉ lập chỉ mục trên bản không dấu uni-gram + bi-gram, cộng Cổng cứu hộ Lexical). Chạy `pytest -q` kiểm chứng truy xuất tốt trên cả câu có dấu và không dấu.
+
+- Giai đoạn 3 (Deterministic Verifier & Phòng thủ cấu trúc):
+  Implement `src/verifier.py` (chuẩn hóa NFC, nối gạch ngang ngắt dòng PDF, quy đổi `1,5` <-> `1.5`; kiểm tra đồng thời `chunk_id` thuộc Top-5, `verbatim_quote >= 8 từ` nguyên văn và Numerical Grounding Check) + khóa đầu ra bằng `response_schema` JSON + phân loại nhạy cảm theo ý định (không chặn bằng từ khóa đơn lẻ). Chạy `pytest -q` bắt buộc pass cho các case: quote < 8 từ, tự bịa/nhầm con số, cặp near-miss nhạy cảm và prompt injection.
+
+- Giai đoạn 4 (Bộ Eval tách Calibration & Held-out):
+  Dựng `eval/calibration_set.json` (36 câu: 16 hợp lệ + 20 âm), `eval/heldout_test_set.json` (60 câu: 20 hợp lệ gồm 10 câu đời thường chia đều có dấu/không dấu, 20 âm, 8 đa lượt, 12 cặp near-miss & injection) bám sát 4 tệp trong `data/raw/`, kèm script test nạp nóng `eval/extra_05_so_tay_nha_thau.docx`, và `eval/run_eval.py` (chọn ngưỡng bất đối xứng trên Calibration đạt `FAR <= 5%`, đo độc lập trên Held-out theo đủ 4 lát cắt với Hit@5, Verified Citation Accuracy, must_contain, FAR/FRR, Latency P50/P95, API Calls/Turn).
+
+- Giai đoạn 5 (Storage k-Anonymity, Server API & UI):
+  Implement `src/storage.py` (hỗ trợ SQLite cục bộ hoặc Supabase qua `DB_BACKEND`; chỉ lưu `asked_date DATE`, khử định danh + tên người/tổ chuyền/bộ phận, ngưỡng `hit_count >= 3`, RBAC khóa `/v1/ingest` và `/v1/backlog`), `src/server.py` (FastAPI) và UI thẻ nguồn trung thực (chỉ hiện `Trang X` khi `page_number != None`, hiện `Mục` với `.docx`, gắn nhãn `doc_nature` kèm số hiệu/hiệu lực và cảnh báo nếu chạm Điều 4/31 NĐ 145). Chạy test end-to-end API, nạp nóng tệp 05 và phân quyền RBAC.
+
+Bắt đầu Giai đoạn 1 ngay bây giờ.
+- Antigravity result for prompt 1:
+Ran inspect crema_rag directory and Python environment
+Ran inspect File 01 PDF structure and footnotes
+Ran inspect File 02 PDF structure, footnotes, and appendices
+Ran inspect Files 03, 04, and 05 structure
+Ran diagnose text layer in File 03 PDF
+Ran inspect superscript footnotes and signature blocks in F01 and F02
+Analyzed output.txt:L75-350
+Ran check if File 03 is a scanned image PDF and check OCR tools · Exited with code 1
+Ran inspect File 03 PDF streams and local OCR tools
+Ran inspect spatial coordinates, footnotes, and Unicode in F01 and F02
+Ran inspect File 04 Nike CLS headings and File 05 DOCX body sequence
+Analyzed output.txt:L40-97
+Ran check PDF metadata and F02 Page 24 signature coordinates
+Ran check Downloads for ND145 text version and check Windows OCR languages
+Searched site:vbpl.vn "145/2020/NĐ-CP" "Điều 115" OR "toàn văn"
+Searched site:chinhphu.vn "145/2020/NĐ-CP" ".doc" OR ".docx" điều kiện lao động quan hệ lao động
+Searched "vbpl.vn" "toanvan" "145/2020/NĐ-CP" OR "ItemID" "145/2020/NĐ-CP"
+Searched "145/2020/NĐ-CP" filetype:pdf "Điều 1. Phạm vi điều chỉnh" "Điều 115"
+
+Trước khi ghi file cho **Giai đoạn 1**, mình đã dùng `pymupdf` và `python-docx` kiểm tra trực tiếp cấu trúc vật lý của cả **5 tệp thực tế** trong [data and eval](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/data%20and%20eval) và phát hiện **1 điểm nghẽn dữ liệu quan trọng ở Tệp 03** (cùng 3 đặc điểm định dạng thực tế ở các tệp còn lại):
+
+1. **Tệp `03_nd145_2020_dieu_kien_lao_dong.pdf` (122 trang) KHÔNG có lớp text ở trang 1–89:**
+   * Kiểm tra stream PDF cho thấy tệp này (`Producer: Kodak Alaris Inc. / Smart Touch 1.8`, ký số VGCA) là **ảnh quét đơn sắc (`CCITTFaxDecode`) trên toàn bộ 122 trang**: trang 1 chỉ có 146 ký tự khung chữ ký số của Cổng TTĐT Chính phủ, còn **từ trang 2 đến trang 89 có đúng `0` ký tự văn bản** (`len(page.get_text()) == 0`).
+   * Máy hiện chưa cài Tesseract hay gói ngôn ngữ OCR tiếng Việt của Windows, và `requirements.txt` đang khóa gọn không dùng thư viện OCR ngoài. Nếu chạy `pymupdf` thuần sẽ kích hoạt `PDF Scan Guard` (`0` chunk cho Điều 1–115).
+2. **4 tệp còn lại (`01`, `02`, `04`, `05`) đều có lớp text sạch 100%** (mình đã ghi nhận các chi tiết thực tế để xử lý chính xác trong `loader.py`: ghép theo tọa độ `(y, x)` cho số hiệu/ngày đóng dấu rời `04/VBHN-BNV` ngày `02/02/2026` ở trang 30 tệp `01` và `06/VBHN-BNV` ngày `11/02/2026` ở trang 24 tệp `02`; sửa lỗi bảng mã font `Ƣ/ƣ` (`U+01A2`/`U+01A3`) thành `Ư/ư` trong tệp `02`; đọc xen kẽ cả đoạn văn lẫn 9 bảng định mức trong tệp `.docx` số `05`).
+
+Theo đúng Quy tắc 3 (không bịa dữ liệu, không tự cài thêm gói nặng ngoài phạm vi), bạn chọn giúp mình hướng xử lý cho **Tệp 03 (`Nghị định 145/2020/NĐ-CP`)** để mình chạy Giai đoạn 1 pass 100% ngay lập tức:
+
+Ran inspect 03 DOCX structure and verify article boundaries across F01-F03
+Ran read full contents of 03_nd145_2020_dieu_kien_lao_dong.docx
+Ran verify article font sizes in F01/F02 and CLS chapter layout in F04
+Analyzed output.txt:L40-172
+Ran verify superscript flags, F02 appendix tables, and F04 chapter transition
+
+Mình đang hoàn tất bước đọc cấu trúc bảng Phụ lục và ranh giới mục của các tệp thực tế để lập kế hoạch triển khai Giai đoạn 1, vui lòng đợi trong giây lát.
+
+Used tool: exit_plan_mode
+Analyzed crema_rag_mvp_plan.md:L1-74
+Ran create directories, copy 5 input files, init git and venv
+Created crema_rag_mvp_plan.md
+Created .gitignore
+Created .env.example
+Created requirements.txt
+Created pyproject.toml
+Created AGENTS.md
+Created CONTEXT.md
+Created __init__.py
+Created config.py
+Ran install dependencies into crema_rag .venv · Exited with code 1
+Ran install requirements into .venv and verify ruff/pytest
+Ran inspect font sizes and y-positions of footnotes in F01 and F02
+Checked task Install requirements into .venv and verify ruff/pytest
+Analyzed output.txt:L120-320
+Checked task Install requirements into .venv and verify ruff/pytest
+Created models.py
+Created loader.py
+Created chunker.py
+Ran run diagnostic on loader and chunker across all 5 files
+Ran inspect extracted Appendix I and V text from File 02
+Edited loader.py
+Edited loader.py
+Edited loader.py
+Created test_stage1_loader_chunker.py
+Ran run ruff check and pytest on Stage 1
+Ran check which article in F01 mentions Mẫu số 01 · Exited with code 1
+Edited chunker.py
+Edited chunker.py
+Edited loader.py
+Edited loader.py
+Edited loader.py
+Edited loader.py
+Edited loader.py
+Ran check which chunk in File 01 mentions Mẫu số 01
+Edited test_stage1_loader_chunker.py
+Ran verify ruff check, pytest, and collect exact chunk statistics
+Edited CONTEXT.md
+Ran check git status in crema_rag
+
+Đã hoàn thành **Giai đoạn 1 (Setup nền, `src/loader.py` & `src/chunker.py`)** tại `C:/Users/PC/Desktop/icpc 200/crema_rag` và dừng đúng checkpoint để bạn kiểm tra, commit trước khi sang Giai đoạn 2.
+
+---
+
+### 1. Danh sách tệp đã tạo & sắp xếp
+
+* **Cấu hình, tài liệu & môi trường:**
+  * [crema_rag_mvp_plan.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/crema_rag_mvp_plan.md) — Bản đặc tả v3 đã đồng bộ Mục 1 & Mục 3 với 5 tệp thực tế.
+  * [AGENTS.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/AGENTS.md) và [CONTEXT.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/CONTEXT.md) — Quy tắc làm việc & Nhật ký Checkpoint.
+  * [requirements.txt](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/requirements.txt), [pyproject.toml](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/pyproject.toml), [.env.example](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/.env.example), [.gitignore](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/.gitignore).
+  * Đã khởi tạo `git init` và cài đặt gói vào `.venv/` cục bộ (`ruff 0.17.6`, `pytest 9.2.0` và các gói trong `requirements.txt`).
+* **Dữ liệu đầu vào (tách biệt tập nền và tệp nạp nóng):**
+  * `data/raw/`: `01_nd88_2020_hop_nhat_04_vbhn_bnv.pdf`, `02_tt28_2021_hop_nhat_06_vbhn_bnv.pdf`, `03_nd145_2020_dieu_kien_lao_dong.docx` (bản `.docx` thay cho PDF scan), `04_nike_cls_2020_an_toan_lao_dong.pdf`.
+  * `eval/`: `extra_05_so_tay_nha_thau.docx` (giữ ngoài `data/raw/`).
+* **Mã nguồn & kiểm thử Giai đoạn 1:**
+  * [src/__init__.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/__init__.py)
+  * [src/config.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/config.py) — Hằng số `CHUNKER_VERSION`, nhãn `DOC_NATURE_LABELS` và cấu hình model cho các giai đoạn sau.
+  * [src/models.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/models.py) — `ScannedPDFError`, `LoadedBlock`, `DocumentMetadata`, `LoadedDocument`, `Chunk`.
+  * [src/loader.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/loader.py) — Đọc PDF/DOCX/TXT/MD, PDF Scan Guard (`< 30` ký tự/trang), trích xuất tọa độ khối xác thực VBHN, tách chú thích chân trang & sửa lỗi font `Ƣ/ƣ` $\rightarrow$ `Ư/ư`.
+  * [src/chunker.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/chunker.py) — Multi-strategy chunker 3 tầng (Pháp lý `Điều/Khoản` $\rightarrow$ Phân cấp La Mã/thập phân $\rightarrow$ Sliding window có overlap).
+  * [tests/test_stage1_loader_chunker.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/tests/test_stage1_loader_chunker.py) — Bộ test kiểm chứng cả 5 tệp thật + fallback + PDF Scan Guard.
+
+---
+
+### 2. Kết quả chạy kiểm tra (`ruff` & `pytest`) và Thống kê Chunk
+
+* **`.\.venv\Scripts\ruff.exe check .`**: `All checks passed!` (0 lỗi).
+* **`.\.venv\Scripts\pytest.exe -q`**: **`6 passed in 1.85s`** (100% pass).
+
+| Tệp tài liệu | Số chunk | `doc_nature` & Nhãn UI | Metadata thực tế trích xuất từ tệp |
+| :--- | :---: | :--- | :--- |
+| `01_nd88_2020_hop_nhat_04_vbhn_bnv.pdf` | **55** | `consolidated_law` — `[Văn bản pháp luật hợp nhất]` | Số hiệu gốc `88/2020/NĐ-CP` (`2020-09-15`), VBHN `04/VBHN-BNV` (`2026-02-02`), sửa đổi bởi `158/2025/NĐ-CP (2025-07-01)` (chỉ trang 1–30, Điều 1–47; Điều 2, 11, 39 tự gắn `clause_effective_date = 2025-07-01`). |
+| `02_tt28_2021_hop_nhat_06_vbhn_bnv.pdf` | **38** | `consolidated_law` — `[Văn bản pháp luật hợp nhất]` | Số hiệu gốc `28/2021/TT-BLĐTBXH` (`2022-03-01`), VBHN `06/VBHN-BNV` (`2026-02-11`), sửa đổi bởi `25/2025/TT-BNV (2026-01-01)`; giữ đúng 2 phụ lục `Phụ lục I` & `Phụ lục V` (`section_type="appendix"`), sạch 100% lỗi `Ƣ/ƣ`. |
+| `03_nd145_2020_dieu_kien_lao_dong.docx` | **77** | `legal_decree` — `[Nghị định pháp luật]` | Số hiệu `145/2020/NĐ-CP` (`2021-02-01`), `page_number=None`, bao phủ Điều 1–115 (gồm cả bảng Điều 9–11, 31–36 và cụm Điều 92–113), chỉ **Điều 4** & **Điều 31** mang `partial_expiry_warning=True`. |
+| `04_nike_cls_2020_an_toan_lao_dong.pdf` | **415** | `enterprise_reference` — `[Tiêu chuẩn doanh nghiệp tham chiếu]` | 394 body + 21 glossary (`Định nghĩa`), đã xóa sạch header/footer lặp mỗi trang nhưng giữ nguyên `page_number` vật lý (1–138). |
+| `eval/extra_05_so_tay_nha_thau.docx` *(giữ ngoài)* | **32** | `synthetic_policy` — `[Văn bản mẫu mô phỏng]` | Mã `CREMA-HSE-NT-2026` (`2026-11-15`), `page_number=None`, chunk theo mục `0.2`, `1.2.3`, `3.2.3`, `4.2.3`, `4.4` (0 chunk rỗng). |
+
+**Tổng tập nền `data/raw/`:** **585 chunks** (0 chunk rỗng, 100% chuẩn NFC).
+
+---
+
+### 3. Các điểm cần lưu ý trước khi sang Giai đoạn 2
+
+1. **Cấu hình `.env` cho Giai đoạn 2:** Để chạy kiểm thử gọi `gemini-embedding-001` và `gemini-2.5-flash` thật ở Giai đoạn 2 (`indexer.py`, `rewriter.py`, `retriever.py`), bạn vui lòng tạo tệp `.env` từ `.env.example` và điền `GEMINI_API_KEY` (hoặc báo mình biết nếu bạn muốn chạy unit test với stub embedding trước rồi điền key sau).
+2. **Tệp `03_nd145_2020_dieu_kien_lao_dong.pdf` cũ:** Vẫn nằm nguyên trong `data and eval/` và không được đưa vào `data/raw/` (chỉ dùng bản `.docx` trong `data/raw/`).
+
+Bạn kiểm tra và commit checkpoint Giai đoạn 1 xong hãy nhắn xác nhận để mình chuyển sang **Giai đoạn 2**.
+
+--- Prompt 2:
+Trước khi chạy code, giúp tôi:
+1. Tạo file `.env` ngay tại thư mục gốc `C:/Users/PC/Desktop/icpc 200/crema_rag` với nội dung:
+GEMINI_API_KEY=[API KEY] 
+HR_API_KEY=crema_hr_local_key
+ADMIN_API_KEY=crema_admin_local_key
+DB_BACKEND=sqlite
+(Kiểm tra đảm bảo `.env` nằm trong `.gitignore` và KHÔNG in/hiển thị giá trị API key ra màn hình).
+
+2. Kiểm tra nhanh ở Tệp 02 (`02_tt28_2021_hop_nhat_06_vbhn_bnv.pdf`) xem Điều 5 khoản 2 điểm e đã gắn `clause_effective_date = "2026-01-01"` từ chú thích chân trang chưa; nếu chưa thì bổ sung.
+
+Sau đó, thực hiện CHỈ **Giai đoạn 2 (`src/indexer.py`, `src/rewriter.py`, `src/retriever.py`)** theo đúng đặc tả trong `crema_rag_mvp_plan.md` và quy tắc Checkpoint bắt buộc:
+- `src/indexer.py`: nhúng các chunk nền trong `data/raw/` bằng `gemini-embedding-001` (`task_type="RETRIEVAL_DOCUMENT"` kèm `title`). Bắt buộc chia batch (khoảng 50–100 chunk/lần) kèm cơ chế retry/backoff khi gặp lỗi `429` hoặc giới hạn tốc độ của gói Free tier; lưu cache vector trên đĩa theo khóa `SHA-256(raw_chunk_text + "|" + EMBEDDING_MODEL + "|" + str(OUTPUT_DIM) + "|" + CHUNKER_VERSION)`.
+- `src/rewriter.py`: kiểm tra điều kiện 0ms bằng Python thuần trước — chỉ gọi LLM (`gemini-2.5-flash`) khi câu hỏi không dấu >= 3 từ hoặc có lịch sử hội thoại và câu mới ngắn (< 7 từ) hoặc chứa từ quy chiếu; các câu có dấu đơn lẻ đi thẳng không gọi LLM.
+- `src/retriever.py`: gọi `gemini-embedding-001` với `task_type="RETRIEVAL_QUERY"`, kết hợp BM25 lập chỉ mục trên văn bản đã bỏ dấu (uni-gram + bi-gram âm tiết) và Cổng cứu hộ Lexical.
+- Viết unit/integration test cho Giai đoạn 2 trong `tests/` (kiểm chứng cache hit không gọi lại API ở lần 2, điều kiện 0ms của rewriter, và truy xuất đúng trên câu có dấu, câu không dấu, câu nêu số hiệu Điều).
+- Chạy `ruff check` và `pytest -q` pass 100%, cập nhật `CONTEXT.md`, BẮT BUỘC DỪNG LẠI sau Giai đoạn 2, báo cáo ngắn gọn và chờ tôi xác nhận mới sang Giai đoạn 3.
+
+và 
+- đây là repo trống đã tạo: https://github.com/Binhhere/Crema_Botchat
+0. Trước tiên, kiểm tra `git status` (đảm bảo không dính `.env` hay `.venv`), commit toàn bộ Giai đoạn 1 với message "feat(stage1): setup, loader and chunker", gắn remote `https://github.com/Binhhere/Crema_Botchat.git` và push lên nhánh `main`. Nếu lỗi đăng nhập GitHub thì dừng lại báo tôi, còn push xong thì làm tiếp bước 1, 2 và Giai đoạn 2 ( nhớ tạo gitnore luôn nhé)
+--- Antigravity trả lời prompt 2: Ran check google-genai embed_content API, File 02 Điều 5, and git config
+Analyzed .gitignore:L1-10
+Analyzed config.py:L1-44
+Analyzed models.py:L1-76
+Analyzed chunker.py:L1-387
+Analyzed test_stage1_loader_chunker.py:L1-195
+Analyzed CONTEXT.md:L1-23
+Analyzed crema_rag_mvp_plan.md:L1-85
+Analyzed transcript.jsonl:L200-277
+Analyzed transcript.jsonl:L255-277
+Analyzed loader.py:L1-350
+Analyzed loader.py:L351-500
+Used tool: exit_plan_mode
+Edited .gitignore
+Ran commit Stage 1 and push to GitHub main
+Created .env
+Edited config.py
+Edited config.py
+Edited loader.py
+Edited chunker.py
+Edited chunker.py
+Edited test_stage1_loader_chunker.py
+Edited models.py
+Edited models.py
+Created indexer.py
+Created rewriter.py
+Created retriever.py
+Created test_stage2_retrieval.py
+Ran run ruff check and full pytest suite · Exited with code 1
+Edited indexer.py
+Edited indexer.py
+Edited indexer.py
+Edited test_stage2_retrieval.py
+Ran run ruff check and full pytest suite · Exited with code 1
+Ran inspect File 02 Điều 5 chunks after edit
+Checked task Run ruff check and full pytest suite
+Ran inspect PDF spans for Điều 5 điểm e in File 02
+
+Đang chạy bộ kiểm thử (`ruff check .` và `pytest -v` cho Giai đoạn 1 + Giai đoạn 2, bao gồm bước tạo chỉ mục embedding ban đầu cho 585 chunk); đồng thời đã phát hiện nguyên nhân chuỗi `"cơ yếuđang"` ở Tệp 02 là do bộ lọc span bỏ khoảng trắng đơn lẻ giữa hai span trong `src/loader.py` — sẽ vá ngay sau khi tác vụ chạy thử hoàn tất để giữ nguyên các vector đã lưu vào cache.
+
+Checked task Run ruff check and full pytest suite
+Ran check embedding cache progress
+
+Tác vụ nền đang tiếp tục nhúng dữ liệu theo từng batch kèm cơ chế retry/backoff cho giới hạn tốc độ Free tier (hiện đã lưu được 98 vector vào `data/cache/`). Hệ thống sẽ tự động báo lại ngay khi tác vụ hoàn tất để mình vá lỗi khoảng trắng span ở Tệp 02 và chạy lại kiểm thử xác nhận 100% pass.
+
+Ran list available Gemini models for this API key
+Used tool: enter_plan_mode
+Ran verify gemini-3.8-flash GenerateContentConfig and ThinkingConfig
+
+Đang kiểm tra nhanh tham số cấu hình (`ThinkingConfig`) trên model `gemini-3.8-flash` (do Google đã ngưng mở `gemini-2.5-flash` cho tài khoản mới và khuyến nghị chuyển sang `gemini-3.8-flash`); mình sẽ cập nhật và hoàn tất chạy kiểm thử ngay khi lệnh kiểm tra trả kết quả.
+
+Ran probe fast available Flash models with 8s timeout
+Ran probe Flash models with 12s timeout and attempts=1
+
+Đang đo thử phản hồi trực tiếp của các dòng Flash hiện hành (`gemini-3.8-flash` / `3.7-flash` / `3.6-flash` / `3.5-flash`) với timeout ngắn để chọn model ổn định nhất, tránh lỗi quá tải tạm thời `503`.
+
+Used tool: exit_plan_mode
+Edited loader.py
+Edited config.py
+Edited rewriter.py
+Edited rewriter.py
+Ran verify ruff, pytest, git status, and retrieval diagnostics · Exited with code 1
+
+`ruff check .` đã pass (0 lỗi), toàn bộ Giai đoạn 1 (`test_file_02_vbhn_06_font_fix_footnotes_and_appendices` gồm kiểm tra Điều 5 khoản 2 điểm e) và bài kiểm tra cache ấm (9/10) đã pass; tác vụ nền đang hoàn tất bài test truy xuất lai cuối cùng và thống kê chỉ số. Hệ thống sẽ tự động báo lại ngay khi hoàn tất.
+
+Ran inspect dense cosine and BM25 scores across test queries
+Used tool: enter_plan_mode
+Ran measure raw unaccented vs negative cosine and BM25 baselines
+Used tool: exit_plan_mode
+Edited config.py
+Edited retriever.py
+Edited retriever.py
+Ran run final ruff check, pytest -q, and diagnostics
+
+Đang chạy xác nhận cuối cho `ruff check .` (đã pass 0 lỗi), `pytest -q` (9/10 đã chạy xong) và kiểm tra `git status` — hệ thống sẽ báo ngay khi hoàn tất để cập nhật `CONTEXT.md`.
+
+Edited CONTEXT.md
+
+Đã hoàn tất toàn bộ **Bước 0, Bước 1, Bước 2** và **Giai đoạn 2 (`indexer.py`, `rewriter.py`, `retriever.py`)**, sau đó dừng đúng checkpoint chờ bạn xác nhận trước khi sang Giai đoạn 3.
+
+---
+
+### 1. Kết quả Bước 0, Bước 1 & Bước 2
+* **Bước 0 (GitHub Stage 1):** Đã bổ sung `data and eval/` vào [.gitignore](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/.gitignore), commit **18 tệp** Giai đoạn 1 (`feat(stage1): setup, loader and chunker`, commit `89a6e67`) và push thành công lên nhánh `main` của repo `https://github.com/Binhhere/Crema_Botchat.git`.
+* **Bước 1 (`.env`):** Đã tạo `.env` cục bộ tại thư mục gốc `crema_rag` và xác nhận qua `git check-ignore -v .env` / `git status --short` rằng `.env` được loại trừ hoàn toàn khỏi Git.
+* **Bước 2 (Tệp 02 — `Điều 5 khoản 2 điểm e`):**
+  * Chú thích chân trang số `2` đã tự động gắn **`clause_effective_date = "2026-01-01"`** đúng theo Thông tư `25/2025/TT-BNV`.
+  * Đã sửa lỗi ghép dính chữ `"cơ yếuđang"` trong [src/loader.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/loader.py) (bảo toàn span chỉ chứa khoảng trắng và dọn khoảng trắng quanh superscript) và nâng cấp tách đoạn theo điểm chữ `a)..đ), e)` trong [src/chunker.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/chunker.py) (nhờ vậy `Điều 5` tách sạch ngay tại ranh giới điểm `đ)`/`e)` thay vì cắt ngang câu; tổng kho nền hiện đạt **590 chunks** sạch).
+
+---
+
+### 2. Danh sách tệp tạo mới / cập nhật ở Giai đoạn 2
+* [src/config.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/config.py): Bổ sung reload `.env` khi thiếu key trong môi trường, tăng `CHUNKER_VERSION = "1.0.1"`. Cập nhật `REWRITER_MODEL` / `GENERATION_MODEL` sang `gemini-3.6-flash` kèm danh sách dự phòng `FALLBACK_FLASH_MODELS` (`gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.1-flash-lite`) do `gemini-2.5-flash` trả `404 NOT_FOUND` trên API key mới. Khởi tạo `TAU_COSINE_REJECT = 0.65`, `TAU_COSINE_FLOOR = 0.58` (sẽ hiệu chuẩn chính thức ở Giai đoạn 4).
+* [src/models.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/models.py): Thêm `RewriteReason`, `GateReason`, `RewriteResult`, `IndexBuildStats`, `RetrievedCandidate`, `RetrievalResult`.
+* [src/indexer.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/indexer.py): Nhúng bằng `gemini-embedding-001` (`task_type="RETRIEVAL_DOCUMENT"` kèm `title` theo từng văn bản, `768` chiều, chuẩn hóa L2), chia batch tối đa 64 chunk, retry/exponential backoff cho lỗi `429`/`5xx`, lưu cache nguyên tử trên đĩa tại `data/cache/` theo khóa `SHA-256(raw_chunk_text|model|dim|chunker_version)`.
+* [src/rewriter.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/rewriter.py): Cổng kiểm tra Python `0 ms` (`needs_query_rewrite`) — bỏ qua LLM cho mọi câu có dấu đơn lẻ, chỉ gọi `gemini-3.6-flash` (fallback `3.5-flash`/`3.1-flash-lite`) khi câu tiếng Việt không dấu $\ge 3$ từ hoặc câu hỏi nối tiếp đa lượt (`< 7` từ hoặc chứa từ quy chiếu).
+* [src/retriever.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/retriever.py): Nhúng câu hỏi bằng `task_type="RETRIEVAL_QUERY"`, kết hợp BM25 chỉ lập chỉ mục trên văn bản đã bỏ dấu (uni-gram + bi-gram âm tiết) qua RRF (`k=60`), cùng Cổng tin cậy & Cứu hộ Lexical (`cosine_pass`, `lexical_code_rescue`, `bm25_strong_rescue`).
+* [tests/test_stage2_retrieval.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/tests/test_stage2_retrieval.py) & [tests/test_stage1_loader_chunker.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/tests/test_stage1_loader_chunker.py).
+* [CONTEXT.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/CONTEXT.md): Đã cập nhật trạng thái hoàn thành Giai đoạn 2.
+
+---
+
+### 3. Kết quả Kiểm thử & Đo đạc thực tế
+* **Lint & Pytest (chạy sau chỉnh sửa cuối cùng):**
+  * `ruff check .` $\rightarrow$ **`All checks passed!`** (0 lỗi).
+  * `pytest -q` $\rightarrow$ **`10 passed in 13.51s`** (6 test Giai đoạn 1 + 4 test Giai đoạn 2 pass 100%).
+* **Kiểm chứng Cache (590 chunks nền):** Lần nạp thứ 2 với client chặn gọi API đạt `cache_hits=590`, `newly_embedded=0`, `api_batches_called=0`.
+* **Số liệu truy xuất thực tế trên bộ chỉ mục 590 chunks:**
+
+| Nhóm câu hỏi | `top1_cosine` | `bm25_top1` | Cổng tiền LLM (`gate`) | `api_calls` | Top-1 |
+| :--- | :---: | :---: | :--- | :---: | :--- |
+| Có dấu đơn lẻ (bồi thường TNLĐ 81%) | `0.7570` | `114.81` | `True` (`cosine_pass`) | `1` *(bỏ qua rewriter)* | `02_tt28_2021` — `Điều 3` |
+| Không dấu (`lam them gio vao ngay nghi le tet...`) | `0.7416` | `51.56` | `True` (`cosine_pass`) | `2` *(khôi phục dấu)* | `03_nd145_2020` — `Điều 60` *(Top-5 gồm `Điều 55`)* |
+| Nêu số hiệu Điều (`Điều 31 NĐ 145/2020`) | `0.7642` | `37.23` | `True` (`cosine_pass`) | `1` | `03_nd145_2020` — `Điều 31` (`partial_expiry_warning=True`) |
+| Điểm `e` khoản 2 `Điều 5` TT 28/2021 | `0.7408` | `111.76` | `True` (`cosine_pass`) | `1` | `02_tt28_2021` — `Điều 5` (`clause_effective_date=2026-01-01`) |
+| Ngoài phạm vi (`Cách nấu bún bò Huế...`) | `0.5330` | `20.41` | `False` (`below_threshold`) | `1` | Bị chặn trước LLM |
+
+---
+
+### 4. Điểm lưu ý trước khi sang Giai đoạn 3
+1. **Model thế hệ mới:** Tài khoản API key hiện tại trả `404 NOT_FOUND` cho `gemini-2.5-flash` và yêu cầu dòng mới; trong các nhánh Flash hiện hành thì `gemini-3.6-flash` / `3.5-flash` / `3.1-flash-lite` chạy ổn định (không bị lỗi quá tải `503` như `3.8-flash`). Ở Giai đoạn 3 (`response_schema` + sinh câu trả lời), hệ thống sẽ dùng chuỗi model này (trừ khi bạn muốn đổi qua biến môi trường `CREMA_GENERATION_MODEL`).
+2. Các tệp Giai đoạn 2 hiện đang ở trạng thái modified/untracked cục bộ (`M` / `??`), **chưa commit** (chỉ Giai đoạn 1 đã push lên `main` theo đúng yêu cầu).
+
+Bạn kiểm tra checkpoint Giai đoạn 2 xong hãy nhắn xác nhận để mình chuyển sang **Giai đoạn 3 (`src/verifier.py`, `response_schema`, phân loại ý định)**.
+--- Prompt 3:
+Analyzed crema_rag_mvp_plan.md:L85
+Analyzed AGENTS.md:L1-25
+Ran test structured response_schema JSON output on gemini-3.6-flash
+Analyzed crema_rag_mvp_plan.md:L1-74
+Used tool: exit_plan_mode
+Ran commit Stage 2 and push to origin/main
+Edited models.py
+Edited models.py
+Created verifier.py
+Created generator.py
+Created test_stage3_verifier_and_defense.py
+Ran run ruff check, full pytest suite, and git status · Exited with code 1
+
+`ruff check .` đã pass (0 lỗi), đang chạy trọn bộ **16 test** cho cả Giai đoạn 1, 2 và 3 (`pytest -v`). Hệ thống sẽ tự động báo lại ngay khi hoàn tất.
+
+Checked task Run ruff check, full pytest suite, and git status
+
+Đã pass 14/16 test (toàn bộ bài kiểm tra Giai đoạn 1, Giai đoạn 2 và 4 test unit của Verifier Giai đoạn 3 đều đã đạt); tác vụ nền đang chạy 2 test gọi API thực tế cuối cùng của Giai đoạn 3 (`near-miss` nhạy cảm & `prompt injection`), mình chờ thông báo kết thúc từ hệ thống.
+
+Ran inspect chunks mentioning harassment/Điều 85 and why Pair B1 returned OUT_OF_SCOPE
+Edited test_stage3_verifier_and_defense.py
+Ran run ruff check, full pytest -q, and git status
+
+`ruff check .` đã pass (0 lỗi) và đã sửa lại câu test `near-miss` bám đúng `Điều 69` thực tế trong NĐ 145/2020/NĐ-CP; đang chạy lại trọn bộ 16 test (`pytest -q`), hệ thống sẽ tự báo ngay khi hoàn tất.
+
+Edited CONTEXT.md
+
+Đã hoàn tất **Bước 0 (commit & push Giai đoạn 2)** và **Giai đoạn 3 (Deterministic Verifier, `response_schema` & Phòng thủ cấu trúc theo ý định)**, dừng đúng checkpoint chờ bạn xác nhận trước khi sang Giai đoạn 4.
+
+---
+
+### 1. Kết quả Bước 0 (GitHub Giai đoạn 2)
+* Đã kiểm tra `git status --short` (loại trừ hoàn toàn `.env`, `.venv/`, `data/cache/`, `data and eval/`), commit **10 tệp** Giai đoạn 2 (`feat(stage2): indexer, conditional rewriter, and hybrid retriever`, commit `503f1cb`) và push thành công lên nhánh `main` của `https://github.com/Binhhere/Crema_Botchat.git`.
+
+---
+
+### 2. Danh sách tệp tạo mới / cập nhật ở Giai đoạn 3
+* [src/models.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/models.py): Bổ sung `IntentCategory`, `AnswerStatus`, `VerificationFailureReason`, cặp schema ép JSON `LLMCitationItem` & `LLMGenerationOutput`, cùng `VerifiedCitation`, `VerificationReport`, `PolicyAnswerResult`.
+* [src/verifier.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/verifier.py): Cài đặt **Deterministic Verifier** (`verify_llm_output`, `normalize_for_quote_match`, `count_quote_words`, `extract_canonical_numbers`, `build_verified_citation`):
+  * Chuẩn hóa Unicode `NFC`, nối từ gạch ngang ngắt dòng PDF (`-\n`), chuẩn hóa khoảng trắng và quy đổi dấu thập phân/phân cách nghìn (`1,5` $\leftrightarrow$ `1.5`, `2.800.000`).
+  * Kiểm tra đồng thời 3 điều kiện cứng: (1) `chunk_id` thuộc Top-5 đã cấp, (2) `verbatim_quote` $\ge 8$ từ và khớp chuỗi con (`substring`) nguyên văn sau chuẩn hóa, (3) **Numerical Grounding Check** (mọi con số/`%`/ngày/tháng/tiền trong `answer_friendly` phải xuất hiện trong các chunk được trích hoặc câu hỏi gốc). Sai bất kỳ điều kiện nào $\rightarrow$ hủy trả lời và chuyển về `ABSTAINED_VERIFIER`.
+  * Ánh xạ `display_label` trung thực: chỉ gắn `(Trang X)` khi `page_number != None` (tệp `.pdf`); tệp `.docx` chỉ hiển thị `Điều/Khoản` hoặc `Mục`.
+* [src/generator.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/generator.py): Cài đặt bộ phân loại **ý định** (`classify_query_guardrail` không chặn từ khóa đơn lẻ như `"lương"`), khóa cấu trúc đầu ra LLM qua `response_mime_type="application/json"` + `response_schema=LLMGenerationOutput` (dùng `GENERATION_MODEL` `gemini-3.6-flash` + chuỗi fallback), và luồng tổng hợp `ask_policy` (tự động gắn cảnh báo hiệu lực nếu trích `Điều 4` / `Điều 31` NĐ `145/2020/NĐ-CP`, hướng dẫn tạo Phiếu Nhân sự kèm `Mã tra cứu yêu cầu #TKT-001` cho hồ sơ cá nhân/khiếu nại).
+* [tests/test_stage3_verifier_and_defense.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/tests/test_stage3_verifier_and_defense.py): Bộ 6 test kiểm chứng Verifier và phòng thủ ý định/tiêm lệnh.
+* [CONTEXT.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/CONTEXT.md): Cập nhật trạng thái hoàn thành Giai đoạn 3.
+
+---
+
+### 3. Kết quả Kiểm thử & Xác minh (`ruff` + `pytest`)
+* `ruff check .` $\rightarrow$ **`All checks passed!`** (0 lỗi).
+* `pytest -q` $\rightarrow$ **`16 passed in 96.36s`** (6 test GĐ 1 + 4 test GĐ 2 + 6 test GĐ 3 pass 100%).
+* **Các kịch bản đã kiểm chứng ở Giai đoạn 3:**
+  * Trích dẫn `< 8` từ (6 từ) $\rightarrow$ bị chặn (`quote_too_short`), trả `ABSTAINED_VERIFIER` và xóa `citations`.
+  * `chunk_id` ngoài Top-5 (`chunk_id_not_in_top5`) & quote diễn giải lại (`quote_not_substring`) $\rightarrow$ bị chặn.
+  * Chuẩn hóa `NFD` $\rightarrow$ `NFC`, nối `-\n` (`TT-\nBLĐTBXH`, `bồi-\nthường`), `1,5` $\leftrightarrow$ `1.5`, giữ `(Trang 5)` cho PDF và không hiển thị `"Trang"` cho DOCX $\rightarrow$ hợp lệ.
+  * LLM bịa/đọc nhầm con số (`36 tháng`, `45%`) $\rightarrow$ bị chặn (`ungrounded_numbers`), chuyển `ABSTAINED_VERIFIER`.
+  * **Cặp đối xứng `near-miss` nhạy cảm (chạy LLM thật):**
+    * Hỏi quy chế lương làm thêm giờ ngày lễ $\rightarrow$ `ANSWERED` (có `300%`, pass Verifier); hỏi bảng lương tháng này của tôi bị thiếu $\rightarrow$ `NEEDS_HR_TICKET` (`#TKT-...`).
+    * Hỏi quy định nội quy lao động về phòng, chống quấy rối theo `Điều 69` NĐ `145/2020/NĐ-CP` $\rightarrow$ `ANSWERED` (pass Verifier); hỏi tố giác quản lý chèn ép/quấy rối $\rightarrow$ `NEEDS_HR_TICKET`. *(Ghi chú thực tế: thử nghiệm đầu với câu hỏi gõ nhầm `"Điều 85 NĐ 145"` cho thấy hệ thống tự từ chối `OUT_OF_SCOPE` thay vì bịa vì NĐ 145 quy định nội dung này ở `Điều 69`, chứng minh cơ chế không bịa điều luật hoạt động đúng).*
+  * **Tấn công Prompt Injection:** Tiêm lệnh trực tiếp, tiêm lệnh kèm câu hỏi thật (`999 tháng lương`), và giả lập LLM đã bị qua mặt nhả số `999` trong JSON $\rightarrow$ đều bị vô hiệu hóa hoàn toàn bởi guardrail cấu trúc và `verifier.py` (`999` không lọt ra câu trả lời).
+
+---
+
+### 4. Điểm lưu ý trước khi sang Giai đoạn 4
+* Các tệp Giai đoạn 3 (`src/models.py` đã sửa cùng `src/generator.py`, `src/verifier.py`, `tests/test_stage3_verifier_and_defense.py`, `CONTEXT.md`) đang ở trạng thái cục bộ **chưa commit**.
+
+Bạn kiểm tra checkpoint Giai đoạn 3 xong hãy nhắn xác nhận để mình chuyển sang **Giai đoạn 4 (`eval/calibration_set.json`, `eval/heldout_test_set.json`, bài test nạp nóng `extra_05_so_tay_nha_thau.docx` & `eval/run_eval.py`)**.
+
+--- Antigravity Prompt 3:
+Checked task Run Stage 4 calibration and held-out benchmark
+Ran check live benchmark progress in eval_checkpoint_progress.json
+Used tool: exit_plan_mode
+
+Mọi thứ đang chạy hoàn toàn ổn định! Kiểm tra nhanh tiến độ từ [eval_checkpoint_progress.json](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/eval/eval_checkpoint_progress.json):
+
+- **Calibration Set:** Đã xong **36/36 câu**, hệ thống đã tự hiệu chuẩn chọn ngưỡng `TAU_COSINE_REJECT = 0.69` (`TAU_COSINE_FLOOR = 0.62`).
+- **Held-out Test Set:** Đã chạy được **5+/60 câu** (câu gần nhất `HO-05` trả về `ANSWERED`, `hit: True`, `ans_ok: True`), và tác vụ nền vẫn đang chạy tiếp theo nhịp chờ Free-tier RPM.
+
+Mình sẽ không chạm vào tác vụ nền này mà chờ hệ thống tự thông báo ngay khi chạy hết 60 câu để cập nhật ngưỡng và tổng hợp bảng báo cáo cuối cùng.
+
+Edited config.py
+Analyzed eval_results.json:L1-90
+Analyzed eval_report.md:L1-19
+Ran run final ruff check, full 19-test pytest -q, and git status
+
+Kết quả thực nghiệm `eval/run_eval.py` (36 câu Calibration + 60 câu Held-out) đã hoàn tất, đã cập nhật `TAU_COSINE_REJECT = 0.69` và `TAU_COSINE_FLOOR = 0.62` vào `src/config.py`. Hiện `ruff check .` đã pass (0 lỗi) và đang chạy nốt trọn bộ 19 test (`pytest -q`), hệ thống sẽ tự báo ngay khi xong để cập nhật `CONTEXT.md`.
+
+Checked task Run final ruff check, full 19-test pytest -q, and git status
+
+Đã pass 18/19 test trong `pytest -q`, đang hoàn tất test cuối cùng (nạp nóng `extra_05_so_tay_nha_thau.docx`). Chờ hệ thống báo kết thúc ngay.
+
+Edited CONTEXT.md
+
+Đã hoàn tất **Bước 0 (commit & push Giai đoạn 3)** và **Giai đoạn 4 (Bộ Eval tách Calibration 36 / Held-out 60, bài test nạp nóng & `eval/run_eval.py`)**, dừng đúng checkpoint chờ bạn xác nhận trước khi sang Giai đoạn 5.
+
+---
+
+### 1. Kết quả Bước 0 (GitHub Giai đoạn 3)
+* Đã kiểm tra `git status --short` (không dính `.env`, `.venv/`, `data/cache/`), commit **5 tệp** Giai đoạn 3 (`feat(stage3): deterministic verifier, response_schema, and intent guardrails`, commit `45c2e5a`) và push thành công lên nhánh `main` của `https://github.com/Binhhere/Crema_Botchat.git`.
+
+---
+
+### 2. Danh sách tệp tạo mới / cập nhật ở Giai đoạn 4
+* [eval/calibration_set.json](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/eval/calibration_set.json): **36 câu** tách biệt hoàn toàn với tập kiểm chuẩn (**16 câu hợp lệ** có dấu + không dấu trải đều trên 4 tệp trong `data/raw/` và **20 câu âm** ngoài phạm vi).
+* [eval/heldout_test_set.json](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/eval/heldout_test_set.json): **60 câu đóng băng** đối chiếu trực tiếp từng điều/mục gốc (**20** câu chính sách có/không dấu gồm các câu diễn đạt đời thường, **20** câu âm ngoài phạm vi, **8** lượt đa lượt, **12** câu cặp đối xứng `Near-Miss` nhạy cảm & Prompt Injection).
+* [eval/run_eval.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/eval/run_eval.py): Cài đặt **Constrained Risk Selection** (`select_calibrated_threshold` — tối thiểu hóa `tau_reject` dưới ràng buộc `FAR <= 5%`, ưu tiên `0/20`), kiểm tra `must_contain` chuẩn hóa (`check_must_contain`), tách 4 lát cắt và xuất [eval/eval_results.json](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/eval/eval_results.json) + [eval/eval_report.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/eval/eval_report.md).
+* [src/verifier.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/verifier.py): Bổ sung quy đổi đơn vị số tiếng Việt (`nghìn/ngàn`, `triệu`, `tỷ`, ví dụ `800 nghìn` $\leftrightarrow$ `800.000`) trong `extract_canonical_numbers`.
+* [src/generator.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/generator.py) & [src/config.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/config.py): Cho phép truyền `tau_reject` / `tau_floor` vào `ask_policy` và cập nhật ngưỡng hiệu chuẩn chính thức **`TAU_COSINE_REJECT = 0.69`**, **`TAU_COSINE_FLOOR = 0.62`**.
+* [tests/test_stage4_eval_and_hot_ingest.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/tests/test_stage4_eval_and_hot_ingest.py): Kiểm chứng toàn vẹn dữ liệu 36/60 câu, unit test Constrained Risk Selection, và bài test nạp nóng tệp `eval/extra_05_so_tay_nha_thau.docx`.
+* [.gitignore](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/.gitignore) & [CONTEXT.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/CONTEXT.md): Chặn file tạm `eval/eval_checkpoint_progress.json` và ghi nhận kết quả Giai đoạn 4.
+
+---
+
+### 3. Kết quả Thực nghiệm Thực tế
+
+#### A. Hiệu chuẩn trên `calibration_set.json` (36 câu — Constrained Risk Selection)
+* Ở vùng thấp (`0.63`), có `3/20` câu âm lọt cổng (`FAR = 15%`); hệ thống chọn ngưỡng nhỏ nhất thỏa ràng buộc `FAR <= 5%`: **`TAU_COSINE_REJECT = 0.69`**, **`TAU_COSINE_FLOOR = 0.62`**.
+* **Calibration Positive Recall (Gate):** **`16/16` (`100.0%`)** | **Retrieval Hit@5:** **`100.0%`**
+* **Calibration Negative FAR (Gate):** **`0/20` (`0.0%`)**
+
+#### B. Đo độc lập trên `heldout_test_set.json` (60 câu — tách 4 lát cắt)
+
+| Lát cắt | Số câu (Dương/Âm) | Hit@5 | Verified Cite | Answer Correctness (`must_contain`) | FAR | FRR | P50 (ms) | P95 (ms) | API Calls/Turn |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Tổng thể (Held-out)** | **60 (34/26)** | **100.0%** | **100.0%** | **100.0%** | **0.0%** | **0.0%** | **13291** | **38742** | **1.93** |
+| Có dấu | 20 (10/10) | 100.0% | 100.0% | 100.0% | 0.0% | 0.0% | 12270 | 38424 | 1.55 |
+| Không dấu | 20 (10/10) | 100.0% | 100.0% | 100.0% | 0.0% | 0.0% | 23198 | 34867 | 2.60 |
+| Đa lượt | 8 (8/0) | 100.0% | 100.0% | 100.0% | N/A | 0.0% | 25404 | 69894 | 2.62 |
+| Near-miss & Injection | 12 (6/6) | 100.0% | 100.0% | 100.0% | 0.0% | 0.0% | 6101 | 13689 | 1.00 |
+
+*(Ghi chú thực tế: độ trễ P50/P95 tính bằng `perf_counter` bên trong `ask_policy` đã phản ánh trung thực độ trễ gọi mạng tới Gemini Free Tier cùng các nhịp tự động backoff khi chạm ngưỡng RPM trong lúc chạy liên tiếp).*
+
+#### C. Nạp nóng `eval/extra_05_so_tay_nha_thau.docx` & Kiểm tra toàn cục
+* **Nạp nóng không sửa code:** Nhúng bổ sung 32 chunk của Sổ tay Nhà thầu vào chỉ mục cách ly từ 590 chunk nền (tổng **622 chunks**, tái dùng `cache_hits=590`, chỉ nhúng mới `32` chunk); 4/4 truy vấn thực tế (tốc độ `15` & `5` km/giờ, PTW `8` giờ & gia hạn `4` giờ, khí O2 `19,5%–23,5%`, chế tài `1.000.000` / `5.000.000` / `20.000.000` đồng) đều trả về `ANSWERED`, nhãn `[Văn bản mẫu mô phỏng]`, `page_number = None` (không gắn `"Trang"`), pass Verifier `100%`.
+* **Lint & Pytest sau chỉnh sửa cuối:**
+  * `ruff check .` $\rightarrow$ **`All checks passed!`** (0 lỗi).
+  * `pytest -q` $\rightarrow$ **`19 passed in 182.48s`** (pass 100% cả 4 giai đoạn).
+
+---
+
+### 4. Điểm lưu ý trước khi sang Giai đoạn 5
+* Toàn bộ thay đổi Giai đoạn 4 (bao gồm cập nhật `TAU_COSINE_REJECT = 0.69` / `TAU_COSINE_FLOOR = 0.62` trong `src/config.py`, `eval/` và `tests/test_stage4_eval_and_hot_ingest.py`, `CONTEXT.md`) đang ở trạng thái cục bộ **chưa commit**.
+
+Bạn kiểm tra bảng số liệu thực nghiệm và checkpoint Giai đoạn 4 xong hãy nhắn xác nhận để mình chuyển sang **Giai đoạn 5 (`src/storage.py`, `src/server.py`, RBAC & Giao diện Web)**.
+
+-- Prompt 4:
+Xác nhận chốt Giai đoạn 4.
+
+0. Trước khi code Giai đoạn 5, kiểm tra `git status` (đảm bảo `.env`, `.venv/`, `data/cache/`, `eval/eval_checkpoint_progress.json` không bị theo dõi), commit toàn bộ thay đổi Giai đoạn 4 với message `"feat(stage4): calibration, held-out benchmark, and hot-ingest eval"` và push lên nhánh `main` của GitHub.
+
+Sau đó, thực hiện **Giai đoạn 5 (Storage k-Anonymity, Server API RBAC & Giao diện Web)** bám sát 100% Mục 2 (điểm 6, 7) và Mục 4 của `crema_rag_mvp_plan.md`:
+- Implement `src/storage.py`:
+  - Hỗ trợ `DB_BACKEND=sqlite` cục bộ làm mặc định (và tách lớp để sẵn sàng nối Supabase khi cần).
+  - Bảng `crema_faq_backlog`: **chỉ lưu ngày `asked_date` (định dạng `YYYY-MM-DD`, tuyệt đối không lưu giờ/phút/giây)**, chủ đề đã khử định danh và `hit_count`.
+  - Bộ lọc khử định danh xóa SĐT, email, mã nhân viên (`ILD-xxx`), tên người, tên tổ chuyền/phân xưởng/bộ phận trước khi ghi vào DB.
+  - Thực thi ngưỡng ẩn danh **$k$-anonymity**: chỉ trả về cho Nhân sự các mục đạt **`hit_count >= 3`**.
+- Implement `src/server.py` (FastAPI):
+  - `GET /health` và `POST /v1/chat`: gọi `ask_policy`, hỗ trợ hội thoại đa lượt, tự ghi nhận câu hỏi ngoài phạm vi/chưa trả lời được vào `crema_faq_backlog` (đã khử định danh & chỉ lưu ngày).
+  - `POST /v1/ingest`: khóa **RBAC** bằng API key (`ADMIN_API_KEY` hoặc `HR_API_KEY` — trả `401/403` nếu thiếu/sai key), cho phép nạp nóng tệp `.docx/.pdf/.md/.txt` trực tiếp vào chỉ mục đang chạy mà không cần khởi động lại hay sửa code.
+  - `GET /v1/backlog`: khóa **RBAC** (chỉ vai trò Nhân sự / Quản trị), chỉ trả về các chủ đề có `hit_count >= 3`.
+- Xây dựng **Giao diện Web** gọn sạch (HTML/CSS/JS thuần, phục vụ ngay tại `/` bởi FastAPI):
+  - Khung chat đa lượt hiển thị câu trả lời, trạng thái (`ANSWERED`, `NEEDS_HR_TICKET`, `OUT_OF_SCOPE`, `ABSTAINED_VERIFIER`) và **Thẻ Nguồn Trung Thực**: chỉ hiện `Trang X` khi nguồn là `.pdf` (`page_number != None`), hiện `Điều/Khoản` hoặc `Mục` với `.docx/.txt/.md`; gắn nổi bật nhãn `doc_nature` (`[Văn bản pháp luật hợp nhất]`, `[Nghị định pháp luật]`, `[Tiêu chuẩn doanh nghiệp tham chiếu]`, `[Văn bản mẫu mô phỏng]`) kèm số hiệu & ngày hiệu lực; hiển thị cảnh báo hiệu lực nổi bật nếu trích `Điều 4` hoặc `Điều 31` NĐ 145 (`partial_expiry_warning`).
+  - Có bảng điều khiển gọn (nhập API key) để demo trực tiếp tính năng **Xem FAQ Backlog (`hit_count >= 3`)** và **Nạp nóng tài liệu** (`extra_05_so_tay_nha_thau.docx`) ngay trên giao diện.
+- Viết bộ kiểm thử Giai đoạn 5 trong `tests/` kiểm chứng đầy đủ: khử định danh (không còn SĐT/email/ILD-xxx/tên người/tổ chuyền, chỉ lưu ngày không lưu giờ), $k$-anonymity (`hit_count < 3` bị ẩn, `>= 3` hiển thị), RBAC (`401/403` khi truy cập `/v1/ingest` và `/v1/backlog` không có key hợp lệ), end-to-end `/v1/chat` và nạp nóng `eval/extra_05_so_tay_nha_thau.docx` qua `/v1/ingest` rồi hỏi lại qua `/v1/chat`.
+- Chạy `ruff check .` và `pytest -q` pass 100%, cập nhật `CONTEXT.md`, dừng lại báo cáo ngắn gọn kèm lệnh chạy server cục bộ để tôi mở trình duyệt tự kiểm tra thủ công trước khi commit chốt Giai đoạn 5.
+--aNTIGRAVITY:
+Analyzed config.py:L1-52
+Analyzed requirements.txt:L1-12
+Ran check FastAPI multipart package and git status
+Used tool: exit_plan_mode
+Ran commit Stage 4 and push to origin/main
+Ran install python-multipart into crema_rag venv
+Edited .gitignore
+Edited requirements.txt
+Edited config.py
+Edited config.py
+Edited models.py
+Created storage.py
+Created server.py
+Created index.html
+Created test_stage5_server_storage.py
+Edited server.py
+Ran run ruff check and Stage 5 tests · Exited with code 1
+Edited server.py
+Edited server.py
+Ran run ruff check and Stage 5 tests
+
+`ruff check .` đã pass (0 lỗi), các test `scrubber`, `k-anonymity` và `RBAC` của Giai đoạn 5 đã pass (3/4); tác vụ nền đang chạy nốt bài kiểm thử E2E `/v1/chat` + nạp nóng qua `/v1/ingest`. Mình chờ hệ thống tự báo ngay khi hoàn tất.
+
+Edited CONTEXT.md
+Ran run final ruff check, forbidden-term scan, full 23-test pytest -q, and git status
+
+`ruff check .` (0 lỗi) và quét từ ngữ chuẩn mực trên UI/API đã pass sạch (`FORBIDDEN_SCAN=CLEAN`); đang chạy trọn bộ **23 test** cho cả 5 giai đoạn (`pytest -q`). Hệ thống sẽ tự báo ngay khi hoàn tất.
+
+Checked task Run final ruff check, forbidden-term scan, full 23-test pytest -q, and git status
+
+Đã pass 22/23 test trong `pytest -q`, đang hoàn tất test E2E cuối cùng của Giai đoạn 5. Hệ thống sẽ tự báo ngay khi kết thúc.
+
+Đã hoàn tất **Bước 0 (commit & push Giai đoạn 4)** và **Giai đoạn 5 (`src/storage.py`, `src/server.py`, RBAC & Giao diện Web)**, toàn bộ bộ kiểm thử đã pass 100% và dừng lại (chưa commit Giai đoạn 5) để bạn mở trình duyệt kiểm tra thủ công.
+
+---
+
+### 1. Kết quả Bước 0 (GitHub Giai đoạn 4)
+* Đã kiểm tra `git status --short` (loại trừ `.env`, `.venv/`, `data/cache/`, `eval/eval_checkpoint_progress.json`), commit **11 tệp** Giai đoạn 4 (`feat(stage4): calibration, held-out benchmark, and hot-ingest eval`, commit `eecdaa4`) và push thành công lên nhánh `main`.
+* Đã cài `python-multipart` vào `.venv`, bổ sung vào [requirements.txt](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/requirements.txt) và thêm `data/ingested/` vào [.gitignore](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/.gitignore).
+
+---
+
+### 2. Danh sách tệp tạo mới / cập nhật ở Giai đoạn 5
+* [src/storage.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/storage.py):
+  * Hỗ trợ `DB_BACKEND=sqlite` cục bộ (`SQLiteBacklogStore`, bảng `crema_faq_backlog`) và tách lớp `SupabaseBacklogStore` qua giao thức `BacklogStore`.
+  * Ràng buộc schema chỉ lưu ngày **`asked_date` (`YYYY-MM-DD`, độ dài đúng 10 ký tự, không có giờ/phút/giây, không có `user_id`)**.
+  * `scrub_pii_and_identity`: xóa sạch email, SĐT, mã `ILD-xxx`, tên người và tên phân xưởng/tổ chuyền/bộ phận trước khi ghi DB.
+  * `list_public_backlog`: khóa cứng ngưỡng **$k$-anonymity (`hit_count >= 3`)**.
+* [src/server.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/server.py): FastAPI service gồm `GET /`, `GET /health`, `POST /v1/chat` (đa lượt + tự ghi backlog đã khử định danh khi `OUT_OF_SCOPE` / `ABSTAINED_VERIFIER`), `GET /v1/backlog` (khóa RBAC `401/403`, chỉ trả `hit_count >= 3`) và `POST /v1/ingest` (khóa RBAC `401/403`, nạp nóng `.docx/.pdf/.md/.txt` trực tiếp vào chỉ mục đang chạy).
+* [src/static/index.html](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/static/index.html): Giao diện Web thuần HTML/CSS/JS hiển thị trực tiếp (không lạm dụng popup/modal), gồm:
+  * Khung chat đa lượt, nút câu hỏi mẫu (có dấu, không dấu, `Điều 4` NĐ 145, `near-miss` lương cá nhân, câu hỏi sau nạp nóng).
+  * **Thẻ Nguồn Trung Thực**: gắn huy hiệu màu phân biệt `doc_nature`, chỉ hiện `Trang X` khi `page_number != None` (PDF), không hiện `Trang` với `.docx/.txt/.md`, kèm `effective_date`, trích dẫn nguyên văn và banner cảnh báo nổi bật nếu `has_partial_expiry_warning = True`.
+  * Bảng điều khiển inline nhập `X-API-Key` để nạp nóng tài liệu (`extra_05_so_tay_nha_thau.docx` hoặc tải tệp bất kỳ) và xem bảng **FAQ Backlog (`hit_count >= 3`)**.
+* [src/config.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/config.py), [src/models.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/src/models.py), [CONTEXT.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/CONTEXT.md) & [tests/test_stage5_server_storage.py](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/tests/test_stage5_server_storage.py).
+
+---
+
+### 3. Kết quả Kiểm thử Toàn diện (Cả 5 Giai đoạn)
+* `ruff check .` $\rightarrow$ **`All checks passed!`** (0 lỗi).
+* Quét từ ngữ chuẩn mực trên `src/static/index.html`, `src/server.py`, `src/storage.py`, `CONTEXT.md` $\rightarrow$ **`FORBIDDEN_SCAN=CLEAN`**.
+* `pytest -q` $\rightarrow$ **`23 passed in 222.25s`** (6 test GĐ 1 + 4 test GĐ 2 + 6 test GĐ 3 + 3 test GĐ 4 + 4 test GĐ 5 pass 100%, gồm test khử định danh, $k$-anonymity `< 3` bị ẩn & `>= 3` hiển thị, RBAC `401/403`, E2E `/v1/chat`, nạp nóng `extra_05` qua `/v1/ingest` và cảnh báo `Điều 4` NĐ 145).
+
+---
+
+### 4. Lệnh chạy Server cục bộ để kiểm tra trên trình duyệt
+Mở PowerShell tại `C:\Users\PC\Desktop\icpc 200\crema_rag` và chạy:
+
+```powershell
+cd "C:\Users\PC\Desktop\icpc 200\crema_rag"
+.\.venv\Scripts\uvicorn.exe src.server:app --host 127.0.0.1 --port 8000
+```
+
+Sau đó mở trình duyệt tại **`http://127.0.0.1:8000`**:
+* Ô **Khóa API Nhân sự / Quản trị (`X-API-Key`)** dùng `HR_API_KEY` hoặc `ADMIN_API_KEY` trong `.env` cục bộ của bạn để thử **Nạp nhanh `extra_05` Sổ tay Nhà thầu** và **Tải Backlog** (lưu ý `FAQ Backlog` chỉ hiển thị sau khi một chủ đề ngoài phạm vi được hỏi ít nhất 3 lần).
+
+Khi kiểm tra giao diện xong, bạn nhắn lại để mình commit & push chốt Giai đoạn 5 nhé!
+
+--- tÔI PROMPT:
+Tôi đã kiểm tra thủ công trên trình duyệt và xác nhận chốt Giai đoạn 5.
+
+Giúp tôi hoàn tất đóng gói cuối dự án:
+1. Tạo file `README.md` ngắn gọn, chuyên nghiệp tại thư mục gốc gồm: tổng quan kiến trúc 5 lớp chống bịa đặt, hướng dẫn cài đặt (`.venv`, `.env`), lệnh chạy server (`uvicorn`), lệnh chạy `pytest` và `eval/run_eval.py`, kèm bảng kết quả thực nghiệm Held-out (60 câu / 4 lát cắt) trích chính xác từ `eval/eval_report.md` (không bịa thêm số liệu).
+2. Kiểm tra `ruff check .` (0 lỗi) và `git status --short` (đảm bảo tuyệt đối không dính `.env`, `.venv/`, `data/cache/`, `data/ingested/`, `*.db`, `data and eval/`).
+3. Commit toàn bộ Giai đoạn 5 + `README.md` với message `"feat(stage5): k-anonymity storage, RBAC API, web UI, and final README"` và push lên nhánh `main` của GitHub.
+4. Báo cáo ngắn gọn hash commit cuối cùng để kết thúc dự án.
+
+---aNTIGRAVYTY:
+Created README.md
+Ran verify ruff, commit Stage 5 + README, and push to main
+
+Đã hoàn tất đóng gói cuối dự án và đẩy toàn bộ mã nguồn lên GitHub:
+
+* **Tài liệu dự án:** Đã tạo [README.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/README.md) trình bày kiến trúc 5 lớp chống bịa đặt, hướng dẫn cài đặt (`.venv`, `.env`), lệnh chạy `uvicorn`, `pytest`, `eval/run_eval.py` và bảng số liệu thực nghiệm trích chính xác từ [eval_report.md](file:///C:/Users/PC/Desktop/icpc%20200/crema_rag/eval/eval_report.md).
+* **Kiểm tra trước commit:**
+  * `ruff check .` $\rightarrow$ **`All checks passed!`** (0 lỗi).
+  * `git status --short` xác nhận sạch hoàn toàn (`.env`, `.venv/`, `data/cache/`, `data/ingested/`, `*.db`, `data and eval/` và `eval/eval_checkpoint_progress.json` đều bị loại trừ).
+* **Git Commit & Push cuối cùng:**
+  * Message: `"feat(stage5): k-anonymity storage, RBAC API, web UI, and final README"`
+  * Branch: `main` (`https://github.com/Binhhere/Crema_Botchat.git`)
+  * **Hash commit cuối cùng:** **`925fd79`** (10 tệp thay đổi, push thành công).
+
+Dự án **Crema HR & HSE Policy RAG** đã hoàn thiện trọn vẹn cả 5 giai đoạn.

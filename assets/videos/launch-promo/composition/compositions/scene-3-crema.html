@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Scene 3 — Crema AI Live Q&amp;A</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          background: #eef2f6;
+          color: #0f172a;
+          font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+          overflow: hidden;
+        }
+        .s3-safe {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          padding: 295px 180px 510px 130px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .s3-section-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .s3-kicker {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          background: #92400e;
+          color: #ffffff;
+          padding: 8px 18px;
+          border-radius: 999px;
+          font-size: 28px;
+          font-weight: 800;
+        }
+        .s3-shell {
+          position: relative;
+          flex: 1;
+          background: #ffffff;
+          border: 2px solid #cbd5e1;
+          border-radius: 26px;
+          overflow: hidden;
+          box-shadow: 0 22px 48px rgba(15, 23, 42, 0.12);
+          display: flex;
+          flex-direction: column;
+        }
+        .s3-topbar {
+          height: 64px;
+          padding: 0 20px;
+          border-bottom: 2px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          background: #fffbeb;
+          flex-shrink: 0;
+        }
+        .s3-brand {
+          font-size: 28px;
+          font-weight: 800;
+          color: #78350f;
+        }
+        .s3-approved {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #ddf3e0;
+          color: #14532d;
+          border: 1.5px solid #86efac;
+          padding: 5px 12px;
+          border-radius: 999px;
+          font-size: 20px;
+          font-weight: 700;
+        }
+        .s3-body {
+          position: relative;
+          flex: 1;
+          padding: 14px 18px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 10px;
+          overflow: hidden;
+        }
+        .s3-orbit-hero {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          background: #fffbeb;
+          border: 1.5px solid #fde68a;
+          border-radius: 16px;
+          padding: 10px 14px;
+          flex-shrink: 0;
+        }
+        .s3-orbit-box {
+          position: relative;
+          width: 56px;
+          height: 56px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+        }
+        .s3-orbit-ring {
+          position: absolute;
+          inset: 2px;
+          border: 2.5px dashed #d97706;
+          border-radius: 999px;
+        }
+        .s3-orbit-core {
+          width: 34px;
+          height: 34px;
+          border-radius: 999px;
+          background: #92400e;
+          color: #ffffff;
+          display: grid;
+          place-items: center;
+        }
+        .s3-hero-copy strong {
+          display: block;
+          font-size: 28px;
+          color: #0f172a;
+        }
+        .s3-hero-copy span {
+          display: block;
+          font-size: 20px;
+          color: #475569;
+          margin-top: 2px;
+        }
+        .s3-chat-log {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          overflow: hidden;
+        }
+        .s3-msg-user {
+          opacity: 0;
+          align-self: flex-end;
+          max-width: 88%;
+          background: #18181b;
+          color: #ffffff;
+          padding: 10px 16px;
+          border-radius: 16px 16px 6px 16px;
+          font-size: 28px;
+          font-weight: 700;
+          line-height: 1.28;
+        }
+        .s3-msg-bot {
+          opacity: 0;
+          align-self: flex-start;
+          width: 100%;
+          background: #f8fafc;
+          border: 1.5px solid #e2e8f0;
+          border-radius: 6px 16px 16px 16px;
+          padding: 12px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .s3-thinking {
+          font-size: 22px;
+          font-weight: 700;
+          color: #92400e;
+        }
+        .s3-bot-text {
+          margin: 0;
+          font-size: 28px;
+          line-height: 1.32;
+          color: #0f172a;
+          font-weight: 600;
+        }
+        .s3-cite-row {
+          opacity: 0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+        .s3-cite-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: #fef3c7;
+          color: #78350f;
+          border: 1.5px solid #f59e0b;
+          border-radius: 10px;
+          padding: 8px 14px;
+          font-family: Consolas, ui-monospace, monospace;
+          font-size: 22px;
+          font-weight: 700;
+        }
+        .s3-conf-badge {
+          background: #ddf3e0;
+          color: #14532d;
+          padding: 6px 12px;
+          border-radius: 999px;
+          font-size: 20px;
+          font-weight: 700;
+        }
+        .s3-clause-drawer {
+          opacity: 0;
+          background: #ffffff;
+          border: 1.5px solid #f59e0b;
+          border-radius: 12px;
+          padding: 12px 16px;
+          font-size: 22px;
+          line-height: 1.35;
+          color: #1e293b;
+        }
+        .s3-clause-drawer strong {
+          display: block;
+          color: #78350f;
+          margin-bottom: 2px;
+        }
+        .s3-guardrail-box {
+          opacity: 0;
+          background: #fff1cc;
+          border: 2px solid #b45309;
+          border-radius: 16px;
+          padding: 14px 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .s3-guardrail-q {
+          font-size: 28px;
+          font-weight: 800;
+          color: #0f172a;
+        }
+        .s3-guardrail-a {
+          font-size: 28px;
+          line-height: 1.32;
+          color: #78350f;
+          font-weight: 700;
+        }
+        .s3-hr-cta {
+          align-self: flex-start;
+          background: #18181b;
+          color: #ffffff;
+          padding: 10px 20px;
+          border-radius: 10px;
+          font-size: 28px;
+          font-weight: 700;
+        }
+        .s3-composer {
+          background: #ffffff;
+          border: 2px solid #0f172a;
+          border-radius: 16px;
+          padding: 12px 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .s3-input-text {
+          font-size: 28px;
+          font-weight: 600;
+          color: #0f172a;
+          flex: 1;
+          min-height: 36px;
+        }
+        .s3-caret {
+          display: inline-block;
+          width: 3px;
+          height: 30px;
+          background: #d97706;
+          vertical-align: middle;
+          margin-left: 2px;
+        }
+        .s3-send-btn {
+          background: #92400e;
+          color: #ffffff;
+          border-radius: 12px;
+          padding: 10px 22px;
+          font-size: 28px;
+          font-weight: 700;
+        }
+        .s3-cursor {
+          opacity: 0;
+          position: absolute;
+          top: 0;
+          left: 0;
+          z-index: 60;
+          pointer-events: none;
+        }
+        .s3-click-ring {
+          opacity: 0;
+          position: absolute;
+          top: -18px;
+          left: -18px;
+          width: 44px;
+          height: 44px;
+          border-radius: 999px;
+          border: 4px solid #d97706;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="scene-3-crema"
+        data-width="1080"
+        data-height="1920"
+      >
+        <div class="s3-safe">
+          <div class="s3-section-bar">
+            <span class="s3-kicker">☕ Crema AI · Kiểm thử hỏi-đáp thực tế</span>
+          </div>
+
+          <div id="s3-shell" class="s3-shell">
+            <div class="s3-topbar">
+              <div class="s3-brand">Crema AI · HR &amp; HSE</div>
+              <span class="s3-approved" data-layout-ignore>✓ Đã duyệt</span>
+            </div>
+
+            <div class="s3-body">
+              <div class="s3-orbit-hero">
+                <div class="s3-orbit-box">
+                  <div id="s3-orbit-ring" class="s3-orbit-ring"></div>
+                  <div class="s3-orbit-core">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M18.5 4.2c4 3.5 2.6 10-1.5 14s-9.7 4.6-13 1.3S2.1 9.7 6.1 5.7s8.9-4.5 12.4-1.5Z"/>
+                      <path d="M17.8 4.1c-7 1-3.7 12-13 15.3"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="s3-hero-copy">
+                  <strong>Chào kỹ sư · Cần tra quy định gì?</strong>
+                  <span data-layout-ignore>Dữ liệu chuẩn HSE/HR 2026–2027</span>
+                </div>
+              </div>
+
+              <div class="s3-chat-log">
+                <div id="s3-user-msg-1" class="s3-msg-user">
+                  Quy trình LOTO khi bảo trì?
+                </div>
+
+                <div id="s3-bot-msg-1" class="s3-msg-bot">
+                  <div id="s3-thinking" class="s3-thinking" data-layout-ignore>
+                    <span>⏳ Đang tra cứu quy định…</span>
+                  </div>
+                  <p id="s3-answer-stream" class="s3-bot-text"></p>
+
+                  <div id="s3-cite-row" class="s3-cite-row">
+                    <span id="s3-cite-pill" class="s3-cite-pill" data-layout-ignore>📄 ATLD-QD-01 · Điều 6.1 · Tr.12</span>
+                    <span class="s3-conf-badge" data-layout-ignore>Khớp 94%</span>
+                  </div>
+
+                  <div id="s3-clause-drawer" class="s3-clause-drawer" data-layout-ignore>
+                    <strong>ATLD-QD-01_An-toan-lao-dong.pdf (2026–2027)</strong>
+                    <span>Cô lập nguồn năng lượng, kiểm tra trạng thái không còn năng lượng trước khi thao tác.</span>
+                  </div>
+                </div>
+
+                <div id="s3-guardrail-box" class="s3-guardrail-box">
+                  <div class="s3-guardrail-q">Test 2: “Lương tăng ca tính sao?”</div>
+                  <div class="s3-guardrail-a">Hồ sơ cá nhân — vui lòng tạo phiếu HR.</div>
+                  <div id="s3-hr-cta" class="s3-hr-cta">Chuyển sang HR →</div>
+                </div>
+              </div>
+
+              <div class="s3-composer">
+                <div class="s3-input-text">
+                  <span id="s3-composer-text">Nhập câu hỏi…</span><span class="s3-caret"></span>
+                </div>
+                <div id="s3-send-btn" class="s3-send-btn">Gửi</div>
+              </div>
+            </div>
+
+            <div id="s3-cursor" class="s3-cursor">
+              <div id="s3-ring-1" class="s3-click-ring"></div>
+              <div id="s3-ring-2" class="s3-click-ring"></div>
+              <div id="s3-ring-3" class="s3-click-ring"></div>
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="#0f172a" stroke="#ffffff" stroke-width="1.8">
+                <path d="M5 3l14 9-6 1.5L10 20z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        const q1 = "Quy trình LOTO khi bảo trì?";
+        const q2 = "Lương tăng ca tính sao?";
+        const realAnswer =
+          "Trước khi bảo trì, cô lập mọi nguồn năng lượng, khóa và gắn thẻ theo quy trình LOTO. Kiểm tra không còn năng lượng trước khi thao tác.";
+
+        const composerEl = document.getElementById("s3-composer-text");
+        const answerEl = document.getElementById("s3-answer-stream");
+        const q1State = { n: 0 };
+        const ansState = { n: 0 };
+        const q2State = { n: 0 };
+
+        const tl = gsap.timeline({ paused: true });
+
+        tl.to("#s3-orbit-ring", { rotation: 720, duration: 19, ease: "none" }, 0)
+          .fromTo("#s3-shell", { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.05)
+
+          // Cursor moves to composer & clicks (local 0.91s = global 14.55s)
+          .fromTo("#s3-cursor", { x: 400, y: 600, opacity: 0 }, { x: 240, y: 980, opacity: 1, duration: 0.7, ease: "power2.inOut" }, 0.20)
+          .to("#s3-cursor", { scale: 0.85, duration: 0.08 }, 0.91)
+          .to("#s3-cursor", { scale: 1, duration: 0.12 }, 0.99)
+          .fromTo("#s3-ring-1", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 0.91)
+
+          // Live typing Q1 (local 1.36s -> 3.00s)
+          .to(
+            q1State,
+            {
+              n: q1.length,
+              duration: 1.64,
+              ease: "none",
+              onUpdate: () => {
+                const count = Math.round(q1State.n);
+                composerEl.textContent = count > 0 ? q1.slice(0, count) : "Nhập câu hỏi…";
+              }
+            },
+            1.36
+          )
+
+          // Cursor moves to Send button & clicks (local 3.31s = global 16.95s)
+          .to("#s3-cursor", { x: 690, y: 980, duration: 0.35, ease: "power2.inOut" }, 2.95)
+          .to("#s3-cursor", { scale: 0.85, duration: 0.08 }, 3.31)
+          .to("#s3-cursor", { scale: 1, duration: 0.12 }, 3.39)
+          .fromTo("#s3-ring-2", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 3.31)
+
+          .add(() => {
+            composerEl.textContent = "Nhập câu hỏi…";
+          }, 3.45)
+          .fromTo("#s3-user-msg-1", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 3.48)
+          .fromTo("#s3-bot-msg-1", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 3.80)
+
+          // Thinking ends -> real answer streams out
+          .to("#s3-thinking", { opacity: 0, duration: 0.2 }, 4.80)
+          .to(
+            ansState,
+            {
+              n: realAnswer.length,
+              duration: 2.10,
+              ease: "none",
+              onUpdate: () => {
+                answerEl.textContent = realAnswer.slice(0, Math.round(ansState.n));
+              }
+            },
+            4.96
+          )
+
+          .fromTo("#s3-cite-row", { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, ease: "back.out(1.4)" }, 7.25)
+
+          // Cursor clicks citation pill (local 9.16s = global 22.80s)
+          .to("#s3-cursor", { x: 220, y: 520, duration: 0.7, ease: "power2.inOut" }, 8.40)
+          .to("#s3-cursor", { scale: 0.85, duration: 0.08 }, 9.16)
+          .to("#s3-cursor", { scale: 1, duration: 0.12 }, 9.24)
+          .fromTo("#s3-ring-3", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 9.16)
+
+          .fromTo("#s3-clause-drawer", { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 9.35)
+
+          // Test 2: Payroll question typing in composer
+          .to("#s3-cursor", { x: 260, y: 980, duration: 0.65, ease: "power2.inOut" }, 11.70)
+          .to(
+            q2State,
+            {
+              n: q2.length,
+              duration: 1.45,
+              ease: "none",
+              onUpdate: () => {
+                const count = Math.round(q2State.n);
+                composerEl.textContent = count > 0 ? q2.slice(0, count) : "Nhập câu hỏi…";
+              }
+            },
+            12.50
+          )
+
+          // Guardrail box appears early enough (>= 4.6s visible)
+          .fromTo("#s3-guardrail-box", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 14.20)
+          .to("#s3-cursor", { x: 160, y: 880, duration: 0.55, ease: "power2.inOut" }, 14.90)
+          .to("#s3-hr-cta", { scale: 1.05, duration: 0.2, yoyo: true, repeat: 1 }, 15.76);
+
+        window.__timelines["scene-3-crema"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

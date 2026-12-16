@@ -1,0 +1,44 @@
+[0.6s -> 7.1s]  Các bạn nghe được không? Chị không nghe bên kia
+[7.1s -> 10.7s]  Em cảm xúc hơn không?
+[10.7s -> 19.8s]  Rồi đấy em
+[19.8s -> 20.8s]  Dạ, nghe được hả chị?
+[20.8s -> 21.8s]  Ừ
+[21.8s -> 25.5s]  Hello chị ứng, chào anh Quang
+[25.5s -> 30.5s]  Hello tụi em
+[30.5s -> 32.5s]  Hôm nay định giới thiệu thêm anh Bình hả?
+[32.5s -> 34.6s]  Anh Bình thì là...
+[34.6s -> 37.6s]  Cũng đang làm một cái dự án ai nội bộ của ai đi
+[37.6s -> 40.6s]  Nhưng mà hôm nay nhà máy đang có Utiên ở dưới live
+[40.6s -> 46.6s]  Cũng rất là háo hết xem tụi em đã explore như thế nào hả?
+[46.6s -> 53.4s]  Một số câu hỏi, hỏi anh chị các bạn sâu thôi
+[53.4s -> 57.4s]  Mà hỏi các bạn để game được data để em quýt cho sở hỗ trợ của các bạn
+[57.4s -> 61.6s]  Và sau hôm nay, chính cái bụi review tiếp theo
+[61.6s -> 64.6s]  Thì sẽ là lúc mà các bạn chỉnh hộng cái sản phẩm
+[64.6s -> 67.6s]  Bản xấu đầu tiên cho anh chị em
+[67.6s -> 71.6s]  Và hôm nay thì đích vụng là tươi tháng cái xin
+[71.6s -> 72.7s]  Ok
+[72.7s -> 77.0s]  Có câu hỏi các bạn cứ chia sẻ ra điện hả?
+[77.0s -> 79.0s]  Nhưng mà các bạn có tưởng chiếm gì được làm anh chị?
+[79.0s -> 83.0s]  Để bà dễ hỏi tương tác, chị nghĩ tụi em nâng chiếu
+[83.0s -> 85.0s]  Chị với anh bà dễ hình dung trả lời nó sát hơn
+[85.0s -> 88.5s]  Tại vì tụi em ở academy hả?
+[88.5s -> 96.9s]  Chị ơi, cho em xin phép là buổi miệng của nhà hôm nay
+[96.9s -> 99.9s]  Và cho tụi em xin phép điện cong lại đồ
+[99.9s -> 101.9s]  Chị cho các bạn an tolight
+[101.9s -> 121.8s]  Ok
+[123.2s -> 259.0s]  Sao chị thấy câu hỏi nó không có giống như cái đầu tiên ở trong slide dẹp
+[259.0s -> 265.5s]  Ở đây chị đang thấy màn hình là A, người dùng, đăng nhập
+[265.5s -> 270.1s]  Công nhân nhà máy sử dụng dãng thông tin nào để đăng nhập
+[287.5s -> 290.7s]  Anh Hoàng ơi
+[290.7s -> 292.7s]  Anh Hoàng giúp em á, anh Hoàng
+[292.7s -> 294.7s]  Bữa trước quan mình có nói với các em explore
+[294.7s -> 298.7s]  Là một cái giống như cái bọc tôm qua mà tim mình mới present anh
+[298.7s -> 301.7s]  Thì cái phần mà gọi là cấu trúc hay là cái phần sử dụng á
+[301.7s -> 305.7s]  Anh Hoàng có nghĩ giúp em trả lời cái phần cách liền hồ nha
+[305.7s -> 306.7s]  Này anh nói
+[306.7s -> 309.0s]  Dạ
+[309.0s -> 314.0s]  Công ty đang muốn muốn là dùng một trang web nở bộ nên là user
+[314.0s -> 318.0s]  Hiện tại mình thì muốn muốn là dùng một user được xích lập bởi trang web đã riêng đó luôn
+[318.0s -> 322.9s]  Em hiểu biết à nào
+[322.9s -> 329.5s]  Ý là mình đang dùng cái hợp cao công ty chứ không có dùng cá nhân đúng không anh
+[329.5s -> 335.9s]  Hợp cao công ty sẽ tạo ra cho từng người riêng cái không dùng email công ty

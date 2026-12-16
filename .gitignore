@@ -19,8 +19,6 @@ dist/
 build/
 dist_netlify/
 .netlify/
-apps/portal/index.html
-apps/portal/index.demo.html
 
 # Python & test caches
 __pycache__/

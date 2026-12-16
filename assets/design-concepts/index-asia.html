@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>iLD Gazette — Công báo &amp; Thư viện chính sách</title>
+<meta name="description" content="iLD Gazette — Công báo và thư viện pháp quy nội bộ iLD Coffee Việt Nam, KCN Protrade, Bình Dương.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230B3A60'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='Georgia' font-size='11' fill='%23C5A059'%3EiLD%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F9F8F5; --card:#FFFFFF; --ink:#111827; --ash:#5B6776;
+  --navy:#0B3A60; --navy-2:#072844; --gold:#C5A059; --gold-ink:#7A6230;
+  --line:#E4E0D6; --line-strong:#D4CFC3;
+  --valid:#1E4B3E; --urgent:#B91C1C; --soon:#B45309; --arch:#64748B;
+  --serif:"Source Serif 4","Noto Serif","Times New Roman",serif;
+  --sans:"Be Vietnam Pro","Segoe UI",sans-serif;
+  --pad:clamp(16px,3.2vw,48px);
+  --max:1480px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit;color:inherit}
+button{cursor:pointer}
+img{max-width:100%}
+::selection{background:#F3E6C8;color:var(--navy)}
+:focus-visible{outline:1px solid var(--navy);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.serif{font-family:var(--serif)}
+.stage{animation:rise .46s cubic-bezier(.2,.75,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stage, .drawer, .fab::after{animation:none!important;transition:none!important}}
+
+/* ===== TOP BAR ===== */
+.top{position:sticky;top:0;z-index:40;background:var(--paper);border-bottom:1px solid var(--line)}
+.tier1{border-bottom:1px solid var(--line)}
+.tier-in{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+.tier1 .tier-in{display:grid;grid-template-columns:minmax(180px,240px) minmax(180px,1fr) auto;gap:22px;align-items:center;min-height:74px}
+.brand{display:flex;gap:10px;align-items:center;min-width:0;background:none;border:0;padding:0;text-align:left}
+.mark{width:36px;height:36px;flex:none;display:grid;place-items:center;background:var(--navy);color:var(--gold);font-family:var(--serif);font-weight:600;font-size:13px;letter-spacing:.04em}
+.brand b{display:block;font-size:12px;letter-spacing:.08em;font-weight:700;line-height:1.15}
+.brand small{display:block;margin-top:2px;color:var(--ash);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.search{position:relative;max-width:560px;margin:0 auto;width:100%}
+.search input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--navy);border-radius:0;padding:8px 46px 8px 0;font-size:14.5px}
+.search input::placeholder{color:#8B938C}
+.search input:focus{outline:none;border-bottom-color:var(--gold)}
+.search svg{position:absolute;right:0;top:8px;width:16px;height:16px;stroke:var(--navy);fill:none;stroke-width:1.6}
+#clear-q{position:absolute;right:22px;top:4px;border:0;background:none;color:var(--ash);font-size:18px;line-height:1;padding:2px 4px}
+.right{display:flex;align-items:center;gap:0;justify-content:flex-end}
+.clock{padding:0 14px;border-left:1px solid var(--line);text-align:right;min-width:118px}
+.clock b{display:block;font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:.02em;line-height:1}
+.clock span{display:block;margin-top:3px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ash);font-weight:600}
+.acc{position:relative;border-left:1px solid var(--line)}
+.acc-btn{background:none;border:0;padding:8px 14px;text-align:left;min-width:148px}
+.acc-btn b{display:block;font-size:13px;font-weight:650;line-height:1.2}
+.acc-btn span{display:block;font-size:11px;color:var(--ash);margin-top:2px}
+.acc-menu{position:absolute;right:0;top:calc(100% + 1px);width:260px;background:var(--card);border:1px solid var(--navy);z-index:50;padding:6px}
+.acc-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-bottom:1px solid var(--line)}
+.acc-menu button:last-child{border-bottom:0}
+.acc-menu button.on{color:var(--navy);background:#F6F1E6}
+.acc-menu button:hover{background:#F6F1E6}
+.acc-menu small{display:block;color:var(--ash);font-size:11px}
+.ws{display:inline-flex;align-items:center;gap:8px;margin-left:8px;background:var(--navy);color:#F4EFE4;border:1px solid var(--navy);padding:9px 14px;font-size:12.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.ws:hover{background:var(--navy-2)}
+.ws svg,.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tier2{background:var(--paper)}
+.tier2 .tier-in{display:flex;align-items:stretch;gap:8px;min-height:48px}
+.cats{display:flex;flex:1;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;scroll-snap-align:start;background:none;border:0;border-bottom:2px solid transparent;padding:13px 14px;font-size:12.5px;color:var(--ash);white-space:nowrap;letter-spacing:.01em}
+.cats button.on{color:var(--navy);border-bottom-color:var(--navy);font-weight:650}
+.cats button:hover{color:var(--navy)}
+.togs{display:flex;align-items:center;gap:14px;flex:none;border-left:1px solid var(--line);padding-left:16px}
+.tog{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);font-weight:550;white-space:nowrap;cursor:pointer}
+.tog input{accent-color:var(--navy);width:14px;height:14px}
+
+/* ===== MASTHEAD ===== */
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad) 72px}
+.mast{padding:34px 0 18px;text-align:center}
+.mast-eye{margin:0;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-ink);font-weight:650}
+.mast h1{font-family:var(--serif);font-weight:600;font-size:clamp(46px,7vw,84px);line-height:.92;letter-spacing:-.03em;margin:8px 0 0}
+.mast-sub{margin:8px 0 0;font-family:var(--serif);font-style:italic;color:var(--ash);font-size:16px}
+.rule{border:0;border-top:1px solid var(--ink);margin:16px 0 10px}
+.rule.gold{border-top-color:var(--gold)}
+.mast-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 0;margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--ash)}
+.mast-meta span{padding:0 12px;border-right:1px solid var(--line-strong)}
+.mast-meta span:last-child{border-right:0}
+.index{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:8px 0 0}
+.index::-webkit-scrollbar{display:none}
+.index button{flex:none;background:none;border:0;border-right:1px solid var(--line);padding:10px 14px;text-align:left;min-width:160px}
+.index button:hover{background:#F3F0E8}
+.index em{display:block;font-style:normal;font-family:var(--serif);color:var(--gold-ink);font-size:12px}
+.index b{display:block;font-weight:550;font-size:12.5px;line-height:1.35;margin-top:2px}
+
+/* ===== STORIES ===== */
+.breaking{display:grid;grid-template-columns:auto 1fr auto;gap:16px 22px;align-items:baseline;border-top:1px solid var(--urgent);border-bottom:1px solid var(--urgent);padding:13px 0;margin:28px 0 8px}
+.breaking .k{color:var(--urgent);font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+.breaking strong{font-family:var(--serif);font-size:18px;font-weight:600;line-height:1.3}
+.breaking button{background:none;border:0;border-bottom:1px solid var(--urgent);color:var(--urgent);padding:0 0 2px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:stretch;padding:28px 0 8px}
+.kicker{margin:0 0 10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold-ink);font-weight:700}
+.hero h2{font-family:var(--serif);font-weight:600;font-size:clamp(32px,3.6vw,52px);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px}
+.deck{font-size:17.5px;line-height:1.55;color:var(--ink);margin:0 0 16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--ash);font-size:12.5px;margin:0 0 18px}
+.meta b{color:var(--navy);font-weight:650}
+.docno{font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--navy);font-weight:700;font-size:12.5px;margin:0 0 6px}
+.read-btn{background:none;border:0;border-bottom:1px solid var(--navy);color:var(--navy);padding:0 0 3px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.read-btn:hover{border-bottom-color:var(--gold);color:var(--gold-ink)}
+.ph{background:var(--navy);position:relative;overflow:hidden;min-height:220px}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hero .ph{aspect-ratio:4/5}
+.ph.fall img{display:none}
+.ph.fall::after{content:"iLD";position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);font-family:var(--serif);font-size:42px;letter-spacing:.08em}
+.caption{margin:8px 0 0;font-size:11.5px;color:var(--ash);letter-spacing:.02em}
+.hitcount{margin:26px 0 0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ash);font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:36px;margin-top:8px}
+.card{border-top:1px solid var(--ink);padding:18px 0 26px;background:transparent;display:flex;flex-direction:column;min-width:0}
+.card-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
+.catname{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ash);font-weight:650}
+.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.badge i{width:6px;height:6px;background:currentColor;flex:none}
+.b-valid{color:var(--valid)}.b-soon{color:var(--soon)}.b-urgent{color:var(--urgent)}.b-archive{color:var(--arch)}
+.card h3{font-family:var(--serif);font-weight:600;font-size:22px;line-height:1.22;letter-spacing:-.015em;margin:0 0 8px}
+.card h3 button{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit}
+.card h3 button:hover{color:var(--navy)}
+.excerpt{margin:0 0 12px;color:var(--ash);font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dates{margin:0 0 8px;font-size:12px;color:var(--ash)}
+.dates b{color:var(--ink);font-weight:600}
+.readmark{margin:0 0 12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.readmark.read{color:var(--arch)}
+.readmark.unread{color:var(--navy)}
+.reacts{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.reacts button{background:none;border:0;border-bottom:1px solid transparent;padding:4px 0;font-size:12px;color:var(--ash);font-weight:600}
+.reacts button.on{color:var(--navy);border-bottom-color:var(--gold)}
+.reacts button:hover{color:var(--navy)}
+.reacts span{font-variant-numeric:tabular-nums;margin-left:4px;color:var(--ink)}
+.tease{margin-top:8px;padding-top:16px;border-top:1px solid var(--line);color:var(--ash);font-size:14px}
+.tease button{background:none;border:0;border-bottom:1px solid var(--navy);color:var(--navy);padding:0;font-weight:650}
+.empty{padding:48px 0;text-align:center;color:var(--ash)}
+.empty strong{display:block;font-family:var(--serif);font-size:28px;color:var(--ink);font-weight:600;margin-bottom:8px}
+
+.colophon{border-top:1px solid var(--ink);margin-top:56px}
+.colo-in{max-width:var(--max);margin:0 auto;padding:22px var(--pad) 36px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:24px;font-size:12.5px;color:var(--ash)}
+.colo-in strong{display:block;color:var(--ink);font-family:var(--serif);font-size:16px;font-weight:600;margin-bottom:4px}
+.colo-in p{margin:0}
+
+/* ===== READER ===== */
+.scrim{position:fixed;inset:0;background:rgba(7,24,40,.28);z-index:60}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(860px,100%);background:var(--paper);z-index:61;border-left:1px solid var(--ink);display:flex;flex-direction:column;transform:translateX(104%);animation:slide .42s cubic-bezier(.2,.75,.2,1) forwards}
+@keyframes slide{to{transform:none}}
+.progress{height:2px;background:var(--line);flex:none}
+.progress i{display:block;height:100%;width:0;background:var(--gold)}
+.reader-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 22px;border-bottom:1px solid var(--line);flex:none}
+.reader-bar span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ash);font-weight:700}
+.x{background:none;border:1px solid var(--line-strong);padding:6px 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.x:hover{border-color:var(--navy)}
+.reader-sc{overflow:auto;padding:28px clamp(18px,4vw,56px) 64px}
+.measure{max-width:66ch}
+.reader-sc h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,4vw,44px);line-height:1.12;letter-spacing:-.02em;margin:8px 0 12px}
+.reader-sc .deck{font-family:var(--serif);font-style:italic;font-size:18px}
+.reader-sc .ph{aspect-ratio:16/9;margin:8px 0 6px}
+.reader-sc p{font-family:var(--serif);font-size:18px;line-height:1.72;margin:0 0 16px}
+.reader-sc p.lead::first-letter{font-family:var(--serif);float:left;font-size:68px;line-height:.78;padding:8px 10px 0 0;color:var(--navy);font-weight:600}
+.pull{margin:8px 0 20px;padding:4px 0 4px 16px;border-left:1px solid var(--gold);font-family:var(--serif);font-size:22px;line-height:1.35;color:var(--navy)}
+.sig{margin-top:28px;border:1px solid var(--ink);padding:16px 16px 14px;display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center}
+.seal{width:64px;height:64px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold-ink);font-family:var(--serif);font-size:14px;letter-spacing:.06em}
+.sig b{font-family:var(--serif);font-size:16px}
+.sig p{font-family:var(--sans);font-size:12.5px;line-height:1.45;margin:2px 0 0;color:var(--ash)}
+.dl{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dl button,.btn{background:var(--navy);color:#F7F1E6;border:1px solid var(--navy);padding:10px 14px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.dl button.ghost,.btn.ghost{background:transparent;color:var(--navy)}
+.dl small{color:var(--ash);font-size:12px}
+.related{margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+.related button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;font-family:var(--serif);font-size:16px}
+.related button:hover{color:var(--navy)}
+
+/* ===== CREMA ===== */
+.fab{position:fixed;right:24px;bottom:24px;z-index:80;width:60px;height:60px;border-radius:50%;border:1px solid var(--gold);background:var(--navy);color:#F6E7C3;display:grid;place-items:center;padding:0}
+.fab svg{width:26px;height:26px}
+.fab::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid var(--gold);opacity:0}
+.fab:hover::after{animation:pulse 1.5s ease-out infinite}
+@keyframes pulse{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.22)}}
+.crema{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:var(--card);z-index:79;border-left:1px solid var(--ink);display:flex;flex-direction:column;animation:slide .36s cubic-bezier(.2,.75,.2,1)}
+.crema head{padding:16px 16px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.crema head b{font-family:var(--serif);font-size:22px;font-weight:600;display:block}
+.crema head p{margin:2px 0 0;color:var(--ash);font-size:12.5px}
+.clog{flex:1;overflow:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+.bubble{max-width:95%;padding:10px 12px;border:1px solid var(--line);font-size:13.5px;line-height:1.5}
+.bubble.me{align-self:flex-end;background:var(--navy);color:#F7F1E6;border-color:var(--navy)}
+.bubble.ai{align-self:flex-start;background:var(--card)}
+.cite{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;font-size:12.5px}
+.cite .row{display:flex;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);font-weight:700}
+.cite p{margin:6px 0;font-family:var(--serif);font-size:14px;line-height:1.45;color:var(--ink)}
+.cite footer{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--ash);font-size:11px}
+.cite footer button{background:none;border:1px solid var(--navy);color:var(--navy);padding:4px 8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.suggest{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+.suggest button{background:none;border:0;border-bottom:1px solid var(--line);text-align:left;padding:8px 14px;font-size:12.5px;color:var(--navy)}
+.suggest button:hover{background:#F6F1E6}
+.cform{display:flex;border-top:1px solid var(--ink)}
+.cform input{flex:1;border:0;padding:12px;font-size:14px;background:var(--card)}
+.cform input:focus{outline:none}
+.cform button{border:0;border-left:1px solid var(--ink);background:var(--navy);color:#F7F1E6;padding:0 16px;letter-spacing:.08em;text-transform:uppercase;font-size:12px;font-weight:700}
+.linkish{background:none;border:0;border-bottom:1px solid var(--navy);color:var(--navy);padding:0;font-weight:700}
+
+/* ===== COCKPIT ===== */
+.cockpit{min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr);background:var(--paper)}
+.side{background:var(--navy);color:#E7EEF3;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+.side-brand{padding:22px 18px 12px}
+.side-brand b{font-family:var(--serif);font-size:26px;font-weight:600;color:#fff;letter-spacing:-.02em}
+.side-brand span{color:var(--gold);font-family:var(--serif);font-style:italic}
+.side-brand small{display:block;margin-top:4px;letter-spacing:.14em;text-transform:uppercase;font-size:10px;color:#9FB0BE}
+.gaz-btn{margin:8px 14px 14px;background:var(--gold);color:#1C1406;border:0;padding:12px 12px;font-weight:750;font-size:13px;letter-spacing:.02em;text-align:left}
+.gaz-btn:hover{filter:brightness(1.05)}
+.side nav{display:flex;flex-direction:column;padding:0 8px}
+.side nav button{background:none;border:0;color:#D5DEE6;text-align:left;padding:11px 12px;font-size:14px;border-left:2px solid transparent;display:flex;justify-content:space-between;align-items:center}
+.side nav button.on{color:#fff;border-left-color:var(--gold);background:rgba(255,255,255,.04)}
+.side nav button:hover{color:#fff}
+.side nav i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--gold);font-size:12px}
+.side-note{margin:16px 18px;font-size:12px;line-height:1.45;color:#9FB0BE}
+.side-user{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:12px}
+.side-user button{width:100%;background:none;border:1px solid rgba(255,255,255,.2);color:#fff;padding:8px;text-align:left;margin-top:6px;font-size:12.5px}
+.cmain{min-width:0}
+.ctop{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;padding:26px var(--pad) 14px;border-bottom:1px solid var(--line)}
+.ctop h1{font-family:var(--serif);font-weight:600;font-size:34px;margin:0;letter-spacing:-.02em}
+.ctop .kicker{margin:0}
+.c-acc{display:none}
+.c-acc button{background:transparent;border:1px solid var(--line-strong);padding:6px 8px;font-size:12px;font-weight:650}
+.c-acc button.on{border-color:var(--navy);color:var(--navy)}
+.cbody{padding:18px var(--pad) 56px;max-width:1100px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:22px}
+.stat{padding:14px 16px 14px 0}
+.stat + .stat{border-left:1px solid var(--line);padding-left:16px}
+.stat b{display:block;font-family:var(--serif);font-size:32px;font-weight:600;line-height:1}
+.stat span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ash);font-weight:650}
+.lrow{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
+.lrow:hover b{color:var(--navy)}
+.lrow b{font-weight:650;font-size:14.5px}
+.lrow small{color:var(--ash)}
+.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.tag.wait{color:var(--soon)}.tag.bad{color:var(--urgent)}.tag.ok{color:var(--valid)}.tag.navy{color:var(--navy)}
+.panel{border-top:1px solid var(--ink);padding-top:14px;margin-top:8px}
+.fld{margin:0 0 12px}
+.fld label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--ash);margin-bottom:5px}
+.inp,.sel,.txt{width:100%;background:var(--card);border:1px solid var(--line-strong);border-radius:0;padding:10px 11px;font-size:14.5px}
+.inp:focus,.sel:focus,.txt:focus{outline:none;border-color:var(--navy)}
+.txt{min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sla{height:4px;background:var(--line);margin:6px 0}
+.sla i{display:block;height:100%}
+.note{font-size:13px;color:var(--ash);border-left:1px solid var(--gold);padding-left:10px}
+.chat{border-top:1px solid var(--line);margin-top:8px}
+.chat .m{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.chat .m b{font-size:12px}
+.steps{display:flex;gap:0;margin:10px 0}
+.steps i{flex:1;height:3px;background:var(--line);margin-right:4px}
+.steps i.on{background:var(--valid)}
+.job{padding:16px 0;border-bottom:1px solid var(--line)}
+.job h3{font-family:var(--serif);font-size:22px;margin:0 0 4px;font-weight:600}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#F7F1E6;border:1px solid var(--gold);padding:10px 16px;font-size:13px;z-index:90;max-width:92vw;text-align:center}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.check input{margin-top:3px}
+
+@media (max-width:1100px){
+  .grid{grid-template-columns:1fr 1fr}
+  .colo-in{grid-template-columns:1fr;gap:14px}
+  .hero{grid-template-columns:1fr;gap:18px}
+  .hero-fig{order:-1}
+  .hero .ph{aspect-ratio:16/10;max-height:420px}
+}
+@media (max-width:860px){
+  .tier1 .tier-in{display:flex;flex-wrap:wrap;gap:8px 10px;padding-top:10px;padding-bottom:10px;min-height:0}
+  .brand{flex:1}
+  .brand small{display:none}
+  .search{order:3;flex:1 1 100%;max-width:none}
+  .right{margin-left:auto}
+  .clock{min-width:0;padding:0 8px}
+  .acc-btn{min-width:0;padding:8px}
+  .ws{padding:8px 10px}
+  .tier2 .tier-in{flex-wrap:wrap;padding-bottom:6px}
+  .togs{border-left:0;padding:4px 0 8px;width:100%;overflow-x:auto}
+  .breaking{grid-template-columns:1fr;gap:6px}
+  .stats{grid-template-columns:1fr}
+  .stat + .stat{border-left:0;padding-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:720px){
+  .grid{grid-template-columns:1fr}
+  .row2{grid-template-columns:1fr}
+  .lrow{grid-template-columns:1fr;gap:4px}
+  .clock-range{display:none}
+  .acc-role{display:none}
+  .mast{padding-top:22px}
+  .reader-sc p{font-size:16.5px}
+}
+@media (max-width:800px){
+  .c-acc{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+  .ctop{flex-wrap:wrap;align-items:flex-start}
+  .cockpit{display:block}
+  .side{position:sticky;top:0;height:auto;min-height:0;z-index:35;flex-direction:row;align-items:center;overflow-x:auto;gap:0}
+  .side-brand{padding:10px 12px;flex:none}
+  .side-brand b{font-size:18px}
+  .side-brand small,.side-note,.side-user{display:none}
+  .gaz-btn{margin:8px;flex:none;padding:8px 10px}
+  .side nav{flex-direction:row;padding:0}
+  .side nav button{white-space:nowrap;border-left:0;border-bottom:2px solid transparent;padding:12px}
+  .side nav button.on{border-bottom-color:var(--gold);background:none}
+}
+@media (min-width:1800px){
+  :root{--max:1640px}
+  body{font-size:16.5px}
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:48px;font-family:Georgia,serif;max-width:40rem">iLD Gazette cần JavaScript để mở công báo. Hãy bật JavaScript rồi mở lại tệp này.</p></noscript>
+<div id="app"></div>
+<script>
+(function(){
+"use strict";
+var KEY="ild_gazette_v1";
+var ISSUE="2026-11-02";
+var DAY=864e5;
+
+var CATS=[
+  ["all","Tất cả"],
+  ["bgd","Thông cáo Ban Giám Đốc"],
+  ["hse","An toàn Lao động & PCCC (HSE)"],
+  ["qa","Tiêu chuẩn Chất lượng (FSSC / QA)"],
+  ["hr","Chính sách Nhân sự & Phúc lợi"],
+  ["tech","Công nghệ & Kỹ thuật Sấy lạnh"],
+  ["archive","Kho Lưu trữ Văn bản (Văn bản hết hiệu lực)"]
+];
+var CATSHORT={bgd:"Thông cáo BGD",hse:"An toàn & PCCC",qa:"Chất lượng",hr:"Nhân sự",tech:"Kỹ thuật sấy lạnh"};
+var REACTS=[["useful","Hữu ích"],["proud","Tự hào"],["clarify","Cần làm rõ"],["safe","An toàn"]];
+var USERS=[
+  {id:"an",name:"Nguyễn Văn An",label:"An công nhân",role:"EMP",roleName:"Công nhân ca xưởng",kip:"Kíp 2"},
+  {id:"phuong",name:"Trần Thị Mai Phương",label:"Mai Phương HR",role:"HR",roleName:"Chuyên viên Nhân sự",kip:"Văn phòng"},
+  {id:"yen",name:"Lê Thị Yến",label:"Chị Yến HRM",role:"HRM",roleName:"Trưởng phòng Nhân sự",kip:"Văn phòng"},
+  {id:"dung",name:"Đặng Quốc Dũng",label:"TGĐ Đặng Quốc Dũng",role:"GD",roleName:"Tổng Giám đốc",kip:"Ban Giám đốc"}
+];
+var STAGES=["Nộp hồ sơ","Phỏng vấn","Thử việc","Chính thức"];
+var TSTAT={open:"Mới",progress:"Đang xử lý",waiting:"Chờ bổ sung",resolved:"Đã giải quyết",closed:"Đã đóng"};
+var ROOMS=["Xưởng sấy","Khu chiết xuất","Kho nguyên liệu","Kho thành phẩm","Phòng bảo trì","Nhà ăn","Văn phòng","Cổng chính"];
+
+var IMG={
+  tanks:"https://images.pexels.com/photos/17765433/pexels-photo-17765433.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=1400&w=1100",
+  tanks2:"https://images.pexels.com/photos/10040001/pexels-photo-10040001.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=900&w=1400",
+  crew:"https://images.pexels.com/photos/15947457/pexels-photo-15947457.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=900&w=1400",
+  beans:"https://images.pexels.com/photos/30444150/pexels-photo-30444150.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=900&w=1400",
+  worker:"https://images.pexels.com/photos/19544210/pexels-photo-19544210.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=900&w=1400",
+  machine:"https://images.pexels.com/photos/8246479/pexels-photo-8246479.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=900&w=1400"
+};
+
+var ARTICLES=[
+  {id:"a-fssc",no:"01",hero:true,cat:"qa",cats:["qa","bgd"],urgent:false,code:"QA-TB-18/2026",
+   title:"Nhà máy iLD Coffee đạt chứng chỉ kép quốc tế FSSC 22000 và SMETA 4-Pillar",
+   kicker:"Xã luận trang nhất · Chứng nhận",
+   excerpt:"Kỳ giám sát 2026 xác nhận nhà máy sấy thăng hoa tại Protrade giữ đồng thời FSSC 22000 và SMETA bốn trụ cột — lao động, an toàn, môi trường, đạo đức kinh doanh.",
+   lead:"Sáng thứ Hai, 02/11/2026, Ban Giám đốc niêm yết kết quả kỳ đánh giá giám sát: iLD Coffee Việt Nam tiếp tục đạt chứng chỉ kép FSSC 22000 và SMETA 4-Pillar.",
+   body:[
+     "Đây không phải một tấm bằng để treo. FSSC 22000 buộc mọi lô cà phê hòa tan sấy thăng hoa — từ tiếp nhận nhân Robusta đến thành phẩm xuất khẩu — có hồ sơ truy xuất, điểm kiểm soát tới hạn và hành động khắc phục trong chính ca xảy ra lệch chuẩn.",
+     "SMETA 4-Pillar nhìn nhà máy bằng bốn mặt: điều kiện lao động của 110 người, sức khỏe và an toàn ca kíp, dấu chân môi trường, và liêm chính trong giao dịch với nhà thầu. Đoàn đánh giá đã đi cả ba ca, kể cả ca đêm 22:00–06:00.",
+     "Ông Đặng Quốc Dũng, Tổng Giám đốc, ký thông cáo QA-TB-18/2026 và yêu cầu: mọi lệch chuẩn phải thành phiếu không phù hợp trước khi lô rời xưởng. Không có ngoại lệ cho tiến độ giao hàng.",
+     "Nhà máy là liên doanh Louis Dreyfus Company (Thụy Sĩ) và Instanta Sp. z o.o. (Ba Lan), khánh thành ngày 29/09/2023 tại KCN Quốc tế Protrade, Bến Cát, Bình Dương. Công suất thiết kế 5.600 tấn cà phê hòa tan sấy lạnh mỗi năm, vốn đầu tư 84 triệu USD.",
+     "Văn bản này có hiệu lực từ 02/11/2026 đến 01/11/2029, trừ khi bị thay thế bởi quyết định mới. Bản PDF gốc lưu tại thư viện chất lượng."
+   ],
+   pull:"Chứng chỉ không thay cho một ca làm việc cẩn thận. Nó chỉ ghi lại rằng ta đã hứa — và đang giữ lời.",
+   effective:"2026-11-02",expiry:"2029-11-01",signedBy:"Đặng Quốc Dũng",signedRole:"Tổng Giám đốc",issued:"2026-11-02",signAt:"07:40",minutes:6,
+   pdf:"QA-FSSC22000-SMETA-ILD-2026.pdf",pages:12,
+   image:IMG.tanks,caption:"Dàn bồn chiết xuất và sấy — không gian vận hành nhà máy sấy lạnh. Ảnh minh họa xưởng.",
+   reactions:{useful:48,proud:73,clarify:2,safe:19}},
+
+  {id:"a-pccc",no:"02",cat:"hse",cats:["hse","bgd"],urgent:true,code:"BGD-KH-09/2026",
+   title:"Kế hoạch diễn tập PCCC và Cứu nạn cứu hộ ca trực Quý 4/2026",
+   kicker:"Thông báo khẩn",
+   excerpt:"Diễn tập theo đúng ca đang trực: Ca 1 ngày 18/11, Ca 2 ngày 19/11, Ca 3 ngày 20/11. Điểm tập kết: sân Cổng chính. Vắng mặt phải có phép trưởng ca.",
+   lead:"Ban Giám đốc ban hành kế hoạch diễn tập phòng cháy chữa cháy và cứu nạn cứu hộ Quý 4/2026, áp dụng cho toàn bộ ca trực tại nhà máy Protrade.",
+   body:[
+     "Diễn tập không dồn vào giờ hành chính. Ca nào đang giữ nhà máy, ca đó diễn tập: Ca 1 (06:00–14:00) ngày 18/11/2026; Ca 2 (14:00–22:00) ngày 19/11/2026; Ca 3 (22:00–06:00) ngày 20/11/2026. Mỗi phiên kéo dài 45 phút, tính vào giờ ca.",
+     "Tín hiệu: hồi còi dài 15 giây, lặp ba lần. Nghe hiệu lệnh thì dừng thiết bị theo đúng trình tự dừng an toàn, không rút cầu dao tùy tiện, đi bộ theo biển thoát hiểm về sân Cổng chính. Không dùng thang máy. Không quay lại lấy đồ.",
+     "Trưởng ca điểm danh tại điểm tập kết và báo số người thiếu cho đội PCCC nội bộ, máy nhánh 115. Người vắng không phép bị lập biên bản và không được tính hoàn thành diễn tập năm.",
+     "Bình chữa cháy ABC 4kg trên tuyến diễn tập được kiểm tra đồng hồ áp lực đầu ca diễn tập. Lối thoát không được có pa-lét, xe nâng hay vật tư nhà thầu. Điều này nhắc lại PCCC-Đ.2 và PCCC-Đ.7 trong sổ tay ứng phó.",
+     "Tổng Giám đốc Đặng Quốc Dũng ký lúc 06:05 ngày 02/11/2026. Văn bản hết hiệu lực sau khi kết thúc đợt diễn tập, ngày 31/12/2026."
+   ],
+   pull:"Một lần diễn tập đứng giờ còn hơn một lần thật mà không ai nhớ cửa thoát.",
+   effective:"2026-11-02",expiry:"2026-12-31",signedBy:"Đặng Quốc Dũng",signedRole:"Tổng Giám đốc",issued:"2026-11-02",signAt:"06:05",minutes:4,
+   pdf:"PCCC-2026-Dien-tap-Q4.pdf",pages:8,
+   image:IMG.crew,caption:"Ca trực tại xưởng — diễn tập bám đúng người đang giữ máy, không dồn vào giờ hành chính.",
+   reactions:{useful:36,proud:8,clarify:4,safe:41}},
+
+  {id:"a-net",no:"03",cat:"tech",cats:["tech","bgd"],urgent:false,code:"MT-QD-04/2026",
+   title:"Sáng kiến Net-Zero: nhà máy đưa vào sử dụng lò hơi sinh khối đốt 100% bã cà phê",
+   kicker:"Môi trường & năng lượng",
+   excerpt:"Từ 15/10/2026, hơi phục vụ chiết xuất được cấp bởi lò sinh khối chỉ đốt bã cà phê của chính nhà máy — không than, không dầu kèm.",
+   lead:"iLD Coffee đóng một vòng vật chất mà trước nay vẫn hở: bã cà phê sau chiết xuất không ra bãi thải, mà trở lại thành hơi nước cho chính dây chuyền.",
+   body:[
+     "Lò hơi sinh khối vận hành thương mại từ 15/10/2026. Nhiên liệu duy nhất được phép nạp là bã cà phê đã sấy tới độ ẩm quy định trong MT-Đ.4. Cấm trộn than, trấu lạ hoặc dầu đốt kèm để «giữ nhiệt».",
+     "Mỗi ca ghi sổ: khối lượng bã nạp, áp suất hơi, và bất kỳ lần dừng khẩn nào. Sổ này là bằng chứng Net-Zero nội bộ, phục vụ cả trụ cột môi trường của SMETA.",
+     "Tro bã được chuyển cho đơn vị phân bón đã ký hợp đồng. Không đổ tro trong hàng rào nhà máy. Sự cố mùi hoặc khói đen phải báo trưởng ca trong 10 phút — đây là điều kiện giữ giấy phép, không phải việc của riêng phòng môi trường.",
+     "Quyết định có hiệu lực 15/10/2026 đến 15/10/2029. Người ký: Tổng Giám đốc Đặng Quốc Dũng."
+   ],
+   pull:"Bã không phải là rác của ca trước. Bã là nhiên liệu của ca sau.",
+   effective:"2026-10-15",expiry:"2029-10-15",signedBy:"Đặng Quốc Dũng",signedRole:"Tổng Giám đốc",issued:"2026-10-15",signAt:"09:00",minutes:5,
+   pdf:"MT-QD-04-2026-Lo-hoi-ba-ca-phe.pdf",pages:9,
+   image:IMG.beans,caption:"Nhân cà phê trước chiết xuất — bã sau chiết xuất quay lại lò hơi sinh khối.",
+   reactions:{useful:29,proud:44,clarify:3,safe:11}},
+
+  {id:"a-plant",no:"04",cat:"bgd",cats:["bgd"],urgent:false,code:"BGD-HS-02/2026",
+   title:"iLD Coffee vận hành nhà máy cà phê sấy lạnh 84 triệu USD, công suất 5.600 tấn/năm",
+   kicker:"Hồ sơ nhà máy",
+   excerpt:"Hồ sơ đứng của liên doanh LDC và Instanta: vốn 84 triệu USD, 5.600 tấn cà phê hòa tan sấy thăng hoa mỗi năm, 110 người, ba ca bốn kíp, Protrade.",
+   lead:"Công báo số 44 giữ một hồ sơ đứng, để người mới vào ca — và người đã ở đây từ ngày khánh thành — cùng đọc một bản sự thật về ngôi nhà mình đang giữ.",
+   body:[
+     "iLD Coffee Việt Nam là liên doanh giữa Louis Dreyfus Company (Thụy Sĩ) và Instanta Sp. z o.o. (Ba Lan). Nhà máy đặt tại KCN Quốc tế Protrade, Bến Cát, Bình Dương, khánh thành ngày 29/09/2023, là cơ sở đầu tiên của liên doanh tại Việt Nam phục vụ xuất khẩu.",
+     "Công suất thiết kế: 5.600 tấn cà phê hòa tan sấy lạnh (sấy thăng hoa) mỗi năm. Vốn đầu tư: 84 triệu USD. Công nghệ chiết xuất và sấy lạnh phục vụ thị trường châu Âu và châu Á, công thức điều chỉnh theo khách hàng — không phải một sản phẩm duy nhất cho mọi cảng.",
+     "Con người: 110 cán bộ công nhân viên, tổ chức 3 ca 4 kíp. Ca 1 từ 06:00 đến 14:00, Ca 2 từ 14:00 đến 22:00, Ca 3 từ 22:00 đến 06:00. Kíp xoay để không ai phải ôm mãi một nhịp đêm.",
+     "Hồ sơ này không hết hạn. Nó được cập nhật khi có quyết định đầu tư hoặc tổ chức mới. Bản đang đọc mang số BGD-HS-02/2026, niêm yết lại trong công báo ngày 02/11/2026 cho đủ bộ văn bản của số 44."
+   ],
+   pull:"84 triệu USD nằm trong các bồn thép. 110 người mới là thứ giữ cho những bồn ấy đúng nhiệt, đúng áp, đúng hứa.",
+   effective:"2023-09-29",expiry:"",signedBy:"Đặng Quốc Dũng",signedRole:"Tổng Giám đốc",issued:"2026-11-02",signAt:"08:00",minutes:5,
+   pdf:"BGD-HS-02-2026-Ho-so-nha-may.pdf",pages:6,
+   image:IMG.tanks2,caption:"Hệ bồn công nghiệp của dây chiết xuất — ảnh minh họa quy mô vận hành.",
+   reactions:{useful:22,proud:51,clarify:1,safe:9}},
+
+  {id:"a-hr",no:"05",cat:"hr",cats:["hr"],urgent:false,code:"NS-QD-07/2026",
+   title:"Cập nhật phụ cấp ca đêm và bảo hiểm sức khỏe tự nguyện 2026",
+   kicker:"Chính sách nhân sự",
+   excerpt:"Phụ cấp ca đêm 22:00–06:00 và gói bảo hiểm sức khỏe tự nguyện được chốt cho năm 2026. Văn bản sắp hết hạn 20/12/2026 — bản 2027 đang soạn.",
+   lead:"Phòng Nhân sự niêm yết bản cập nhật phụ cấp ca đêm và bảo hiểm sức khỏe tự nguyện, để mỗi người đọc trên công báo chứ không phải nghe lại trong một nhóm chat.",
+   body:[
+     "Phụ cấp ca đêm áp dụng cho giờ làm thực tế từ 22:00 đến 06:00, theo ca 3 đã phân. Mức và cách tính nằm tại Điều 4 của NS-QD-07/2026. Crema không trả lời «tháng này tôi được bao nhiêu» — đó là phiếu lương, thuộc bàn làm việc của phòng Nhân sự.",
+     "Bảo hiểm sức khỏe tự nguyện 2026: người lao động đăng ký qua phòng Nhân sự trước ngày 15 hàng tháng để kỳ bảo hiểm kế tiếp. Người thân đủ điều kiện được kê trong phụ lục, không nhận miệng.",
+     "Thưởng giới thiệu nội bộ: 2.000.000 đồng, chỉ chi trả sau khi người được giới thiệu hết thử việc và được ký hợp đồng chính thức. Hồ sơ theo dõi trên Bàn làm việc, mục Tuyển dụng — không chi trước.",
+     "Văn bản có hiệu lực 01/01/2026 và hết hiệu lực 20/12/2026. Tính đến số công báo này (02/11/2026), chính sách đang ở trạng thái sắp hết hạn. Bản 2027 sẽ thay thế, không gia hạn im lặng."
+   ],
+   pull:"Chính sách chỉ là chính sách khi người trong ca đêm đọc được, chứ không chỉ phòng Nhân sự giữ file.",
+   effective:"2026-01-01",expiry:"2026-12-20",signedBy:"Đặng Quốc Dũng",signedRole:"Tổng Giám đốc",issued:"2026-01-06",signAt:"10:15",minutes:4,counterSign:"Lê Thị Yến · Trưởng phòng Nhân sự",
+   pdf:"NS-QD-07-2026-Phu-cap-ca-dem-BHSK.pdf",pages:11,
+   image:IMG.worker,caption:"Ca sản xuất — phụ cấp đêm bám giờ làm thực tế 22:00–06:00, không bám tin đồn.",
+   reactions:{useful:40,proud:6,clarify:9,safe:4}},
+
+  {id:"a-loto",no:"06",cat:"hse",cats:["hse","tech"],urgent:false,code:"ATLD-QD-12/2026",
+   title:"Hướng dẫn an toàn khóa-gắn thẻ (LOTO) khi bảo dưỡng buồng sấy chân không",
+   kicker:"Quy chuẩn kỹ thuật",
+   excerpt:"Thay thế ATLD-QD-00 từ 01/10/2026. Không ai được mở buồng sấy chân không nếu chưa cách ly điện, khóa van, treo thẻ và xác nhận áp suất về không.",
+   lead:"Từ 01/10/2026, mọi lần mở buồng sấy chân không để bảo dưỡng tuân theo ATLD-QD-12/2026. Bản cũ ATLD-QD-00 đã hết hiệu lực cùng ngày và nằm ở kho lưu trữ.",
+   body:[
+     "Điều 12.4 — Trình tự bắt buộc: (1) dừng chu trình theo sổ vận hành; (2) cách ly nguồn điện và nguồn hơi; (3) khóa van bằng ổ của chính người thực hiện; (4) treo thẻ ghi họ tên, giờ, số ca; (5) đo áp suất buồng về 0 và có một người thứ hai ký xác nhận; (6) mới được mở cửa buồng.",
+     "Không được tháo khóa của người khác, kể cả khi hết ca. Hết ca mà việc chưa xong thì bàn giao bằng thẻ mới, có hai chữ ký, không phải bằng lời. Mất thẻ hoặc mất khóa: dừng việc, báo trưởng ca, lập biên bản — không cắt khóa bằng cưa.",
+     "Nhà thầu chỉ được vào điểm LOTO khi có cán bộ iLD giám sát và đã dự tập huấn đầu ca. Điều này nối với NHT-Đ.1 trong quy trình nhà thầu.",
+     "Văn bản có hiệu lực 01/10/2026 đến 01/10/2029. Người ký: Tổng Giám đốc. Đây là văn bản thay thế toàn bộ ATLD-QD-00."
+   ],
+   pull:"Khóa không phải để làm khó thợ. Khóa để cái buồng không thức dậy trong lúc tay người còn ở trong.",
+   effective:"2026-10-01",expiry:"2029-10-01",signedBy:"Đặng Quốc Dũng",signedRole:"Tổng Giám đốc",issued:"2026-09-28",signAt:"16:20",minutes:5,
+   pdf:"ATLD-QD-12-LOTO-Buong-say.pdf",pages:14,
+   image:IMG.machine,caption:"Điểm bảo dưỡng thiết bị — khóa và thẻ đi trước, dụng cụ đi sau.",
+   reactions:{useful:33,proud:5,clarify:2,safe:46}},
+
+  {id:"a-old",no:"07",cat:"hse",cats:["hse"],urgent:false,code:"ATLD-QD-00",
+   title:"Quy chế an toàn lao động ATLD-QD-00 (đã hết hiệu lực)",
+   kicker:"Kho lưu trữ",
+   excerpt:"Văn bản 2022 về an toàn chung. Hết hiệu lực ngày 01/10/2026, được thay bởi ATLD-QD-12/2026. Giữ lại để đối chiếu, không được dùng để vận hành.",
+   lead:"ATLD-QD-00 được ban hành năm 2022, khi nhà máy còn trong giai đoạn dựng dây. Đến 01/10/2026, văn bản này hết hiệu lực và tự động chuyển vào kho lưu trữ của công báo.",
+   body:[
+     "Lý do hết hiệu lực: quy chế cũ không có trình tự khóa-gắn thẻ cho buồng sấy chân không, không cập nhật sơ tán theo mặt bằng Protrade hiện tại, và không khớp điều khoản nhà thầu 2026.",
+     "Văn bản thay thế: ATLD-QD-12/2026, hiệu lực cùng ngày 01/10/2026. Khi tra cứu, Crema không lấy điều khoản từ bản này để trả lời việc đang vận hành.",
+     "Kho lưu trữ không phải thùng rác. Bản cũ giữ để thanh tra, để đối chiếu vụ việc phát sinh trước 01/10/2026, và để người mới hiểu vì sao quy trình hôm nay dài hơn quy trình hôm qua.",
+     "Cấm in bản này dán tại xưởng. Nếu còn bản photo ATLD-QD-00 trên bảng tin ca, trưởng ca gỡ xuống và thay bằng ATLD-QD-12/2026."
+   ],
+   pull:"Hết hiệu lực không có nghĩa là chưa từng đúng. Nó có nghĩa là hôm nay làm theo bản ấy là sai.",
+   effective:"2022-01-15",expiry:"2026-10-01",signedBy:"Ban Giám đốc tiền nhiệm",signedRole:"Lưu trữ",issued:"2022-01-15",signAt:"—",minutes:3,
+   pdf:"ATLD-QD-00-2022-het-hieu-luc.pdf",pages:7,
+   image:"",caption:"",
+   reactions:{useful:4,proud:0,clarify:1,safe:2}}
+];
+
+var CLAUSES=[
+  {keys:["dien tap","quy 4","cuu nan","cuu ho","tap ket","coi"],code:"BGD-KH-09-Đ.3",page:3,pdf:"PCCC-2026-Dien-tap-Q4.pdf",
+   text:"Diễn tập Quý 4/2026 theo ca đang trực: Ca 1 ngày 18/11, Ca 2 ngày 19/11, Ca 3 ngày 20/11/2026. Điểm tập kết là sân Cổng chính. Vắng không phép thì không được tính hoàn thành diễn tập năm."},
+  {keys:["chay","so tan","sprinkler","thang may","115","ung pho"],code:"PCCC-Đ.7",page:7,pdf:"PCCC-2026-So-tay-ung-pho.pdf",
+   text:"Khi có cháy: dừng thiết bị theo trình tự an toàn, gọi PCCC nội bộ máy nhánh 115, sơ tán theo biển thoát hiểm, không dùng thang máy, không quay lại lấy đồ. Mở van sprinkler chỉ khi được chỉ định trên sơ đồ tầng."},
+  {keys:["binh chua chay","binh","abc","15 met","ap luc","loi thoat"],code:"PCCC-Đ.2",page:2,pdf:"PCCC-2026-So-tay-ung-pho.pdf",
+   text:"Bình chữa cháy ABC 4kg đặt cách nhau không quá 15 mét. Đầu mỗi ca kiểm tra đồng hồ áp lực. Lối thoát khẩn cấp không được bị pa-lét, xe nâng hoặc vật tư nhà thầu che chắn."},
+  {keys:["loto","khoa","gan the","the khoa","buong say","chan khong","bao duong","ap suat"],code:"ATLD-Đ.12.4",page:9,pdf:"ATLD-QD-12-LOTO-Buong-say.pdf",
+   text:"Trước khi mở buồng sấy chân không: cách ly điện và hơi, khóa van bằng ổ của người thực hiện, treo thẻ ghi họ tên và số ca, xác nhận áp suất về 0 với người thứ hai. Cấm tháo khóa của người khác. Cấm cắt khóa."},
+  {keys:["bao ho","giay","gang","mu bao ho","ao phan quang","ppe","toc"],code:"PPE-Đ.2",page:2,pdf:"PPE-2026-Bao-ho-lao-dong.pdf",
+   text:"Mọi người vào khu sản xuất — kể cả khách và nhà thầu — phải mang giày an toàn và bảo hộ đúng khu vực. Tóc dài buộc gọn. Đầu ca kiểm tra chéo trước khi vào xưởng."},
+  {keys:["nha thau","contractor","thi cong","rao","giam sat","48 gio"],code:"NHT-Đ.1",page:1,pdf:"NHT-2026-Quan-ly-nha-thau.pdf",
+   text:"Nhà thầu nộp danh sách nhân sự và phương tiện bảo hộ trước 48 giờ. Khu thi công phải có rào che và biển cảnh báo. Cán bộ iLD giám sát 100% thời gian nhà thầu có mặt trong xưởng."},
+  {keys:["fssc","smeta","chung chi","lech chuan","truy xuat","22000"],code:"QA-Đ.1",page:1,pdf:"QA-FSSC22000-SMETA-ILD-2026.pdf",
+   text:"Nhà máy duy trì FSSC 22000 và SMETA 4-Pillar. Mọi lệch chuẩn thành phiếu không phù hợp trong ca, trước khi lô rời xưởng. Không ngoại lệ vì tiến độ giao hàng."},
+  {keys:["phu cap","ca dem","bao hiem","suc khoe","thuong gioi thieu","chinh sach nhan su"],code:"NS-Đ.4",page:4,pdf:"NS-QD-07-2026-Phu-cap-ca-dem-BHSK.pdf",
+   text:"Phụ cấp ca đêm tính trên giờ làm thực tế 22:00–06:00 theo Điều 4. Bảo hiểm sức khỏe tự nguyện đăng ký tại phòng Nhân sự. Thưởng giới thiệu 2.000.000 đồng chỉ chi sau khi người được giới thiệu ký hợp đồng chính thức. Crema không tra cứu số tiền của từng người."}
+];
+
+var JOBS=[
+  {id:"j1",title:"Công nhân vận hành buồng sấy thăng hoa",dept:"Xưởng sấy",shift:"Xoay 3 ca",pay:"Theo thang lương vận hành + phụ cấp ca"},
+  {id:"j2",title:"Kỹ thuật viên bảo trì thiết bị lạnh",dept:"Phòng bảo trì",shift:"Hành chính và trực sự cố",pay:"Theo thang lương kỹ thuật"},
+  {id:"j3",title:"Nhân viên kiểm soát chất lượng",dept:"Phòng QA",shift:"Ca 1 / Ca 2",pay:"Theo thang lương QA"}
+];
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function norm(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();}
+function compact(s){return norm(s).replace(/\s/g,"");}
+function fmt(iso){if(!iso)return "—";var p=iso.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+function daysBetween(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/DAY);}
+function isExpired(a){return !!(a.expiry && a.expiry<ISSUE);}
+function isSoon(a){if(!a.expiry||isExpired(a))return false;var d=daysBetween(ISSUE,a.expiry);return d>=0&&d<=60;}
+function validity(a){if(isExpired(a))return "expired";if(isSoon(a))return "soon";return "valid";}
+function user(){return USERS.filter(function(u){return u.id===S.user;})[0]||USERS[0];}
+function art(id){return ARTICLES.filter(function(a){return a.id===id;})[0];}
+function isRead(uid,id){return (S.reads[uid]||[]).indexOf(id)>-1;}
+function catLabel(id){var f=CATS.filter(function(c){return c[0]===id;})[0];return f?f[1]:id;}
+
+function badges(a){
+  var b=[];
+  if(a.urgent)b.push(["urgent","Thông báo khẩn"]);
+  var v=validity(a);
+  if(v==="expired")b.push(["archive","Đã hết hạn"]);
+  else if(v==="soon")b.push(["soon","Sắp hết hạn"]);
+  else b.push(["valid","Còn hiệu lực"]);
+  return b;
+}
+function badgeHtml(a){
+  return badges(a).map(function(b){return '<span class="badge b-'+b[0]+'"><i></i>'+b[1]+'</span>';}).join("");
+}
+function reactCount(a,key){
+  var n=a.reactions[key]||0;
+  USERS.forEach(function(u){var m=S.reacts[u.id];if(m&&m[a.id]===key)n++;});
+  return n;
+}
+function myReact(a){var m=S.reacts[S.user];return m?m[a.id]:null;}
+function matches(a,q){
+  if(!q)return true;
+  var blob=norm([a.title,a.excerpt,a.code,a.pdf,a.signedBy,(a.body||[]).join(" "),a.lead,CATSHORT[a.cat]||"",catLabel(a.cat)].join(" "));
+  var words=norm(q).split(" ").filter(Boolean);
+  if(!words.length)return true;
+  if(words.every(function(w){return blob.indexOf(w)>-1;}))return true;
+  return compact(blob).indexOf(compact(q))>-1;
+}
+function visible(){
+  return ARTICLES.filter(function(a){
+    var exp=isExpired(a);
+    if(S.cat==="archive"){if(!exp)return false;}
+    else if(S.cat!=="all" && (a.cats||[a.cat]).indexOf(S.cat)<0)return false;
+    if(S.cat!=="archive" && S.validOnly && exp)return false;
+    if(S.unreadOnly && isRead(S.user,a.id))return false;
+    if(!matches(a,S.q))return false;
+    return true;
+  });
+}
+function shiftNow(){
+  var h=new Date().getHours();
+  if(h>=6&&h<14)return {id:1,name:"Ca 1",range:"06:00–14:00"};
+  if(h>=14&&h<22)return {id:2,name:"Ca 2",range:"14:00–22:00"};
+  return {id:3,name:"Ca 3",range:"22:00–06:00"};
+}
+function clockText(){return new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit",hour12:false});}
+function ico(name){
+  var p={
+    search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-3.5-3.5"/>',
+    desk:'<rect x="3" y="4" width="18" height="12"/><path d="M8 20h8M12 16v4"/>',
+    cup:'<path d="M5 9h10v5.2A4.8 4.8 0 0 1 10.2 19h0A4.8 4.8 0 0 1 5 14.2V9z"/><path d="M15 10.2h1.2a2.3 2.3 0 0 1 0 4.6H15"/><path d="M8 6.2c0-.8.6-1 .6-1.8M11 6.2c0-.8.6-1 .6-1.8"/>',
+    x:'<path d="M6 6l12 12M18 6L6 18"/>',
+    book:'<path d="M4 5.5A3 3 0 0 1 7 4h13v16H7a3 3 0 0 0-3 3z"/><path d="M4 19.5A3 3 0 0 1 7 17h13"/>'
+  };
+  return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(p[name]||"")+"</svg>";
+}
+function imgBlock(url,alt,cap){
+  if(!url)return "";
+  return '<figure class="ph"><img src="'+url+'" alt="'+esc(alt)+'" onerror="this.parentNode.classList.add(\'fall\')"></figure>'+(cap?'<figcaption class="caption">'+esc(cap)+'</figcaption>':"");
+}
+
+/* ---------- SLA ---------- */
+function bdBetween(a,b){
+  var c=0,d=new Date(a);d.setHours(12,0,0,0);d=d.getTime()+DAY;
+  var end=new Date(b);end.setHours(12,0,0,0);
+  for(;d<end;d+=DAY){var w=new Date(d).getDay();if(w!==0&&w!==6)c++;}
+  return c;
+}
+function addBD(ms,n){
+  var d=new Date(ms);d.setHours(12,0,0,0);var x=0;
+  while(x<n){d=new Date(d.getTime()+DAY);var w=d.getDay();if(w!==0&&w!==6)x++;}
+  return d.getTime();
+}
+function slaOf(t,now){
+  now=now||Date.now();
+  var frozenNow=t.status==="waiting";
+  var frozenMs=t.frozenMs||0;
+  var stdDue=addBD(t.created,7)+frozenMs;
+  var capDue=t.created+15*DAY;
+  var clock=frozenNow?(t.freezeStart||now):now;
+  return {frozenNow:frozenNow,stdDue:stdDue,capDue:capDue,stdLeft:bdBetween(clock,stdDue),capLeft:Math.round((capDue-now)/DAY),capBreached:now>capDue,stdBreached:!frozenNow&&now>stdDue};
+}
+function fmtDT(ms){return new Date(ms).toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
+function inList(u,t){
+  if(t.anon)return u.role==="HRM"||u.role==="GD";
+  if(t.by===u.id)return true;
+  return u.role==="HR"||u.role==="HRM"||u.role==="GD";
+}
+function canOpen(u,t){
+  if(inList(u,t))return true;
+  return !!(t.anon&&S.anonHold[t.id]===u.id);
+}
+function canHandle(u,t){
+  if(!t||t.status==="resolved"||t.status==="closed")return false;
+  if(t.anon)return u.role==="HRM"||u.role==="GD";
+  return u.role==="HR"||u.role==="HRM"||u.role==="GD";
+}
+function U(id){return USERS.filter(function(u){return u.id===id;})[0];}
+
+function seedTickets(){
+  var now=Date.now();
+  return [
+    {id:"t1",code:"TKT-8F3KQ2M9",type:"complaint",impact:"Xưởng",room:"Khu chiết xuất",title:"Ánh sáng lối thoát khu sấy không đạt khi chạy đêm",
+     desc:"Đoạn lối thoát phía sau bồn chiết xuất, ca đêm rất tối. Biển chỉ dẫn còn nhưng không đọc được từ xa. Đề nghị đo lux và bổ sung đèn sự cố.",
+     anon:true,by:null,created:now-3*DAY,status:"progress",chat:[{by:"yen",name:"Lê Thị Yến",hr:true,text:"Phòng Nhân sự đã chuyển bộ phận an toàn đo lux ca đêm 03/11. Phiếu giữ ẩn danh.",at:now-2*DAY}],resolution:"",csat:0,frozenMs:0,freezeStart:null,closedAt:0},
+    {id:"t2",code:"TKT-4X7PL2R8",type:"inquiry",impact:"Cá nhân",room:"Văn phòng",title:"Xin xác nhận cách tính phụ cấp ca đêm tháng 10",
+     desc:"Tôi trực ca 3 đủ tháng 10 nhưng phiếu lương giải thích chưa rõ phần phụ cấp. Nhờ phòng Nhân sự chỉ điều khoản và cách tính, không cần công khai rộng.",
+     anon:false,by:"an",created:now-4*DAY,status:"waiting",chat:[{by:"phuong",name:"Trần Thị Mai Phương",hr:true,text:"Anh An gửi giúp ảnh phiếu lương tháng 10 (che số tài khoản) để đối chiếu Điều 4. Trong lúc chờ, SLA chuẩn được đóng băng.",at:now-2*DAY}],resolution:"",csat:0,frozenMs:0,freezeStart:now-2*DAY,closedAt:0},
+    {id:"t3",code:"TKT-9C2VB7N1",type:"complaint",impact:"Ca làm việc",room:"Xưởng sấy",title:"Tiếng ồn khi chạy hai dây sấy vượt mức trao đổi",
+     desc:"Chạy hai dây cùng lúc, vị trí điều khiển dây 2 không nghe được trao đổi ca. Đề nghị đo tiếng ồn và cấp chụp tai đúng chuẩn.",
+     anon:false,by:"an",created:now-16*DAY,status:"progress",chat:[{by:"yen",name:"Lê Thị Yến",hr:true,text:"Đã đặt lịch đo. Phiếu này đã vượt trần 15 ngày — ưu tiên đóng trong tuần.",at:now-1*DAY}],resolution:"",csat:0,frozenMs:0,freezeStart:null,closedAt:0},
+    {id:"t4",code:"TKT-2H6TR5W4",type:"inquiry",impact:"Tổ / Kíp",room:"Phòng bảo trì",title:"Lịch bảo dưỡng buồng sấy tuần này thuộc ca nào",
+     desc:"Kíp 2 cần biết ca bảo dưỡng để không xếp người vào điểm LOTO.",
+     anon:false,by:"an",created:now-6*DAY,status:"resolved",chat:[{by:"phuong",name:"Trần Thị Mai Phương",hr:true,text:"Bảo dưỡng vào Ca 3 ngày 04/11, 23:30–01:30. Kíp trực giảm một vị trí sáng hôm sau. Anh chấm mức hài lòng để đóng phiếu.",at:now-5*3600e3}],resolution:"Bảo dưỡng buồng sấy: Ca 3, 04/11, 23:30–01:30. Áp dụng ATLD-Đ.12.4.",csat:0,frozenMs:0,freezeStart:null,closedAt:0}
+  ];
+}
+function seedRefs(){
+  var now=Date.now();
+  return [
+    {id:"r1",job:"j1",refBy:"an",cand:"Nguyễn Văn Bửu",phone:"0912 345 678",note:"Em họ, hai năm ở xưởng chế biến, nhà gần Protrade.",stage:2,at:now-50*DAY,reward:""},
+    {id:"r2",job:"j2",refBy:"phuong",cand:"Hồ Văn Nam",phone:"0987 654 321",note:"Thợ điện lạnh ba năm tại Bình Dương.",stage:1,at:now-10*DAY,reward:""}
+  ];
+}
+
+var S=null;
+function blank(){
+  return {v:1,space:"gazette",user:"an",cat:"all",q:"",validOnly:true,unreadOnly:false,
+    reads:{an:["a-plant"],phuong:["a-hr"],yen:["a-fssc","a-pccc","a-net","a-plant","a-hr","a-loto"],dung:["a-fssc","a-pccc"]},
+    reacts:{an:{"a-plant":"proud"},dung:{"a-fssc":"proud"}},
+    crema:{},reading:null,cremaOpen:false,cv:"desk",tid:null,tickets:null,refs:null,anonHold:{},lookup:""};
+}
+function save(){try{var c={};for(var k in S)if(k!=="reading"&&k!=="cremaOpen")c[k]=S[k];localStorage.setItem(KEY,JSON.stringify(c));}catch(e){}}
+function load(){
+  S=blank();
+  try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&d.v===1){for(var k in d)S[k]=d[k];}}}catch(e){}
+  S.reading=null;S.cremaOpen=false;
+  if(!S.tickets)S.tickets=seedTickets();
+  if(!S.refs)S.refs=seedRefs();
+  if(!S.reads)S.reads={};
+  if(!S.reacts)S.reacts={};
+  if(!S.anonHold)S.anonHold={};
+  if(!S.crema)S.crema={};
+}
+
+function toast(msg){
+  var old=document.getElementById("toast");if(old)old.remove();
+  var t=document.createElement("div");t.id="toast";t.className="toast";t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(function(){if(t.parentNode)t.remove();},3200);
+}
+
+/* ===================== GAZETTE ===================== */
+function headerHtml(){
+  var u=user(),sh=shiftNow();
+  var acc=USERS.map(function(x){
+    return '<button type="button" data-act="user" data-id="'+x.id+'" class="'+(x.id===u.id?"on":"")+'"><b>'+esc(x.label)+'</b><small>'+esc(x.name)+" · "+esc(x.roleName)+"</small></button>";
+  }).join("");
+  var cats=CATS.map(function(c){
+    return '<button type="button" data-act="cat" data-id="'+c[0]+'" class="'+(S.cat===c[0]?"on":"")+'">'+esc(c[1])+"</button>";
+  }).join("");
+  return '<header class="top"><div class="tier1"><div class="tier-in">'+
+    '<button class="brand" type="button" data-act="home" aria-label="Về trang nhất"><span class="mark">iLD</span><span><b>iLD COFFEE VIETNAM</b><small>Gazette &amp; Thư viện chính sách</small></span></button>'+
+    '<form class="search" id="search-form" role="search"><input id="q" autocomplete="off" placeholder="Tìm số hiệu, điều khoản, chủ đề…" value="'+esc(S.q)+'" aria-label="Tìm văn bản">'+
+    '<button type="button" id="clear-q" data-act="clear-q" '+(S.q?"":"hidden")+' aria-label="Xóa tìm kiếm">×</button>'+ico("search")+'</form>'+
+    '<div class="right"><div class="clock"><b class="tnum" data-clock>'+clockText()+'</b><span data-shift>'+esc(sh.name)+" · "+esc(sh.range)+'</span></div>'+
+    '<div class="acc" data-menu><button type="button" class="acc-btn" data-act="menu" aria-haspopup="listbox"><b>'+esc(u.label)+'</b><span class="acc-role">'+esc(u.roleName)+'</span></button>'+
+    '<div class="acc-menu" id="acc-menu" hidden>'+acc+'</div></div>'+
+    '<button type="button" class="ws" data-act="space" data-id="cockpit" title="Chuyển sang không gian xử lý phiếu, SLA và tuyển dụng">'+ico("desk")+'<span class="ws-label">Bàn làm việc</span></button>'+
+    '</div></div></div>'+
+    '<div class="tier2"><div class="tier-in"><nav class="cats" aria-label="Phân loại pháp quy">'+cats+'</nav>'+
+    '<div class="togs"><label class="tog"><input type="checkbox" id="validOnly" '+(S.validOnly?"checked":"")+'>Chỉ xem văn bản còn hiệu lực</label>'+
+    '<label class="tog"><input type="checkbox" id="unreadOnly" '+(S.unreadOnly?"checked":"")+'>Văn bản chưa đọc</label></div>'+
+    '</div></div></header>';
+}
+function mastHtml(){
+  var idx=ARTICLES.map(function(a){
+    return '<button type="button" data-act="open" data-id="'+a.id+'"><em class="tnum">'+a.no+(isExpired(a)?" · lưu trữ":"")+'</em><b>'+esc(a.title.length>42?a.title.slice(0,42)+"…":a.title)+"</b></button>";
+  }).join("");
+  return '<div class="mast"><p class="mast-eye">Louis Dreyfus Company × Instanta · Nhà máy sấy thăng hoa</p>'+
+    '<h1>iLD Gazette</h1><p class="mast-sub">Công báo nội bộ &amp; thư viện chính sách — một không gian đọc, tách khỏi nhịp ca kíp.</p>'+
+    '<hr class="rule"><p class="mast-meta"><span class="tnum">Công báo số 44</span><span>Thứ Hai, 02/11/2026</span><span>KCN Protrade, Bình Dương</span><span>110 nhân sự · 3 ca 4 kíp</span></p><hr class="rule gold">'+
+    '<div class="index" aria-label="Mục lục số này">'+idx+'</div></div>';
+}
+function reactHtml(a){
+  var mine=myReact(a);
+  return '<div class="reacts">'+REACTS.map(function(r){
+    return '<button type="button" data-act="react" data-id="'+a.id+'" data-k="'+r[0]+'" class="'+(mine===r[0]?"on":"")+'">'+r[1]+'<span class="tnum">'+reactCount(a,r[0])+"</span></button>";
+  }).join("")+"</div>";
+}
+function cardHtml(a){
+  var read=isRead(S.user,a.id);
+  return '<article class="card"><div class="card-top"><span class="catname">'+esc(CATSHORT[a.cat]||"")+'</span><span class="badges">'+badgeHtml(a)+'</span></div>'+
+    '<p class="docno tnum">'+esc(a.code)+'</p><h3><button type="button" data-act="open" data-id="'+a.id+'">'+esc(a.title)+'</button></h3>'+
+    '<p class="excerpt">'+esc(a.excerpt)+'</p>'+
+    '<p class="dates tnum">Hiệu lực <b>'+fmt(a.effective)+'</b> · Hết hạn <b>'+(a.expiry?fmt(a.expiry):"không thời hạn")+'</b></p>'+
+    '<p class="readmark '+(read?"read":"unread")+'">'+(read?"Đã đọc":"Chưa đọc")+"</p>"+reactHtml(a)+"</article>";
+}
+function heroHtml(a){
+  var read=isRead(S.user,a.id);
+  return '<article class="hero"><div><p class="kicker">'+esc(a.kicker)+'</p><p class="docno tnum">'+esc(a.code)+'</p>'+
+    '<h2>'+esc(a.title)+'</h2><p class="deck">'+esc(a.excerpt)+'</p>'+
+    '<p class="meta"><span>'+badgeHtml(a)+'</span><span>Ký duyệt <b>'+esc(a.signedBy)+'</b></span><span class="tnum">Hiệu lực '+fmt(a.effective)+'</span><span class="tnum">Hết hạn '+(a.expiry?fmt(a.expiry):"không thời hạn")+'</span><span class="tnum">'+a.minutes+' phút đọc</span></p>'+
+    '<p class="readmark '+(read?"read":"unread")+'">'+(read?"Đã đọc":"Chưa đọc")+'</p>'+
+    '<button type="button" class="read-btn" data-act="open" data-id="'+a.id+'">Đọc xã luận</button>'+
+    '<div style="margin-top:16px">'+reactHtml(a)+'</div></div>'+
+    '<div class="hero-fig">'+imgBlock(a.image,a.title,a.caption)+'</div></article>';
+}
+function resultsHtml(){
+  var list=visible();
+  var hero=list.filter(function(a){return a.hero;})[0];
+  var rest=list.filter(function(a){return !hero||a.id!==hero.id;});
+  var urgent=list.filter(function(a){return a.urgent;})[0];
+  var h="";
+  if(urgent){
+    h+='<div class="breaking"><span class="k">Thông báo khẩn · '+esc(urgent.code)+'</span><strong>'+esc(urgent.title)+'</strong><button type="button" data-act="open" data-id="'+urgent.id+'">Đọc thông cáo</button></div>';
+  }
+  if(hero)h+=heroHtml(hero);
+  h+='<p class="hitcount tnum" id="hitcount">'+list.length+" văn bản"+ (S.q?" khớp «"+esc(S.q)+"»":"")+(S.cat==="archive"?" trong kho lưu trữ":"")+"</p>";
+  if(!list.length){
+    h+='<div class="empty"><strong>Không có văn bản khớp.</strong><p>Thử số hiệu — ví dụ ATLD-QD-12, FSSC, hoặc LOTO. Văn bản hết hạn nằm ở mục Kho lưu trữ.</p></div>';
+  }else{
+    h+='<div class="grid">'+rest.map(cardHtml).join("")+"</div>";
+  }
+  if(S.cat==="archive"){
+    h+='<p class="tease">Kho lưu trữ tự động: mọi văn bản có ngày hết hiệu lực trước <b class="tnum">02/11/2026</b> được chuyển vào đây, không xóa. ATLD-QD-00 hết hiệu lực 01/10/2026, thay bằng ATLD-QD-12/2026.</p>';
+  }else if(S.validOnly){
+    var n=ARTICLES.filter(isExpired).length;
+    if(n)h+='<p class="tease">'+n+' văn bản đã hết hiệu lực được cất vào kho lưu trữ. <button type="button" data-act="cat" data-id="archive">Mở kho lưu trữ</button></p>';
+  }
+  return h;
+}
+function readerHtml(){
+  var a=art(S.reading);if(!a)return "";
+  var paras='<p class="lead">'+esc(a.lead)+"</p>"+(a.pull?'<blockquote class="pull">'+esc(a.pull)+"</blockquote>":"")+a.body.map(function(p){return "<p>"+esc(p)+"</p>";}).join("");
+  var rel=ARTICLES.filter(function(x){return x.id!==a.id&&(x.cat===a.cat||(x.cats||[]).some(function(c){return (a.cats||[]).indexOf(c)>-1;}));}).slice(0,3);
+  return '<div class="scrim" data-act="close-reader"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Đọc văn bản"><div class="progress"><i id="read-bar"></i></div>'+
+    '<div class="reader-bar"><span class="tnum">'+esc(a.code)+" · "+a.minutes+' phút</span><button type="button" class="x" data-act="close-reader">Đóng</button></div>'+
+    '<div class="reader-sc" id="reader-sc"><div class="measure"><p class="kicker">'+esc(a.kicker)+'</p><div class="badges" style="margin-bottom:10px">'+badgeHtml(a)+'</div>'+
+    '<h2>'+esc(a.title)+'</h2><p class="deck">'+esc(a.excerpt)+'</p>'+
+    '<p class="meta"><span class="docno">'+esc(a.code)+'</span><span>Hiệu lực <b class="tnum">'+fmt(a.effective)+'</b></span><span>Hết hạn <b class="tnum">'+(a.expiry?fmt(a.expiry):"không thời hạn")+'</b></span><span>'+a.pages+' trang</span></p>'+
+    imgBlock(a.image,a.title,a.caption)+paras+
+    '<div class="sig"><div class="seal">iLD</div><div><b>Đã ký số · '+esc(a.signedBy)+'</b><p>'+esc(a.signedRole)+(a.counterSign?" · Phối hợp: "+esc(a.counterSign):"")+'<br>Mã ký <span class="tnum">ILD-SIG-20261102-'+esc(a.no)+'</span> · '+fmt(a.issued)+" · "+esc(a.signAt)+"<br>iLD Coffee Việt Nam · liên doanh LDC và Instanta</p></div></div>"+
+    '<div class="dl"><button type="button" data-act="dl" data-id="'+a.id+'">Tải văn bản PDF gốc</button><small>'+esc(a.pdf)+'</small></div>'+
+    '<div style="margin-top:18px">'+reactHtml(a)+'</div>'+
+    (rel.length?'<div class="related"><p class="kicker">Văn bản cùng khối</p>'+rel.map(function(r){return '<button type="button" data-act="open" data-id="'+r.id+'">'+esc(r.code)+" — "+esc(r.title)+"</button>";}).join("")+"</div>":"")+
+    "</div></div></aside>";
+}
+
+/* ===================== CREMA ===================== */
+function personalPay(q){
+  var n=" "+norm(q)+" ";
+  var pay=/(luong|thuong|phu cap|phieu luong|thu nhap)/.test(n);
+  if(!pay)return false;
+  if(/(cua toi|cua em|cua minh|thang nay|ca nhan|toi duoc|em duoc|bao nhieu|xem luong|hoi luong)/.test(n))return true;
+  if(/^\s*(luong|thuong|phu cap|phieu luong)\s*$/.test(n))return true;
+  return false;
+}
+function cremaThink(q){
+  if(personalPay(q))return {type:"refuse"};
+  var n=norm(q);
+  var hits=CLAUSES.map(function(c){
+    var s=0;
+    c.keys.forEach(function(k){if(n.indexOf(norm(k))>-1)s+=3;});
+    norm(c.text+" "+c.code).split(" ").forEach(function(w){if(w.length>4&&n.indexOf(w)>-1)s++;});
+    return {c:c,s:s};
+  }).filter(function(x){return x.s>0;}).sort(function(a,b){return b.s-a.s;}).slice(0,3);
+  if(!hits.length)return {type:"miss"};
+  return {type:"hit",hits:hits};
+}
+function citeHtml(c){
+  return '<div class="cite"><div class="row"><span>'+esc(c.code)+'</span><span>Trang '+c.page+'</span></div><p>'+esc(c.text)+'</p><footer><span>'+esc(c.pdf)+'</span><button type="button" data-act="dlc" data-code="'+esc(c.code)+'">Tải</button></footer></div>';
+}
+function cremaLogHtml(){
+  var log=S.crema[S.user]||[];
+  var h='<div class="bubble ai">Crema trực thư viện. Tôi chỉ trả lời khi trích được mã điều khoản, số trang và file PDF. Việc lương thưởng của từng người không nằm ở đây.</div>';
+  log.forEach(function(m){
+    if(m.role==="me")h+='<div class="bubble me">'+esc(m.text)+"</div>";
+    else {
+      h+='<div class="bubble ai">'+esc(m.text);
+      (m.cites||[]).forEach(function(id){var c=CLAUSES.filter(function(x){return x.code===id;})[0];if(c)h+=citeHtml(c);});
+      if(m.refuse)h+='<div style="margin-top:8px"><button type="button" class="linkish" data-act="space" data-id="cockpit">Mở Bàn làm việc</button></div>';
+      h+="</div>";
+    }
+  });
+  return h;
+}
+function cremaHtml(){
+  if(!S.cremaOpen)return "";
+  var sug=["Diễn tập PCCC quý 4 diễn ra khi nào?","Quy trình LOTO buồng sấy chân không","Nhà thầu vào xưởng cần gì?","Bình chữa cháy đặt cách nhau bao xa?","Lương tháng này của tôi là bao nhiêu?"];
+  return '<aside class="crema" role="dialog" aria-label="Trợ lý Crema"><head><div><b>Crema</b><p>An toàn · PCCC · Nhà thầu · luôn có trích dẫn</p></div><button type="button" class="x" data-act="crema-close">Đóng</button></head>'+
+    '<div class="clog" id="crema-log">'+cremaLogHtml()+'</div>'+
+    '<div class="suggest">'+sug.map(function(s){return '<button type="button" data-act="crema-q" data-q="'+esc(s)+'">'+esc(s)+"</button>";}).join("")+'</div>'+
+    '<form class="cform" data-form="crema"><input name="q" autocomplete="off" placeholder="Hỏi một điều khoản…" aria-label="Câu hỏi cho Crema"><button type="submit">Gửi</button></form></aside>';
+}
+function askCrema(q){
+  q=(q||"").trim();if(!q)return;
+  if(!S.crema[S.user])S.crema[S.user]=[];
+  var log=S.crema[S.user];
+  log.push({role:"me",text:q});
+  var ans=cremaThink(q);
+  if(ans.type==="refuse"){
+    log.push({role:"ai",refuse:true,text:"Crema không xem và không trả lời lương, thưởng hay phụ cấp của từng người. Hãy bấm «Bàn làm việc» ở góc phải thanh tiêu đề, mở Phiếu Nhân sự, phòng Nhân sự trả lời trong chuẩn 7 ngày làm việc. Nếu anh/chị cần chính sách chung, hãy hỏi «chính sách phụ cấp ca đêm» — tôi sẽ trích Điều 4."});
+  }else if(ans.type==="miss"){
+    log.push({role:"ai",text:"Kho Crema chưa có điều khoản khớp câu này. Hãy tìm trên công báo bằng số hiệu, hoặc mở Bàn làm việc nếu việc thuộc về một người cụ thể."});
+  }else{
+    log.push({role:"ai",text:"Tôi tìm thấy "+ans.hits.length+" điều khoản còn dùng để trả lời. Bản hết hiệu lực không được trích.",cites:ans.hits.map(function(h){return h.c.code;})});
+  }
+  save();
+  var box=document.getElementById("crema-log");
+  if(box){box.innerHTML=cremaLogHtml();box.scrollTop=box.scrollHeight;}
+  else render();
+}
+
+/* ===================== DOWNLOAD ===================== */
+function openPrint(title,pdf,blocks){
+  var w=window.open("","_blank");
+  var body=blocks.map(function(p){return "<p>"+esc(p)+"</p>";}).join("");
+  var html="<!doctype html><html lang=vi><head><meta charset=utf-8><title>"+esc(pdf)+"</title><style>body{font-family:Georgia,serif;max-width:680px;margin:40px auto;color:#111;line-height:1.6}h1{font-size:26px} .muted{color:#5B6776;font-size:13px} .sig{border-top:1px solid #111;margin-top:28px;padding-top:10px;font-size:13px}</style></head><body><p class=muted>iLD COFFEE VIETNAM · CÔNG BÁO NỘI BỘ · Bản trích để lưu PDF</p><h1>"+esc(title)+"</h1><p class=muted>Tệp gốc: "+esc(pdf)+" · Niêm yết 02/11/2026</p>"+body+"<p class=sig>Chọn In → Lưu dưới dạng PDF để giữ bản này. Văn bản đầy đủ nằm tại thư viện nhà máy.</p></body></html>";
+  if(!w){
+    var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=pdf.replace(/\.pdf$/,"")+".html";a.click();
+    toast("Trình duyệt chặn cửa sổ in — đã tải bản trích HTML.");
+    return;
+  }
+  w.document.write(html);w.document.close();
+  setTimeout(function(){try{w.focus();w.print();}catch(e){}},250);
+  toast("Đã mở bản trích. Chọn Lưu dưới dạng PDF trong hộp thoại in.");
+}
+function downloadArticle(id){
+  var a=art(id);if(!a)return;
+  openPrint(a.title,a.pdf,[a.code+" · Hiệu lực "+fmt(a.effective)+" · Hết hạn "+(a.expiry?fmt(a.expiry):"không thời hạn"),"Người ký: "+a.signedBy+" — "+a.signedRole,a.lead].concat(a.body));
+}
+function downloadClause(code){
+  var c=CLAUSES.filter(function(x){return x.code===code;})[0];if(!c)return;
+  openPrint(c.code+" — trích yếu",c.pdf,[c.code+" · Trang "+c.page,c.text]);
+}
+
+/* ===================== COCKPIT ===================== */
+function ticketQueue(u){
+  return S.tickets.filter(function(t){return inList(u,t);});
+}
+function openCount(u){
+  return ticketQueue(u).filter(function(t){return t.status!=="closed";}).length;
+}
+function cockpitHtml(){
+  var u=user(),sh=shiftNow();
+  var views=[["desk","Bàn làm việc"],["tickets","Phiếu Nhân sự"],["jobs","Tuyển dụng"],["profile","Hồ sơ"]];
+  var nav=views.map(function(v){
+    var badge=v[0]==="tickets"?openCount(u):0;
+    return '<button type="button" data-act="cv" data-id="'+v[0]+'" class="'+(S.cv===v[0]?"on":"")+'">'+v[1]+(badge?' <i>'+badge+"</i>":"")+"</button>";
+  }).join("");
+  var acc=USERS.map(function(x){return '<button type="button" data-act="user" data-id="'+x.id+'">'+esc(x.label)+"</button>";}).join("");
+  var title={desk:"Bàn làm việc",tickets:"Phiếu Nhân sự",jobs:"Tuyển dụng",profile:"Hồ sơ"}[S.cv]||"Bàn làm việc";
+  var body=S.cv==="tickets"?(S.tid?ticketDetail():ticketList()):S.cv==="jobs"?jobsView():S.cv==="profile"?profileView():deskView();
+  return '<div class="cockpit stage"><aside class="side"><div class="side-brand"><b>iLD <span>Cockpit</span></b><small>Không gian tác nghiệp</small></div>'+
+    '<button type="button" class="gaz-btn" data-act="space" data-id="gazette">'+ico("book")+' Đọc Tạp chí &amp; Công báo</button>'+
+    '<nav>'+nav+'</nav><p class="side-note">Bản tin và văn bản pháp quy không còn ở sidebar này. Chúng nằm ở iLD Gazette — không gian đọc.</p>'+
+    '<div class="side-user"><div style="font-size:13px">'+esc(u.name)+'<br><span style="color:#9FB0BE;font-size:11px">'+esc(u.roleName)+'</span></div>'+acc+'</div></aside>'+
+    '<div class="cmain"><header class="ctop"><div><p class="kicker">'+esc(sh.name)+" · "+esc(sh.range)+' · '+esc(u.kip)+'</p><h1>'+title+'</h1>'+
+    '<div class="c-acc">'+USERS.map(function(x){return '<button type="button" data-act="user" data-id="'+x.id+'" class="'+(x.id===u.id?"on":"")+'">'+esc(x.label)+'</button>';}).join("")+'</div></div><b class="tnum serif" data-clock style="font-size:28px">'+clockText()+'</b></header><div class="cbody">'+body+"</div></div></div>";
+}
+function deskView(){
+  var u=user();
+  var list=ticketQueue(u).filter(function(t){return t.status!=="closed";});
+  var fr=list.filter(function(t){return t.status==="waiting";}).length;
+  var br=list.filter(function(t){return slaOf(t).capBreached;}).length;
+  var mine=list.slice(0,4).map(function(t){
+    var s=slaOf(t);
+    var tag=s.capBreached?'<span class="tag bad">Vượt trần</span>':s.frozenNow?'<span class="tag wait">Đóng băng</span>':'<span class="tag navy">'+TSTAT[t.status]+"</span>";
+    return '<button type="button" class="lrow" data-act="topen" data-id="'+t.id+'"><span class="tnum docno">'+esc(t.code.replace("TKT-",""))+'</span><span><b>'+esc(t.title)+'</b><br><small>'+(t.anon?"Ẩn danh":esc((U(t.by)||{}).name||""))+" · "+esc(t.room)+'</small></span>'+tag+"</button>";
+  }).join("");
+  var readN=(S.reads[u.id]||[]).length;
+  return '<div class="stats"><div class="stat"><b class="tnum">'+list.length+'</b><span>Phiếu đang mở</span></div><div class="stat"><b class="tnum" style="color:var(--soon)">'+fr+'</b><span>SLA chuẩn đóng băng</span></div><div class="stat"><b class="tnum" style="color:'+(br?"var(--urgent)":"var(--valid)")+'">'+br+'</b><span>Vượt trần 15 ngày</span></div></div>'+
+    '<p class="note">Chuẩn xử lý: 7 ngày làm việc, trừ thứ Bảy và Chủ nhật. Khi phiếu ở trạng thái «Chờ bổ sung», đồng hồ chuẩn dừng; trần 15 ngày lịch vẫn chạy. Phiếu ẩn danh chỉ Trưởng phòng Nhân sự và Tổng Giám đốc thấy trong danh sách.</p>'+
+    '<h2 class="serif" style="font-size:22px;font-weight:600;margin:22px 0 6px">Việc trên bàn</h2>'+(mine||'<p class="note">Bàn trống. Không có phiếu nào trong quyền của vai này.</p>')+
+    '<p class="tease" style="margin-top:22px">Công báo: đã đọc <b class="tnum">'+readN+"/7</b> văn bản. <button type=\"button\" data-act=\"space\" data-id=\"gazette\">Đọc Tạp chí &amp; Công báo</button></p>";
+}
+function ticketList(){
+  var u=user();
+  var list=ticketQueue(u).slice().sort(function(a,b){return b.created-a.created;});
+  var rows=list.map(function(t){
+    var s=slaOf(t);
+    var tag=t.status==="closed"?'<span class="tag ok">Đã đóng</span>':s.capBreached?'<span class="tag bad">Vượt trần</span>':s.frozenNow?'<span class="tag wait">Đóng băng</span>':'<span class="tag navy">'+TSTAT[t.status]+"</span>";
+    return '<button type="button" class="lrow" data-act="topen" data-id="'+t.id+'"><span class="tnum docno">'+esc(t.code.replace("TKT-",""))+'</span><span><b>'+esc(t.title)+'</b><br><small>'+(t.type==="complaint"?"Khiếu nại":"Thắc mắc")+" · "+(t.anon?"Ẩn danh":"Công khai")+" · "+esc(t.room)+'</small></span>'+tag+"</button>";
+  }).join("");
+  return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px"><p class="note" style="margin:0">Danh sách đã lọc theo quyền. Ẩn danh không hiện với chuyên viên Nhân sự và công nhân.</p><button type="button" class="btn" data-act="tnew">Lập phiếu</button></div>'+
+    (S.showForm?ticketForm():"")+
+    '<form data-form="lookup" style="display:flex;gap:8px;margin:12px 0"><input class="inp" name="code" placeholder="Tra mã TKT-XXXXXXXX" value="'+esc(S.lookup||"")+'"><button class="btn ghost" type="submit">Tra</button></form>'+
+    '<p class="dates">Phiếu ẩn danh mẫu <b class="tnum">TKT-8F3KQ2M9</b> — An và Mai Phương không mở được; Chị Yến và TGĐ thì có.</p>'+
+    '<div class="panel" style="border-top:1px solid var(--ink)">'+(rows||'<p>Không có phiếu trong quyền của vai này.</p>')+"</div>";
+}
+function ticketForm(){
+  return '<form data-form="tkt" class="panel"><div class="row2"><div class="fld"><label>Loại</label><select class="sel" name="type"><option value="inquiry">Thắc mắc</option><option value="complaint">Khiếu nại</option></select></div><div class="fld"><label>Phạm vi</label><select class="sel" name="impact"><option>Cá nhân</option><option>Tổ / Kíp</option><option>Ca làm việc</option><option>Xưởng</option></select></div></div>'+
+    '<div class="fld"><label>Vị trí</label><select class="sel" name="room">'+ROOMS.map(function(r){return "<option>"+r+"</option>";}).join("")+'</select></div>'+
+    '<div class="fld"><label>Tiêu đề</label><input class="inp" name="title" required maxlength="140"></div>'+
+    '<div class="fld"><label>Mô tả</label><textarea class="txt" name="desc" required></textarea></div>'+
+    '<label class="check"><input type="checkbox" name="anon"> Gửi ẩn danh — chỉ Trưởng phòng Nhân sự và Tổng Giám đốc tiếp cận. Bạn giữ mã để theo dõi.</label>'+
+    '<div style="margin-top:12px"><button class="btn" type="submit">Gửi phiếu</button></div></form>';
+}
+function slaBlock(t){
+  if(t.status==="closed")return "";
+  var s=slaOf(t);
+  var stdPct=Math.max(0,Math.min(100,(1-s.stdLeft/7)*100));
+  var capPct=Math.max(0,Math.min(100,(1-s.capLeft/15)*100));
+  return '<div class="panel"><p class="docno">SLA</p><p style="margin:0;font-size:13px">Chuẩn 7 ngày làm việc · '+(s.frozenNow?'<b style="color:var(--soon)">ĐANG ĐÓNG BĂNG</b> (chờ bổ sung)':s.stdBreached?'<b style="color:var(--urgent)">ĐÃ VƯỢT CHUẨN</b>':'còn <b class="tnum">'+s.stdLeft+'</b> ngày làm việc')+'</p><div class="sla"><i style="width:'+stdPct+'%;background:'+(s.frozenNow?"var(--soon)":s.stdBreached?"var(--urgent)":"var(--valid)")+'"></i></div>'+
+    '<p style="margin:8px 0 0;font-size:13px">Trần 15 ngày · '+(s.capBreached?'<b style="color:var(--urgent)">ĐÃ VƯỢT TRẦN</b>':'còn <b class="tnum">'+s.capLeft+'</b> ngày')+' — trần không đóng băng.</p><div class="sla"><i style="width:'+capPct+'%;background:'+(s.capBreached?"var(--urgent)":"var(--gold)")+'"></i></div>'+
+    '<p class="dates tnum">Hạn chuẩn '+new Date(s.stdDue).toLocaleDateString("vi-VN")+" · Hạn trần "+new Date(s.capDue).toLocaleDateString("vi-VN")+"</p></div>";
+}
+function ticketDetail(){
+  var t=S.tickets.filter(function(x){return x.id===S.tid;})[0];
+  var u=user();
+  if(!t||!canOpen(u,t))return '<p>Phiếu này không nằm trong quyền của vai hiện tại. Phiếu ẩn danh chỉ Trưởng phòng Nhân sự và Tổng Giám đốc được mở từ danh sách.</p><button type="button" class="btn ghost" data-act="tback">Quay lại</button>';
+  var who=t.anon?"Người gửi ẩn danh":esc((U(t.by)||{name:"—"}).name);
+  var h='<button type="button" class="read-btn" data-act="tback">← Danh sách phiếu</button><div class="panel"><p class="docno tnum">'+esc(t.code)+'</p><h2 class="serif" style="font-weight:600;font-size:28px;margin:6px 0">'+esc(t.title)+'</h2>'+
+    '<p class="meta"><span class="tag navy">'+TSTAT[t.status]+'</span><span>'+(t.type==="complaint"?"Khiếu nại":"Thắc mắc")+'</span><span>'+esc(t.impact)+'</span><span>'+esc(t.room)+'</span><span>'+who+'</span><span class="tnum">'+fmtDT(t.created)+'</span></p>'+
+    (t.anon?'<p class="note">Ẩn danh tuyệt đối trong danh sách. Chỉ Trưởng phòng Nhân sự và Tổng Giám đốc xử lý.</p>':"")+
+    '<p>'+esc(t.desc)+'</p>'+(t.resolution?'<p class="note"><b>Cách giải quyết.</b> '+esc(t.resolution)+'</p>':"")+slaBlock(t);
+  if(canHandle(u,t)){
+    h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">';
+    if(t.status==="open")h+='<button type="button" class="btn" data-act="tstat" data-id="'+t.id+'" data-v="progress">Nhận xử lý</button>';
+    if(t.status!=="waiting")h+='<button type="button" class="btn ghost" data-act="tstat" data-id="'+t.id+'" data-v="waiting">Chờ bổ sung — đóng băng SLA</button>';
+    if(t.status==="waiting")h+='<button type="button" class="btn" data-act="tstat" data-id="'+t.id+'" data-v="progress">Tiếp tục — giải băng</button>';
+    h+='</div><form data-form="resolve" data-id="'+t.id+'" style="margin-top:12px"><div class="fld"><label>Cách giải quyết</label><textarea class="txt" name="sol" required placeholder="Việc đã làm, kết quả, điều khoản áp dụng"></textarea></div><button class="btn" type="submit">Đánh dấu đã giải quyết</button></form>';
+  }
+  var holder=t.anon&&S.anonHold[t.id]===u.id;
+  var owner=!t.anon&&t.by===u.id;
+  if(t.status==="resolved"&&(owner||holder)){
+    h+='<div class="panel"><p class="docno">Mức hài lòng — chọn một mức để đóng phiếu</p><div style="display:flex;gap:8px">'+[1,2,3,4,5].map(function(n){return '<button type="button" class="btn ghost" data-act="csat" data-id="'+t.id+'" data-v="'+n+'">'+n+"</button>";}).join("")+"</div></div>";
+  }
+  if(t.status==="closed")h+='<p class="note">Đã đóng '+fmtDT(t.closedAt)+(t.csat?" · Mức hài lòng "+t.csat+"/5":"")+"</p>";
+  h+='<div class="chat"><p class="docno">Trao đổi</p>';
+  t.chat.forEach(function(m){h+='<div class="m"><b>'+esc(m.name)+(m.hr?" · Nhân sự":"")+'</b> <span class="tnum" style="color:var(--ash)">'+fmtDT(m.at)+'</span><br>'+esc(m.text)+"</div>";});
+  var canChat=(owner||holder||canHandle(u,t))&&t.status!=="closed";
+  if(canChat)h+='<form data-form="chat" data-id="'+t.id+'" style="display:flex;gap:8px;margin-top:8px"><input class="inp" name="msg" required maxlength="500" placeholder="Viết vào phiếu"><button class="btn" type="submit">Gửi</button></form>';
+  h+="</div></div>";
+  return h;
+}
+function jobsView(){
+  var u=user();
+  var hr=u.role==="HR"||u.role==="HRM"||u.role==="GD";
+  var mine=S.refs.filter(function(r){return r.refBy===u.id||hr;});
+  var cards=JOBS.map(function(j){
+    return '<article class="job"><h3>'+esc(j.title)+'</h3><p class="dates">'+esc(j.dept)+" · "+esc(j.shift)+" · "+esc(j.pay)+'</p><button type="button" class="read-btn" data-act="refopen" data-id="'+j.id+'">Giới thiệu ứng viên</button></article>';
+  }).join("");
+  var refs=mine.map(function(r){
+    var j=JOBS.filter(function(x){return x.id===r.job;})[0];
+    var who=U(r.refBy);
+    var steps=STAGES.map(function(s,i){return '<i class="'+(i<=r.stage?"on":"")+'"></i>';}).join("");
+    var act="";
+    if(hr&&r.refBy!==u.id&&r.stage<3)act='<button type="button" class="btn" data-act="refadv" data-id="'+r.id+'" style="margin-top:8px">Duyệt nấc: '+STAGES[r.stage+1]+"</button>";
+    if((u.role==="HRM"||u.role==="GD")&&r.reward==="hold")act+=' <button type="button" class="btn ghost" data-act="refpay" data-id="'+r.id+'">Chi thưởng 2.000.000đ</button>';
+    var rw=r.reward==="paid"?"Đã chi thưởng":r.reward==="hold"?"Thưởng chờ duyệt sau thử việc":"Chưa đến nấc thưởng";
+    return '<article class="job"><p class="docno">'+esc(r.cand)+'</p><p style="margin:0">'+esc(j?j.title:"")+' · giới thiệu bởi '+(who?esc(who.name):"—")+'</p><div class="steps">'+steps+'</div><p class="dates">'+STAGES[r.stage]+" · "+rw+"</p><p>"+esc(r.note)+"</p>"+act+"</article>";
+  }).join("");
+  return '<p class="note">Ba vị trí nhà máy. Bốn nấc: nộp hồ sơ, phỏng vấn, thử việc, chính thức. Thưởng 2.000.000 đồng — theo NS-QD-07/2026 — chỉ duyệt sau khi thử việc kết thúc và có hợp đồng chính thức.</p>'+cards+'<h2 class="serif" style="font-size:22px;margin:8px 0">Hồ sơ đang theo dõi</h2>'+(refs||"<p>Chưa có hồ sơ.</p>")+(S.refJob?refForm(S.refJob):"");
+}
+function refForm(jid){
+  var j=JOBS.filter(function(x){return x.id===jid;})[0];if(!j)return "";
+  return '<form data-form="ref" data-id="'+jid+'" class="panel"><p class="docno">Giới thiệu · '+esc(j.title)+'</p><div class="row2"><div class="fld"><label>Họ tên</label><input class="inp" name="cand" required></div><div class="fld"><label>Điện thoại</label><input class="inp" name="phone" required></div></div><div class="fld"><label>Vì sao phù hợp</label><textarea class="txt" name="note"></textarea></div><button class="btn" type="submit">Nộp hồ sơ</button></form>';
+}
+function profileView(){
+  var u=user();
+  var n=(S.reads[u.id]||[]).length;
+  return '<div class="panel"><p class="docno">'+esc(u.roleName)+'</p><h2 class="serif" style="font-weight:600;margin:4px 0">'+esc(u.name)+'</h2><p>'+esc(u.kip)+' · đang đăng nhập nhanh để đọc công báo và xử lý việc.</p>'+
+    '<p class="tnum">Đã đọc '+n+'/7 văn bản công báo số 44.</p>'+
+    '<button type="button" class="btn" data-act="space" data-id="gazette">Đọc Tạp chí &amp; Công báo</button>'+
+    '<p style="margin-top:22px"><button type="button" class="btn ghost" data-act="reset">Đặt lại dữ liệu demo</button></p></div>';
+}
+
+/* ===================== RENDER ===================== */
+function render(){
+  var app=document.getElementById("app");
+  document.title=S.space==="gazette"?"iLD Gazette — Công báo & Thư viện chính sách":"iLD Cockpit — Bàn làm việc";
+  document.body.style.overflow=(S.space==="gazette"&&(S.reading||S.cremaOpen))?"hidden":"";
+  if(S.space==="cockpit"){
+    app.innerHTML=cockpitHtml();
+    return;
+  }
+  app.innerHTML=headerHtml()+'<main class="stage"><div class="wrap">'+mastHtml()+'<div id="results">'+resultsHtml()+'</div></div></main>'+
+    '<footer class="colophon"><div class="colo-in"><div><strong>iLD Coffee Việt Nam</strong><p>Liên doanh Louis Dreyfus Company (Thụy Sĩ) và Instanta Sp. z o.o. (Ba Lan). Nhà máy cà phê hòa tan sấy thăng hoa, KCN Quốc tế Protrade, Bến Cát, Bình Dương.</p></div>'+
+    '<div><strong>Vận hành</strong><p class="tnum">84 triệu USD · 5.600 tấn/năm · 110 nhân sự · 3 ca 4 kíp. Công báo số 44 · 02/11/2026.</p></div>'+
+    '<div><strong>Đọc &amp; làm</strong><p>Gazette là không gian đọc. Phiếu, SLA và tuyển dụng nằm ở Bàn làm việc — nút góc phải thanh tiêu đề.</p></div></div></footer>'+
+    readerHtml()+cremaHtml()+
+    '<button type="button" class="fab" data-act="crema-toggle" aria-label="'+(S.cremaOpen?"Đóng Crema":"Mở trợ lý Crema")+'">'+ico(S.cremaOpen?"x":"cup")+"</button>";
+  bindReader();
+  var log=document.getElementById("crema-log");if(log)log.scrollTop=log.scrollHeight;
+}
+function paintResults(){
+  var box=document.getElementById("results");
+  if(!box){render();return;}
+  box.innerHTML=resultsHtml();
+  document.querySelectorAll('[data-act="cat"]').forEach(function(b){b.classList.toggle("on",b.dataset.id===S.cat);});
+  var c=document.getElementById("clear-q");if(c)c.hidden=!S.q;
+  var q=document.getElementById("q");if(q&&q.value!==S.q)q.value=S.q;
+}
+function bindReader(){
+  var sc=document.getElementById("reader-sc"),bar=document.getElementById("read-bar");
+  if(!sc||!bar)return;
+  var upd=function(){var max=sc.scrollHeight-sc.clientHeight;bar.style.width=(max<=0?100:(sc.scrollTop/max)*100)+"%";};
+  sc.addEventListener("scroll",upd,{passive:true});
+  upd();
+}
+function markRead(id){
+  if(!S.reads[S.user])S.reads[S.user]=[];
+  if(S.reads[S.user].indexOf(id)<0)S.reads[S.user].push(id);
+}
+function openArticle(id){
+  if(!art(id))return;
+  markRead(id);S.reading=id;save();render();
+}
+function setStatus(t,v){
+  var now=Date.now();
+  if(v==="waiting"&&t.status!=="waiting")t.freezeStart=now;
+  if(t.status==="waiting"&&v!=="waiting"){t.frozenMs=(t.frozenMs||0)+(now-(t.freezeStart||now));t.freezeStart=null;}
+  t.status=v;save();render();
+  toast(v==="waiting"?"SLA chuẩn đã đóng băng. Trần 15 ngày vẫn chạy.":"Trạng thái: "+TSTAT[v]);
+}
+function code8(){var A="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<8;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
+
+function onClick(e){
+  var el=e.target.closest("[data-act]");
+  if(!el){
+    if(S.space==="gazette"){var m=document.getElementById("acc-menu");if(m&&!m.hidden&&!e.target.closest("[data-menu]"))m.hidden=true;}
+    return;
+  }
+  var act=el.dataset.act,id=el.dataset.id;
+  if(act==="menu"){var m=document.getElementById("acc-menu");if(m)m.hidden=!m.hidden;return;}
+  if(act==="home"){S.cat="all";S.q="";S.reading=null;save();render();return;}
+  if(act==="cat"){S.cat=id;save();if(document.getElementById("results"))paintResults();else render();return;}
+  if(act==="open"){openArticle(id);return;}
+  if(act==="close-reader"){S.reading=null;render();return;}
+  if(act==="clear-q"){S.q="";var q=document.getElementById("q");if(q)q.value="";save();paintResults();return;}
+  if(act==="react"){
+    var a=art(id);if(!a)return;
+    if(!S.reacts[S.user])S.reacts[S.user]={};
+    var cur=S.reacts[S.user][id];
+    if(cur===el.dataset.k)delete S.reacts[S.user][id];else S.reacts[S.user][id]=el.dataset.k;
+    save();
+    document.querySelectorAll('.reacts').forEach(function(box){
+      var b=box.querySelector('[data-id="'+id+'"]');
+      if(b)box.outerHTML=reactHtml(a);
+    });
+    return;
+  }
+  if(act==="user"){
+    S.user=id;S.tid=null;save();render();
+    toast("Đang dùng tư cách "+user().label);
+    return;
+  }
+  if(act==="space"){
+    S.space=id;S.reading=null;S.cremaOpen=false;if(id==="cockpit"&&!S.cv)S.cv="desk";save();render();
+    return;
+  }
+  if(act==="crema-toggle"){S.cremaOpen=!S.cremaOpen;render();return;}
+  if(act==="crema-close"){S.cremaOpen=false;render();return;}
+  if(act==="crema-q"){S.cremaOpen=true;if(!document.getElementById("crema-log"))render();askCrema(el.dataset.q);return;}
+  if(act==="dl"){downloadArticle(id);return;}
+  if(act==="dlc"){downloadClause(el.dataset.code);return;}
+  if(act==="cv"){S.cv=id;S.tid=null;S.showForm=false;S.refJob=null;save();render();return;}
+  if(act==="topen"){S.cv="tickets";S.tid=id;save();render();return;}
+  if(act==="tback"){S.tid=null;render();return;}
+  if(act==="tnew"){S.showForm=!S.showForm;render();return;}
+  if(act==="tstat"){
+    var t=S.tickets.filter(function(x){return x.id===id;})[0];
+    if(!t||!canHandle(user(),t)){toast("Không đủ quyền xử lý phiếu này");return;}
+    setStatus(t,el.dataset.v);return;
+  }
+  if(act==="csat"){
+    var t=S.tickets.filter(function(x){return x.id===id;})[0];
+    var u=user();
+    var ok=t&&t.status==="resolved"&&((!t.anon&&t.by===u.id)||(t.anon&&S.anonHold[t.id]===u.id));
+    if(!ok){toast("Chỉ người gửi chấm khi phiếu đã được giải quyết");return;}
+    t.csat=+el.dataset.v;t.status="closed";t.closedAt=Date.now();save();render();
+    toast("Đã đóng phiếu với mức "+t.csat+"/5");return;
+  }
+  if(act==="refopen"){S.refJob=id;render();return;}
+  if(act==="refadv"){
+    var u=user();if(!(u.role==="HR"||u.role==="HRM"||u.role==="GD"))return;
+    var r=S.refs.filter(function(x){return x.id===id;})[0];if(!r||r.stage>=3)return;
+    r.stage++;if(r.stage===3)r.reward="hold";save();render();
+    toast(r.stage===3?"Đã chính thức — thưởng chờ Trưởng phòng duyệt chi":"Đã chuyển nấc: "+STAGES[r.stage]);
+    return;
+  }
+  if(act==="refpay"){
+    var u=user();if(!(u.role==="HRM"||u.role==="GD")){toast("Chỉ Trưởng phòng Nhân sự hoặc Tổng Giám đốc duyệt chi");return;}
+    var r=S.refs.filter(function(x){return x.id===id;})[0];if(!r)return;
+    r.reward="paid";save();render();toast("Đã duyệt chi thưởng giới thiệu");return;
+  }
+  if(act==="reset"){
+    localStorage.removeItem(KEY);load();render();toast("Đã đặt lại công báo và phiếu demo");return;
+  }
+}
+function onSubmit(e){
+  var f=e.target;if(!f.dataset||!f.dataset.form){
+    if(f.id==="search-form"){e.preventDefault();S.q=(document.getElementById("q").value||"");save();paintResults();}
+    return;
+  }
+  e.preventDefault();
+  var fd=new FormData(f),kind=f.dataset.form;
+  if(kind==="crema"){askCrema(String(fd.get("q")||""));f.reset();return;}
+  if(kind==="tkt"){
+    var anon=f.querySelector('[name="anon"]').checked;
+    var t={id:"t"+Date.now(),code:"TKT-"+code8(),type:anon?"complaint":fd.get("type"),impact:fd.get("impact"),room:fd.get("room"),
+      title:String(fd.get("title")||"").trim(),desc:String(fd.get("desc")||"").trim(),anon:anon,by:anon?null:S.user,
+      created:Date.now(),status:"open",chat:[],resolution:"",csat:0,frozenMs:0,freezeStart:null,closedAt:0};
+    if(!t.title||!t.desc){toast("Điền đủ tiêu đề và mô tả");return;}
+    S.tickets.unshift(t);
+    if(anon)S.anonHold[t.id]=S.user;
+    S.showForm=false;S.tid=t.id;save();render();
+    toast(anon?"Đã nhận ẩn danh. Giữ mã "+t.code:"Đã lập phiếu "+t.code);
+    return;
+  }
+  if(kind==="chat"){
+    var t=S.tickets.filter(function(x){return x.id===f.dataset.id;})[0];if(!t)return;
+    var msg=String(fd.get("msg")||"").trim();if(!msg)return;
+    var u=user();
+    var holder=t.anon&&S.anonHold[t.id]===u.id;
+    t.chat.push({by:u.id,name:holder?"Người gửi ẩn danh":u.name,hr:!holder&&(u.role==="HR"||u.role==="HRM"||u.role==="GD"),text:msg,at:Date.now()});
+    save();render();return;
+  }
+  if(kind==="resolve"){
+    var t=S.tickets.filter(function(x){return x.id===f.dataset.id;})[0];
+    if(!t||!canHandle(user(),t))return;
+    var sol=String(fd.get("sol")||"").trim();if(!sol)return;
+    var now=Date.now();
+    if(t.status==="waiting"){t.frozenMs=(t.frozenMs||0)+(now-(t.freezeStart||now));t.freezeStart=null;}
+    t.resolution=sol;t.status="resolved";save();render();
+    toast("Đã giải quyết — chờ người gửi chấm mức hài lòng");return;
+  }
+  if(kind==="lookup"){
+    var code=String(fd.get("code")||"").trim().toUpperCase().replace(/\s/g,"");
+    if(code.indexOf("TKT-")!==0)code="TKT-"+code;
+    S.lookup=code;
+    var t=S.tickets.filter(function(x){return x.code===code;})[0];
+    if(!t){toast("Không có mã này");return;}
+    if(!canOpen(user(),t)){toast("Mã đúng, nhưng vai này không được mở phiếu ẩn danh");return;}
+    S.tid=t.id;save();render();return;
+  }
+  if(kind==="ref"){
+    var cand=String(fd.get("cand")||"").trim(),phone=String(fd.get("phone")||"").trim();
+    if(!cand||!phone){toast("Cần tên và số điện thoại");return;}
+    S.refs.unshift({id:"r"+Date.now(),job:f.dataset.id,refBy:S.user,cand:cand,phone:phone,note:String(fd.get("note")||"").trim()||"—",stage:0,at:Date.now(),reward:""});
+    S.refJob=null;save();render();toast("Đã nộp hồ sơ — nấc 1/4");return;
+  }
+}
+function onInput(e){
+  if(e.target.id==="q"){S.q=e.target.value;paintResults();}
+}
+function onChange(e){
+  if(e.target.id==="validOnly"){S.validOnly=e.target.checked;save();paintResults();}
+  if(e.target.id==="unreadOnly"){S.unreadOnly=e.target.checked;save();paintResults();}
+}
+function onKey(e){
+  if(e.key==="Escape"){
+    if(S.cremaOpen){S.cremaOpen=false;render();return;}
+    if(S.reading){S.reading=null;render();return;}
+    var m=document.getElementById("acc-menu");if(m)m.hidden=true;
+  }
+  if(e.key==="/"&&S.space==="gazette"&&e.target.tagName!=="INPUT"&&e.target.tagName!=="TEXTAREA"){
+    e.preventDefault();var q=document.getElementById("q");if(q)q.focus();
+  }
+}
+
+load();
+document.addEventListener("click",onClick);
+document.addEventListener("submit",onSubmit);
+document.addEventListener("input",onInput);
+document.addEventListener("change",onChange);
+document.addEventListener("keydown",onKey);
+setInterval(function(){
+  document.querySelectorAll("[data-clock]").forEach(function(el){el.textContent=clockText();});
+  var sh=shiftNow();
+  document.querySelectorAll("[data-shift]").forEach(function(el){el.textContent=sh.name+" · "+sh.range;});
+},1000);
+render();
+})();
+</script>
+</body>
+</html>

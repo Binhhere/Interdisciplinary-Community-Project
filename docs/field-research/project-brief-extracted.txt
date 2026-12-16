@@ -1,0 +1,162 @@
+﻿-- Page 1 --
+ILD Coffee ΓÇô Internal Company Portal / Cß╗òng th├┤ng tin nß╗Öi bß╗Ö
+doanh nghiß╗çp
+(In collaboration with EIU ΓÇô ICPC 200 / Phß╗æi hß╗úp c├╣ng EIU ΓÇô ICPC 200)
+PROJECT BRIEF / ─Éß╗Ç C╞»╞áNG Dß╗░ ├üN
+I. BACKGROUND / Bß╗ÉI Cß║óNH
+ILD Coffee seeks to establish a centralized Internal Company Portal where employees can
+quickly access company news, announcements, recruitment opportunities, birthday
+celebrations, and Human Resources support. The portal will provide a consistent digital
+communication channel for management, HR, IT, office employees, and shop-floor employees
+across PCs, tablets, and mobile devices. It is expected to improve information visibility,
+strengthen employee engagement, reduce fragmented communication, and create a
+transparent channel for HR questions and complaints.
+ILD Coffee mong muß╗æn x├óy dß╗▒ng mß╗Öt Cß╗òng th├┤ng tin nß╗Öi bß╗Ö tß║¡p trung, gi├║p nh├ón vi├¬n nhanh
+ch├│ng tiß║┐p cß║¡n tin tß╗⌐c c├┤ng ty, th├┤ng b├ío, c╞í hß╗Öi tuyß╗ân dß╗Ñng, nß╗Öi dung ch├║c mß╗½ng sinh nhß║¡t v├á
+hß╗ù trß╗ú tß╗½ ph├▓ng Nh├ón sß╗▒. Cß╗òng th├┤ng tin sß║╜ tß║ío ra mß╗Öt k├¬nh truyß╗ün th├┤ng sß╗æ thß╗æng nhß║Ñt cho
+Ban l├únh ─æß║ío, HR, IT, nh├ón vi├¬n v─ân ph├▓ng v├á nh├ón vi├¬n sß║ún xuß║Ñt tr├¬n m├íy t├¡nh, m├íy t├¡nh bß║úng
+v├á ─æiß╗çn thoß║íi. Giß║úi ph├íp kß╗│ vß╗ìng n├óng cao khß║ú n─âng tiß║┐p cß║¡n th├┤ng tin, t─âng mß╗⌐c ─æß╗Ö gß║»n kß║┐t,
+giß║úm t├¼nh trß║íng truyß╗ün th├┤ng ph├ón t├ín v├á tß║ío k├¬nh minh bß║ích cho c├íc thß║»c mß║»c hoß║╖c khiß║┐u nß║íi
+li├¬n quan ─æß║┐n Nh├ón sß╗▒.
+II. CURRENT SITUATION / HIß╗åN TRß║áNG
+Internal information is currently distributed through separate channels such as email, chat
+groups, notice boards, shared folders, and direct communication from multiple departments
+with approximately 110 staff. Employees may miss important updates or spend time searching
+for the latest version of an announcement. Recruitment information and birthday messages
+are not always presented consistently. HR questions or complaints may be submitted by email,
+chat, or verbal communication, making it difficult for employees to track progress and for HR
+to manage ownership, response time, confidentiality, and closure status.
+Th├┤ng tin nß╗Öi bß╗Ö hiß╗çn ─æ╞░ß╗úc ph├ón phß╗æi qua nhiß╗üu k├¬nh ri├¬ng lß║╗ nh╞░ email, nh├│m chat, bß║úng
+th├┤ng b├ío, th╞░ mß╗Ñc d├╣ng chung v├á trao ─æß╗òi trß╗▒c tiß║┐p tß╗½ c├íc ph├▓ng ban. Nh├ón vi├¬n c├│ thß╗â bß╗Å lß╗í
+th├┤ng tin quan trß╗ìng hoß║╖c mß║Ñt thß╗¥i gian t├¼m phi├¬n bß║ún th├┤ng b├ío mß╗¢i nhß║Ñt. Tin tuyß╗ân dß╗Ñng v├á
+nß╗Öi dung ch├║c mß╗½ng sinh nhß║¡t ch╞░a phß║úi l├║c n├áo c┼⌐ng ─æ╞░ß╗úc tr├¼nh b├áy thß╗æng nhß║Ñt. C├íc thß║»c mß║»c
+hoß║╖c khiß║┐u nß║íi HR c├│ thß╗â ─æ╞░ß╗úc gß╗¡i qua email, chat hoß║╖c trao ─æß╗òi miß╗çng, khiß║┐n nh├ón vi├¬n kh├│
+theo d├╡i tiß║┐n ─æß╗Ö v├á HR kh├│ quß║ún l├╜ ng╞░ß╗¥i phß╗Ñ tr├ích, thß╗¥i gian phß║ún hß╗ôi, t├¡nh bß║úo mß║¡t v├á trß║íng
+th├íi xß╗¡ l├╜.
+-- Page 2 --
+III. PROJECT SCOPE / PHß║áM VI Dß╗░ ├üN
+The project will investigate, design, and prototype a responsive Internal Company Portal with the
+following core modules:
+ΓÇó HR ticket management
+o case (assignment, status, priority, response, internal notes, due date, and
+closure)/Quß║ún l├╜ y├¬u cß║ºu tß║íi HR gß╗ôm ph├ón c├┤ng, trß║íng th├íi, mß╗⌐c ╞░u ti├¬n, phß║ún hß╗ôi,
+ghi ch├║ nß╗Öi bß╗Ö, hß║ín xß╗¡ l├╜ v├á ─æ├│ng y├¬u cß║ºu
+o question and complaint submission with category, description, attachment,
+confidentiality option, and reference number / Gß╗¡i thß║»c mß║»c hoß║╖c khiß║┐u nß║íi HR
+vß╗¢i loß║íi y├¬u cß║ºu, nß╗Öi dung, tß╗çp ─æ├¡nh k├¿m, lß╗▒a chß╗ìn bß║úo mß║¡t v├á m├ú tra cß╗⌐u
+o Employee tracking and two-way communication on each submitted case / Theo
+d├╡i tiß║┐n ─æß╗Ö v├á trao ─æß╗òi hai chiß╗üu tr├¬n tß╗½ng y├¬u cß║ºu
+o Role-based access for employees, content editors, HR case handlers, HR
+managers, and system administrators / Ph├ón quyß╗ün cho nh├ón vi├¬n, ng╞░ß╗¥i bi├¬n tß║¡p
+nß╗Öi dung, chuy├¬n vi├¬n HR xß╗¡ l├╜ y├¬u cß║ºu, quß║ún l├╜ HR v├á quß║ún trß╗ï hß╗ç thß╗æng
+o Search, filtering, notifications, dashboards, and basic reports / T├¼m kiß║┐m, bß╗Ö lß╗ìc,
+th├┤ng b├ío, bß║úng ─æiß╗üu khiß╗ân v├á b├ío c├ío c╞í bß║ún
+ΓÇó Internal recruitment function that
+o display posts with job details, deadlines, and application guidance / Tin tuyß╗ân dß╗Ñng
+nß╗Öi bß╗Ö v├á b├¬n ngo├ái k├¿m m├┤ tß║ú, hß║ín nß╗Öp v├á h╞░ß╗¢ng dß║½n ß╗⌐ng tuyß╗ân
+o allows self-nominations and referrals / Cho ph├⌐p tß╗▒ ß╗⌐ng tuyß╗ân v├á giß╗¢i thiß╗çu bß╗ƒi
+nh├ón vi├¬n.
+ΓÇó AI Chatbot for HR FAQs from current company policies (to be provided if necessary)
+Complementary modules: (interface only)
+ΓÇó Company news, announcements, events, policies, and featured content / Tin tß╗⌐c, th├┤ng
+b├ío, sß╗▒ kiß╗çn, ch├¡nh s├ích v├á nß╗Öi dung nß╗òi bß║¡t cß╗ºa c├┤ng ty
+ΓÇó Employee birthday calendar and congratulatory messages / Lß╗ïch sinh nhß║¡t nh├ón vi├¬n v├á
+th├┤ng ─æiß╗çp ch├║c mß╗½ng
+ΓÇó Thank You Card module allowing employees to send personalized recognition cards to
+colleagues, select card templates or appreciation categories, add messages, and
+optionally display approved cards on a recognition wall / Module Thank You Card cho
+ph├⌐p nh├ón vi├¬n gß╗¡i thiß╗çp cß║úm ╞ín v├á ghi nhß║¡n c├í nh├ón h├│a ─æß║┐n ─æß╗ông nghiß╗çp, chß╗ìn mß║½u
+thiß╗çp hoß║╖c nh├│m nß╗Öi dung ghi nhß║¡n, th├¬m lß╗¥i nhß║»n v├á t├╣y chß╗ìn hiß╗ân thß╗ï c├íc thiß╗çp ─æ╞░ß╗úc
+duyß╗çt tr├¬n bß║úng vinh danh
+-- Page 3 --
+Dß╗▒ ├ín tß║¡p trung khß║úo s├ít nhu cß║ºu ng╞░ß╗¥i d├╣ng, thiß║┐t kß║┐ trß║úi nghiß╗çm, x├óy dß╗▒ng nguy├¬n mß║½u, ─æß╗ü
+xuß║Ñt kiß║┐n tr├║c kß╗╣ thuß║¡t, m├┤ h├¼nh quß║ún trß╗ï nß╗Öi dung v├á quy tr├¼nh vß║¡n h├ánh. Phß║ím vi triß╗ân khai thß╗▒c
+tß║┐, t├¡ch hß╗úp hß╗ç thß╗æng v├á chuyß╗ân ─æß╗òi dß╗» liß╗çu sß║╜ ─æ╞░ß╗úc x├íc ─æß╗ïnh sau giai ─æoß║ín ─æ├ính gi├í nguy├¬n mß║½u.
+IV. EXPECTED DELIVERABLES / Kß║╛T QUß║ó Dß╗░ KIß║╛N
+ΓÇó A validated responsive portal prototype for desktop and mobile, including user journeys,
+wireframes, and interface designs for all core modules / Nguy├¬n mß║½u portal ─æ├íp ß╗⌐ng tr├¬n m├íy
+t├¡nh v├á thiß║┐t bß╗ï di ─æß╗Öng, bao gom h├ánh tr├¼nh ng╞░ß╗¥i d├╣ng, wireframe v├á thiß║┐t kß║┐ giao diß╗çn cho c├íc
+module ch├¡nh
+ΓÇó User interface for complementary modules / Thiß║┐t kß║┐ giao diß╗çn ng╞░ß╗¥i d├╣ng cho c├íc module phß╗Ñ.
+ΓÇó A questionnaire designed to enhance the user journey / Bß║úng khß║úo s├ít nhu cß║ºu ng╞░ß╗¥i d├╣ng c├íc
+ph├▓ng ban
+ΓÇó Content taxonomy, publishing workflow, and moderation guidelines / Ph├ón loß║íi nß╗Öi dung, quy
+tr├¼nh ─æ─âng b├ái v├á h╞░ß╗¢ng dß║½n kiß╗âm duyß╗çt
+ΓÇó Thank You Card templates, recognition categories, submission workflow, moderation rules, and
+recognition-wall design / Bß╗Ö mß║½u Thank You Card, nh├│m nß╗Öi dung ghi nhß║¡n, quy tr├¼nh gß╗¡i thiß╗çp,
+quy tß║»c kiß╗âm duyß╗çt v├á thiß║┐t kß║┐ bß║úng vinh danh
+ΓÇó HR case, inquiry and complaint workflow with service levels and escalation rules / Quy tr├¼nh xß╗¡
+l├╜ y├¬u cß║ºu, thß║»c mß║»c, khiß║┐u nß║íi HR k├¿m thß╗¥i gian cam kß║┐t v├á nguy├¬n tß║»c chuyß╗ân cß║Ñp
+ΓÇó Role and permission matrix, including confidential case access / Ma trß║¡n vai tr├▓ v├á quyß╗ün truy
+cß║¡p, bao gß╗ôm quyß╗ün xß╗¡ l├╜ vß╗Ñ viß╗çc bß║úo mß║¡t
+ΓÇó Proposed solution architecture, data model, security controls, and implementation roadmap /
+Kiß║┐n tr├║c giß║úi ph├íp, m├┤ h├¼nh dß╗» liß╗çu, kiß╗âm so├ít bß║úo mß║¡t v├á lß╗Ö tr├¼nh triß╗ân khai
+ΓÇó Success metrics and a user-testing report / Bß╗Ö chß╗ë sß╗æ th├ánh c├┤ng v├á b├ío c├ío kiß╗âm thß╗¡ ng╞░ß╗¥i
+d├╣ng
+V. PROJECT DIMENSIONS / C├üC H╞»ß╗ÜNG NGHI├èN Cß╗¿U
+Dimension 1: Employee Experience and Engagement / H╞░ß╗¢ng 1: Trß║úi nghiß╗çm v├á gß║»n kß║┐t nh├ón vi├¬n
+Design an inclusive, easy-to-use portal that helps different employee groups discover relevant information
+and participate in company communication. / Thiß║┐t kß║┐ portal dß╗à sß╗¡ dß╗Ñng, ph├╣ hß╗úp nhiß╗üu nh├│m nh├ón vi├¬n
+v├á gi├║p ng╞░ß╗¥i d├╣ng tiß║┐p cß║¡n nß╗Öi dung li├¬n quan c┼⌐ng nh╞░ tham gia truyß╗ün th├┤ng nß╗Öi bß╗Ö.
+Dimension 2: Content Governance and Communication / H╞░ß╗¢ng 2: Quß║ún trß╗ï nß╗Öi dung v├á truyß╗ün th├┤ng
+Define ownership, approval, publishing, expiry, archiving, search, and measurement processes for
+company content. / X├íc ─æß╗ïnh tr├ích nhiß╗çm, ph├¬ duyß╗çt, ─æ─âng tß║úi, hß║┐t hiß╗çu lß╗▒c, l╞░u trß╗», t├¼m kiß║┐m v├á ─æo l╞░ß╗¥ng
+hiß╗çu quß║ú nß╗Öi dung c├┤ng ty.
+Dimension 3: HR Case Management, Privacy, and Trust / H╞░ß╗¢ng 3: Quß║ún l├╜ y├¬u cß║ºu HR, quyß╗ün ri├¬ng t╞░
+v├á niß╗üm tin
+-- Page 4 --
+Design a transparent but confidential process for questions and complaints, including acknowledgement,
+assignment, response, escalation, closure, and reporting. / Thiß║┐t kß║┐ quy tr├¼nh minh bß║ích nh╞░ng bß║úo mß║¡t
+cho thß║»c mß║»c v├á khiß║┐u nß║íi, gß╗ôm tiß║┐p nhß║¡n, ph├ón c├┤ng, phß║ún hß╗ôi, chuyß╗ân cß║Ñp, ─æ├│ng y├¬u cß║ºu v├á b├ío c├ío.
+Dimension 4: Architecture and Implementation / H╞░ß╗¢ng 4: Kiß║┐n tr├║c v├á triß╗ân khai
+Evaluate suitable technology, authentication, role-based access, notifications, analytics, support, and
+phased rollout options. / ─É├ính gi├í c├┤ng nghß╗ç, x├íc thß╗▒c, ph├ón quyß╗ün, th├┤ng b├ío, ph├ón t├¡ch dß╗» liß╗çu, hß╗ù trß╗ú
+vß║¡n h├ánh v├á ph╞░╞íng ├ín triß╗ân khai theo giai ─æoß║ín.
+VI. SUGGESTED RESEARCH QUESTIONS / C├éU Hß╗ÄI NGHI├èN Cß╗¿U ─Éß╗Ç XUß║ñT
+ΓÇó Which information and services do employees need most frequently from an internal
+portal? / Nh├ón vi├¬n cß║ºn truy cß║¡p th├┤ng tin v├á dß╗ïch vß╗Ñ n├áo th╞░ß╗¥ng xuy├¬n nhß║Ñt tr├¬n portal
+nß╗Öi bß╗Ö?
+ΓÇó How should news, recruitment posts, birthdays, and HR services be organized for fast
+discovery? / Tin tß╗⌐c, tuyß╗ân dß╗Ñng, sinh nhß║¡t v├á dß╗ïch vß╗Ñ HR n├¬n ─æ╞░ß╗úc tß╗ò chß╗⌐c nh╞░ thß║┐ n├áo
+─æß╗â dß╗à t├¼m kiß║┐m?
+ΓÇó How should the Thank You Card experience encourage meaningful peer recognition while
+ensuring appropriate content, privacy, and fair visibility? / Trß║úi nghiß╗çm Thank You Card
+n├¬n ─æ╞░ß╗úc thiß║┐t kß║┐ nh╞░ thß║┐ n├áo ─æß╗â khuyß║┐n kh├¡ch ghi nhß║¡n ─æß╗ông nghiß╗çp mß╗Öt c├ích ├╜ ngh─⌐a,
+─æß╗ông thß╗¥i bß║úo ─æß║úm nß╗Öi dung ph├╣ hß╗úp, quyß╗ün ri├¬ng t╞░ v├á khß║ú n─âng hiß╗ân thß╗ï c├┤ng bß║▒ng?
+ΓÇó What publishing and approval workflow will keep content accurate, timely, and
+accountable? / Quy tr├¼nh ─æ─âng v├á ph├¬ duyß╗çt n├áo gi├║p nß╗Öi dung ch├¡nh x├íc, kß╗ïp thß╗¥i v├á c├│
+tr├ích nhiß╗çm r├╡ r├áng?
+ΓÇó How can employees safely submit sensitive questions or complaints and track progress?
+/ L├ám thß║┐ n├áo ─æß╗â nh├ón vi├¬n gß╗¡i an to├án c├íc thß║»c mß║»c hoß║╖c khiß║┐u nß║íi nhß║íy cß║úm v├á theo d├╡i
+tiß║┐n ─æß╗Ö?
+ΓÇó What service levels, categories, escalation rules, and dashboards should HR use? / HR n├¬n
+sß╗¡ dß╗Ñng thß╗¥i gian cam kß║┐t, ph├ón loß║íi, quy tß║»c chuyß╗ân cß║Ñp v├á dashboard n├áo?
+ΓÇó Which security and permission controls are required to protect personal and confidential
+information? / Cß║ºn nhß╗»ng kiß╗âm so├ít bß║úo mß║¡t v├á ph├ón quyß╗ün n├áo ─æß╗â bß║úo vß╗ç dß╗» liß╗çu c├í
+nh├ón v├á th├┤ng tin bß║úo mß║¡t?
+ΓÇó Which indicators should measure reach, engagement, response time, resolution rate,
+satisfaction, and adoption? / N├¬n d├╣ng chß╗ë sß╗æ n├áo ─æß╗â ─æo ─æß╗Ö phß╗º, t╞░╞íng t├íc, thß╗¥i gian phß║ún
+hß╗ôi, tß╗╖ lß╗ç xß╗¡ l├╜, mß╗⌐c ─æß╗Ö h├ái l├▓ng v├á tß╗╖ lß╗ç sß╗¡ dß╗Ñng?
+VII. SUCCESS CRITERIA / TI├èU CH├ì TH├ÇNH C├öNG
+ΓÇó Employees can find key information about company news, announcements, events,
+policies, featured content, employeesΓÇÖ inquiries, and complaints quickly on desktop and
+-- Page 5 --
+mobile devices / Nh├ón vi├¬n t├¼m ─æ╞░ß╗úc th├┤ng tin vß╗ü (tin tß╗⌐c, th├┤ng b├ío, sß╗▒ kiß╗çn, ch├¡nh s├ích,
+nß╗Öi dung nß╗òi bß║¡t, c├óu hß╗Åi v├á ph├án n├án cß╗ºa hß╗ì nhanh ch├│ng tr├¬n m├íy t├¡nh v├á ─æiß╗çn thoß║íi
+ΓÇó Authorized departments can publish and maintain content through a controlled workflow
+/ Ph├▓ng ban ─æ╞░ß╗úc ph├ón quyß╗ün c├│ thß╗â ─æ─âng v├á duy tr├¼ nß╗Öi dung theo quy tr├¼nh kiß╗âm so├ít
+ΓÇó Employees can create and send Thank You Cards easily, recipients receive notifications,
+and approved recognition can be shared on the portal / Nh├ón vi├¬n c├│ thß╗â dß╗à d├áng tß║ío v├á
+gß╗¡i Thank You Card, ng╞░ß╗¥i nhß║¡n ─æ╞░ß╗úc th├┤ng b├ío v├á nß╗Öi dung ghi nhß║¡n ─æ├ú duyß╗çt c├│ thß╗â
+─æ╞░ß╗úc chia sß║╗ tr├¬n portal
+ΓÇó Every HR submission receives a reference number, owner, status, and documented
+response / Mß╗ùi y├¬u cß║ºu HR c├│ m├ú tra cß╗⌐u, ng╞░ß╗¥i phß╗Ñ tr├ích, trß║íng th├íi v├á phß║ún hß╗ôi ─æ╞░ß╗úc
+ghi nhß║¡n
+ΓÇó Confidential submissions are visible only to authorized roles / Y├¬u cß║ºu bß║úo mß║¡t chß╗ë hiß╗ân
+thß╗ï cho ─æ├║ng vai tr├▓ ─æ╞░ß╗úc cß║Ñp quyß╗ün
+ΓÇó Management can monitor portal engagement and HR service performance through
+dashboards / Ban quß║ún l├╜ c├│ thß╗â theo d├╡i mß╗⌐c ─æß╗Ö sß╗¡ dß╗Ñng portal v├á hiß╗çu quß║ú dß╗ïch vß╗Ñ HR
+qua dashboard
+ΓÇó AI Chatbot with an accuracy level of at least 80% / ─Éß╗Ö ch├¡nh x├íc phß║ún hß╗òi tß╗½ 80% trß╗ƒ l├¬n
+ΓÇó At least 70% of the time reduced on HR admin tasks / Giß║úm ├¡t nhß║Ñt 70% thß╗¥i gian xß╗¡ l├╜ c├íc
+t├íc vß╗Ñ quß║ún l├╜ y├¬u cß║ºu thuß╗Öc ph├▓ng ban HR

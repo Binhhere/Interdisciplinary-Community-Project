@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Scene 2 — Ctrl+K &amp; HR Ticket</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          background: #eef2f6;
+          color: #0f172a;
+          font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+          overflow: hidden;
+        }
+        .s2-safe {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          padding: 295px 180px 510px 130px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+        .s2-section-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .s2-kicker {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          background: #0f172a;
+          color: #ffffff;
+          padding: 10px 20px;
+          border-radius: 999px;
+          font-size: 28px;
+          font-weight: 800;
+        }
+        .s2-dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 999px;
+          background: #c8102e;
+          flex-shrink: 0;
+        }
+        .s2-window {
+          position: relative;
+          flex: 1;
+          background: #ffffff;
+          border: 2px solid #cbd5e1;
+          border-radius: 26px;
+          overflow: hidden;
+          box-shadow: 0 22px 48px rgba(15, 23, 42, 0.12);
+          display: flex;
+          flex-direction: column;
+        }
+        .s2-topbar {
+          height: 82px;
+          background: #ffffff;
+          border-bottom: 2px solid #e2e8f0;
+          padding: 0 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .s2-brand {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 28px;
+          font-weight: 800;
+          color: #0f172a;
+        }
+        .s2-search-trigger {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: #f1f5f9;
+          border: 2px solid #cbd5e1;
+          border-radius: 12px;
+          padding: 8px 16px;
+          font-size: 28px;
+          color: #334155;
+          font-weight: 600;
+        }
+        .s2-kbd {
+          font-family: Consolas, ui-monospace, monospace;
+          font-size: 20px;
+          background: #ffffff;
+          border: 1px solid #94a3b8;
+          border-radius: 6px;
+          padding: 2px 8px;
+          color: #0f172a;
+          font-weight: 700;
+        }
+        .s2-body {
+          position: relative;
+          flex: 1;
+          padding: 22px 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+        }
+        .s2-kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 14px;
+        }
+        .s2-kpi {
+          background: #f8fafc;
+          border: 1.5px solid #e2e8f0;
+          border-radius: 16px;
+          padding: 16px 18px;
+        }
+        .s2-kpi small {
+          display: block;
+          font-size: 28px;
+          color: #475569;
+          font-weight: 600;
+          margin-bottom: 4px;
+        }
+        .s2-kpi strong {
+          font-family: Consolas, ui-monospace, monospace;
+          font-size: 36px;
+          font-weight: 800;
+          color: #0f172a;
+        }
+        .s2-inline-panel {
+          opacity: 0;
+          background: #ffffff;
+          border: 2px solid #18181b;
+          border-radius: 20px;
+          padding: 20px 22px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+        .s2-panel-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+        .s2-panel-head h2 {
+          margin: 0;
+          font-size: 28px;
+          font-weight: 800;
+          color: #0f172a;
+        }
+        .s2-badge-sla {
+          background: #e3eef9;
+          color: #0f4c81;
+          border: 1.5px solid #b9d3ee;
+          padding: 5px 14px;
+          border-radius: 999px;
+          font-size: 22px;
+          font-weight: 700;
+        }
+        .s2-field {
+          background: #f8fafc;
+          border: 1.5px solid #cbd5e1;
+          border-radius: 12px;
+          padding: 12px 16px;
+        }
+        .s2-field-label {
+          font-size: 22px;
+          font-weight: 700;
+          color: #475569;
+          margin-bottom: 4px;
+        }
+        .s2-field-val {
+          font-size: 28px;
+          font-weight: 600;
+          color: #0f172a;
+          line-height: 1.35;
+        }
+        .s2-btn-submit {
+          align-self: flex-start;
+          background: #18181b;
+          color: #ffffff;
+          border-radius: 12px;
+          padding: 12px 24px;
+          font-size: 28px;
+          font-weight: 700;
+          border: none;
+        }
+        .s2-ticket-result {
+          opacity: 0;
+          background: #ddf3e0;
+          border: 2px solid #1b5e20;
+          border-radius: 18px;
+          padding: 18px 22px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .s2-ticket-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .s2-code {
+          font-family: Consolas, ui-monospace, monospace;
+          font-size: 36px;
+          font-weight: 800;
+          color: #14532d;
+        }
+        .s2-status-pill {
+          background: #1b5e20;
+          color: #ffffff;
+          padding: 6px 16px;
+          border-radius: 999px;
+          font-size: 28px;
+          font-weight: 700;
+        }
+        .s2-stepper {
+          font-size: 28px;
+          font-weight: 700;
+          color: #14532d;
+        }
+        .s2-palette-backdrop {
+          opacity: 0;
+          position: absolute;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.9);
+          display: flex;
+          align-items: flex-start;
+          justify-content: center;
+          padding: 90px 24px 0;
+          z-index: 20;
+        }
+        .s2-palette {
+          width: 100%;
+          background: #ffffff;
+          border: 2px solid #0f172a;
+          border-radius: 20px;
+          overflow: hidden;
+          box-shadow: 0 28px 60px rgba(0, 0, 0, 0.4);
+        }
+        .s2-palette-input-row {
+          padding: 22px 24px;
+          border-bottom: 2px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          font-size: 32px;
+          font-weight: 700;
+          color: #0f172a;
+        }
+        .s2-caret {
+          display: inline-block;
+          width: 3px;
+          height: 34px;
+          background: #c8102e;
+          vertical-align: middle;
+          margin-left: 2px;
+        }
+        .s2-palette-item {
+          opacity: 0;
+          padding: 20px 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 28px;
+          font-weight: 700;
+          color: #0f172a;
+          background: #f8fafc;
+          border-left: 6px solid #c8102e;
+        }
+        .s2-palette-item small {
+          font-size: 24px;
+          color: #475569;
+          font-weight: 700;
+        }
+        .s2-cursor {
+          opacity: 0;
+          position: absolute;
+          top: 0;
+          left: 0;
+          z-index: 60;
+          pointer-events: none;
+        }
+        .s2-click-ring {
+          opacity: 0;
+          position: absolute;
+          top: -18px;
+          left: -18px;
+          width: 44px;
+          height: 44px;
+          border-radius: 999px;
+          border: 4px solid #c8102e;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="scene-2-ticket"
+        data-width="1080"
+        data-height="1920"
+      >
+        <div class="s2-safe">
+          <div id="s2-header" class="s2-section-bar">
+            <span class="s2-kicker"><span class="s2-dot"></span> Tác vụ nhanh · Inline HR</span>
+          </div>
+
+          <div id="s2-window" class="s2-window">
+            <div class="s2-topbar">
+              <div class="s2-brand">
+                <span class="s2-dot"></span>
+                <span>iLD Together</span>
+              </div>
+              <div id="s2-search-btn" class="s2-search-trigger">
+                <span>Tìm nhanh</span>
+                <span class="s2-kbd" data-layout-ignore>Ctrl K</span>
+              </div>
+            </div>
+
+            <div class="s2-body">
+              <div id="s2-kpis" class="s2-kpi-grid">
+                <div class="s2-kpi">
+                  <small>An toàn Zero LTI</small>
+                  <strong>842 ngày</strong>
+                </div>
+                <div class="s2-kpi">
+                  <small>Phản hồi HR</small>
+                  <strong>SLA 7 ngày</strong>
+                </div>
+              </div>
+
+              <div id="s2-form-card" class="s2-inline-panel">
+                <div class="s2-panel-head">
+                  <h2>Phiếu HR (Inline)</h2>
+                  <span class="s2-badge-sla" data-layout-ignore>Ẩn danh / Có tên</span>
+                </div>
+                <div class="s2-field">
+                  <div class="s2-field-label" data-layout-ignore>Nhóm dịch vụ</div>
+                  <div class="s2-field-val">Lương &amp; chế độ · Sấy lạnh</div>
+                </div>
+                <div class="s2-field">
+                  <div class="s2-field-label" data-layout-ignore>Nội dung</div>
+                  <div class="s2-field-val">Đối chiếu phụ cấp tháng 10.</div>
+                </div>
+                <button id="s2-submit-btn" type="button" class="s2-btn-submit">Gửi phiếu ngay →</button>
+              </div>
+
+              <div id="s2-ticket-result" class="s2-ticket-result">
+                <div class="s2-ticket-row">
+                  <span class="s2-code">HR-0412</span>
+                  <span class="s2-status-pill">✓ Đã tiếp nhận</span>
+                </div>
+                <div class="s2-stepper">Đã tiếp nhận · SLA 7 ngày</div>
+              </div>
+
+              <div id="s2-palette-backdrop" class="s2-palette-backdrop">
+                <div id="s2-palette" class="s2-palette">
+                  <div class="s2-palette-input-row">
+                    <span>🔍</span>
+                    <span id="s2-typed-query"></span><span class="s2-caret"></span>
+                  </div>
+                  <div id="s2-palette-result" class="s2-palette-item">
+                    <span>🎫 Tạo phiếu HR mới</span>
+                    <small data-layout-ignore>Enter ↵</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="s2-cursor" class="s2-cursor">
+              <div id="s2-ring-1" class="s2-click-ring"></div>
+              <div id="s2-ring-2" class="s2-click-ring"></div>
+              <div id="s2-ring-3" class="s2-click-ring"></div>
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="#0f172a" stroke="#ffffff" stroke-width="1.8">
+                <path d="M5 3l14 9-6 1.5L10 20z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        const queryText = "phiếu HR";
+        const typedEl = document.getElementById("s2-typed-query");
+        const typingState = { count: 0 };
+
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#s2-window", { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.05)
+
+          // Cursor moves to Ctrl+K button & clicks (local 0.61s = global 5.25s)
+          .fromTo("#s2-cursor", { x: 380, y: 460, opacity: 0 }, { x: 670, y: 42, opacity: 1, duration: 0.5, ease: "power2.inOut" }, 0.10)
+          .to("#s2-cursor", { scale: 0.85, duration: 0.08 }, 0.61)
+          .to("#s2-cursor", { scale: 1, duration: 0.12 }, 0.69)
+          .fromTo("#s2-ring-1", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 0.61)
+
+          // Palette opens & fades background KPIs cleanly to prevent overlap
+          .to("#s2-kpis", { opacity: 0.15, duration: 0.2 }, 0.72)
+          .to("#s2-palette-backdrop", { opacity: 1, duration: 0.25, ease: "power2.out" }, 0.72)
+
+          // Live typing "phiếu HR" (local 1.16s -> 2.40s = global 5.80s -> 7.04s)
+          .to(
+            typingState,
+            {
+              count: queryText.length,
+              duration: 1.24,
+              ease: "none",
+              onUpdate: () => {
+                typedEl.textContent = queryText.slice(0, Math.round(typingState.count));
+              }
+            },
+            1.16
+          )
+          .fromTo("#s2-palette-result", { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.25, ease: "power2.out" }, 2.45)
+
+          // Hold result >= 1.8s so viewer reads comfortably, then click (local 4.51s = global 9.15s)
+          .to("#s2-cursor", { x: 380, y: 270, duration: 0.55, ease: "power2.inOut" }, 3.85)
+          .to("#s2-cursor", { scale: 0.85, duration: 0.08 }, 4.51)
+          .to("#s2-cursor", { scale: 1, duration: 0.12 }, 4.59)
+          .fromTo("#s2-ring-2", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 4.51)
+
+          // Palette closes & inline form enters cleanly
+          .to("#s2-palette-backdrop", { opacity: 0, duration: 0.22 }, 4.70)
+          .to("#s2-kpis", { opacity: 1, duration: 0.25 }, 4.85)
+          .fromTo("#s2-form-card", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 4.92)
+
+          // Cursor moves to Submit & clicks (local 6.56s = global 11.20s)
+          .to("#s2-cursor", { x: 185, y: 660, duration: 0.55, ease: "power2.inOut" }, 5.95)
+          .to("#s2-cursor", { scale: 0.85, duration: 0.08 }, 6.56)
+          .to("#s2-cursor", { scale: 1, duration: 0.12 }, 6.64)
+          .fromTo("#s2-ring-3", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 6.56)
+          .to("#s2-cursor", { x: 680, y: 880, opacity: 0, duration: 0.45, ease: "power2.out" }, 6.75)
+
+          // Ticket HR-0412 confirmed!
+          .fromTo("#s2-ticket-result", { y: 22, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)" }, 6.75);
+
+        window.__timelines["scene-2-ticket"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

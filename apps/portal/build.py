@@ -8,12 +8,12 @@ import os
 import shutil
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(os.path.dirname(BASE_DIR))
 SRC_DIR = os.path.join(BASE_DIR, "src")
 STYLES_DIR = os.path.join(SRC_DIR, "styles")
 SCRIPTS_DIR = os.path.join(SRC_DIR, "scripts")
 TEMPLATE_PATH = os.path.join(SRC_DIR, "template.html")
 OUTPUT_PATH = os.path.join(BASE_DIR, "index.demo.html")
-ROOT_OUTPUT_PATH = os.path.join(os.path.dirname(BASE_DIR), "index.demo.html")
 
 def build():
     print("==================================================")
@@ -62,52 +62,21 @@ def build():
     index_output_path = os.path.join(BASE_DIR, "index.html")
     shutil.copyfile(OUTPUT_PATH, index_output_path)
     print(f"✓ Local server entry: {index_output_path}")
-    
-    # Sync to root if desired
-    if os.path.exists(os.path.dirname(ROOT_OUTPUT_PATH)):
-        shutil.copyfile(OUTPUT_PATH, ROOT_OUTPUT_PATH)
-        print(f"✓ Synchronized to root: {ROOT_OUTPUT_PATH}")
 
-    # 6. Ensure assets (wallpapers and icons) are synchronized to output locations
-    assets_dir = os.path.join(os.path.dirname(BASE_DIR), "04_Assets", "images")
+    # 6. Ensure brand wallpaper assets are synchronized to portal folder
+    assets_dir = os.path.join(REPO_ROOT, "assets", "brand")
     if os.path.exists(assets_dir):
         image_files = ["ild.png", "version-white.png", "version-yellow.png"]
         for img in image_files:
             src_img = os.path.join(assets_dir, img)
             if os.path.exists(src_img):
-                # Copy to 01_Modular_Prototype
-                dst_mod = os.path.join(BASE_DIR, img)
-                shutil.copy2(src_img, dst_mod)
-                # Copy to ild-code root
-                dst_root = os.path.join(os.path.dirname(BASE_DIR), img)
-                shutil.copy2(src_img, dst_root)
-                # Copy to workspace root
-                dst_ws = os.path.join(os.path.dirname(os.path.dirname(BASE_DIR)), img)
-                shutil.copy2(src_img, dst_ws)
-        print("✓ Synchronized 3 wallpaper assets to workspace, root, and prototype folders")
+                shutil.copy2(src_img, os.path.join(BASE_DIR, img))
+        print("✓ Synchronized 3 wallpaper assets to apps/portal")
 
-    # 7. Synchronize cards/ and editor/ to all parent levels
-    ws_root = os.path.dirname(os.path.dirname(BASE_DIR))
-    ild_code_dir = os.path.dirname(BASE_DIR)
-    
+    # 7. Create production distribution bundle for Netlify (dist_netlify)
     src_cards = os.path.join(BASE_DIR, "cards")
-    if os.path.exists(src_cards):
-        for target_dir in [os.path.join(ild_code_dir, "cards"), os.path.join(ws_root, "cards")]:
-            if os.path.exists(target_dir):
-                shutil.rmtree(target_dir)
-            shutil.copytree(src_cards, target_dir)
-        print(f"✓ Synchronized interactive cards to {ild_code_dir}/cards and {ws_root}/cards")
-
     src_editor = os.path.join(BASE_DIR, "editor")
-    if os.path.exists(src_editor):
-        for target_dir in [os.path.join(ild_code_dir, "editor"), os.path.join(ws_root, "editor")]:
-            if os.path.exists(target_dir):
-                shutil.rmtree(target_dir)
-            shutil.copytree(src_editor, target_dir)
-        print(f"✓ Synchronized Canva Editor bundle to {ild_code_dir}/editor and {ws_root}/editor")
-
-    # 8. Create bulletproof production distribution bundle for Netlify (dist_netlify)
-    dist_netlify = os.path.join(ws_root, "dist_netlify")
+    dist_netlify = os.path.join(REPO_ROOT, "dist_netlify")
     if os.path.exists(dist_netlify):
         shutil.rmtree(dist_netlify)
     os.makedirs(dist_netlify, exist_ok=True)

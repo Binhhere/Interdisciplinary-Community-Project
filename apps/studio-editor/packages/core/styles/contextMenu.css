@@ -1,0 +1,107 @@
+.context {
+  display: inline-block;
+  position: fixed;
+  top: 0px;
+  left: 0px;
+  min-width: 230px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #1e293b;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
+  padding: 6px 0px;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -khtml-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  z-index: 99999;
+  animation: canvaMenuFadeIn 0.12s ease-out;
+}
+
+@keyframes canvaMenuFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.context .item {
+  margin: 2px 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  color: #1e293b;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.12s ease-in-out;
+}
+
+.context .item .label {
+  display: inline-block;
+  flex: 1;
+}
+
+.context .item:hover {
+  background: #f1f5f9;
+  color: #1f385c;
+  font-weight: 600;
+}
+
+.context .item:hover .hotkey {
+  color: #1f385c;
+  background: #e2e8f0;
+}
+
+.context .disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.context .disabled:hover {
+  background: transparent;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.context .disabled:hover .hotkey {
+  color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.context .separator {
+  margin: 5px 0px;
+  height: 0;
+  padding: 0;
+  border-top: 1px solid #f1f5f9;
+}
+
+.hotkey {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 12px;
+  letter-spacing: 0.3px;
+}
+
+.context .has-subitems::after {
+  content: '›';
+  font-size: 15px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-left: 8px;
+}

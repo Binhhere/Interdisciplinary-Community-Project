@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Scene 4 — iLD Studio Live Card Designer</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          background: #eef2f6;
+          color: #0f172a;
+          font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+          overflow: hidden;
+        }
+        .s4-safe {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          padding: 295px 180px 510px 130px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .s4-section-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .s4-kicker {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          background: #1f385c;
+          color: #ffd700;
+          padding: 8px 18px;
+          border-radius: 999px;
+          font-size: 28px;
+          font-weight: 800;
+        }
+        .s4-shell {
+          position: relative;
+          flex: 1;
+          background: #ffffff;
+          border: 2px solid #cbd5e1;
+          border-radius: 26px;
+          overflow: hidden;
+          box-shadow: 0 22px 48px rgba(15, 23, 42, 0.12);
+          display: flex;
+          flex-direction: column;
+        }
+        .s4-studio-bar {
+          background: #1f385c;
+          color: #ffffff;
+          padding: 12px 20px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .s4-studio-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 28px;
+          font-weight: 700;
+        }
+        .s4-studio-badge {
+          background: #ffd700;
+          color: #1f385c;
+          font-size: 20px;
+          font-weight: 800;
+          padding: 4px 12px;
+          border-radius: 8px;
+        }
+        .s4-mode-pills {
+          display: flex;
+          gap: 8px;
+          padding: 10px 18px;
+          background: #f8fafc;
+          border-bottom: 1.5px solid #e2e8f0;
+        }
+        .s4-mode-pill {
+          padding: 5px 12px;
+          border-radius: 10px;
+          font-size: 20px;
+          font-weight: 700;
+          background: #ffffff;
+          color: #334155;
+          border: 1.5px solid #cbd5e1;
+        }
+        .s4-mode-pill.active {
+          background: #18181b;
+          color: #ffffff;
+          border-color: #18181b;
+        }
+        .s4-body {
+          flex: 1;
+          padding: 14px 18px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 10px;
+        }
+        .s4-tmpl-strip {
+          display: grid;
+          grid-template-columns: 1fr 1fr 84px 84px;
+          gap: 8px;
+          align-items: stretch;
+        }
+        .s4-tmpl-btn {
+          border: 2px solid #cbd5e1;
+          background: #ffffff;
+          border-radius: 12px;
+          padding: 8px 10px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          text-align: left;
+        }
+        .s4-tmpl-btn.selected {
+          border-color: #1f385c;
+          background: #eff6ff;
+          box-shadow: 0 0 0 2px #1f385c;
+        }
+        .s4-swatch {
+          width: 12px;
+          height: 36px;
+          border-radius: 4px;
+          flex-shrink: 0;
+        }
+        .s4-tmpl-btn strong {
+          display: block;
+          font-size: 20px;
+          color: #0f172a;
+        }
+        .s4-tmpl-btn small {
+          display: block;
+          font-size: 17px;
+          color: #475569;
+        }
+        .s4-thumb-img {
+          width: 100%;
+          height: 60px;
+          object-fit: contain;
+          background: #1e1008;
+          padding: 4px;
+          border-radius: 10px;
+          border: 1.5px solid #d4af37;
+        }
+        .s4-card-stage {
+          position: relative;
+          border-radius: 16px;
+          padding: 12px;
+          background: radial-gradient(ellipse at 50% 25%, #382012 0%, #1e1008 65%, #100804 100%);
+          border: 3px solid #d4af37;
+          box-shadow: 0 12px 26px rgba(15, 23, 42, 0.2);
+          min-height: 260px;
+          display: flex;
+        }
+        .s4-card-inner {
+          position: relative;
+          flex: 1;
+          border: 1.5px solid rgba(212, 175, 55, 0.45);
+          border-radius: 12px;
+          padding: 16px 20px;
+          background: rgba(0, 0, 0, 0.14);
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .s4-card-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+        .s4-card-badge {
+          background: rgba(255, 255, 255, 0.16);
+          color: #fde68a;
+          padding: 5px 12px;
+          border-radius: 8px;
+          font-size: 20px;
+          font-weight: 800;
+          text-transform: uppercase;
+        }
+        .s4-card-seal {
+          color: #fde68a;
+          font-size: 20px;
+          font-weight: 800;
+          letter-spacing: 1.2px;
+        }
+        .s4-card-rec-row {
+          font-size: 24px;
+          color: #e2e8f0;
+          font-weight: 600;
+        }
+        .s4-card-rec-name {
+          color: #ffffff;
+          font-size: 32px;
+          font-weight: 800;
+          margin-left: 8px;
+        }
+        .s4-card-quote {
+          margin: 8px 0 0;
+          font-size: 28px;
+          line-height: 1.38;
+          font-weight: 600;
+          color: #ffffff;
+          min-height: 78px;
+        }
+        .s4-card-bottom {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-top: 1px dashed rgba(255, 255, 255, 0.28);
+          padding-top: 8px;
+          font-size: 18px;
+          color: #cbd5e1;
+          font-weight: 600;
+        }
+        .s4-sticker {
+          opacity: 0;
+          position: absolute;
+          right: 18px;
+          bottom: 48px;
+          background: #dcfce7;
+          color: #14532d;
+          border: 2px solid #22c55e;
+          padding: 6px 14px;
+          border-radius: 999px;
+          font-size: 22px;
+          font-weight: 800;
+          box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+        }
+        .s4-inputs-grid {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .s4-input-box {
+          background: #f8fafc;
+          border: 2px solid #cbd5e1;
+          border-radius: 12px;
+          padding: 10px 16px;
+        }
+        .s4-input-box label {
+          display: block;
+          font-size: 20px;
+          font-weight: 700;
+          color: #475569;
+          margin-bottom: 2px;
+        }
+        .s4-input-val {
+          font-size: 28px;
+          font-weight: 700;
+          color: #0f172a;
+          min-height: 36px;
+        }
+        .s4-actions-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+        .s4-stamp-btn {
+          background: #dcfce7;
+          color: #14532d;
+          border: 2px solid #16a34a;
+          border-radius: 12px;
+          padding: 10px 18px;
+          font-size: 28px;
+          font-weight: 800;
+        }
+        .s4-send-card-btn {
+          background: #1f385c;
+          color: #ffffff;
+          border-radius: 12px;
+          padding: 12px 22px;
+          font-size: 28px;
+          font-weight: 800;
+        }
+        .s4-toast {
+          opacity: 0;
+          position: absolute;
+          left: 20px;
+          right: 20px;
+          bottom: 18px;
+          background: #14532d;
+          color: #ffffff;
+          border: 2px solid #86efac;
+          border-radius: 14px;
+          padding: 12px 18px;
+          font-size: 28px;
+          font-weight: 800;
+          text-align: center;
+          box-shadow: 0 18px 40px rgba(15, 23, 42, 0.35);
+          z-index: 30;
+        }
+        .s4-cursor {
+          opacity: 0;
+          position: absolute;
+          top: 0;
+          left: 0;
+          z-index: 60;
+          pointer-events: none;
+        }
+        .s4-click-ring {
+          opacity: 0;
+          position: absolute;
+          top: -18px;
+          left: -18px;
+          width: 44px;
+          height: 44px;
+          border-radius: 999px;
+          border: 4px solid #2563eb;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="scene-4-studio"
+        data-width="1080"
+        data-height="1920"
+      >
+        <div class="s4-safe">
+          <div class="s4-section-bar">
+            <span class="s4-kicker">🎨 iLD Studio · Thiết kế thiệp trực tiếp</span>
+          </div>
+
+          <div id="s4-shell" class="s4-shell">
+            <div class="s4-studio-bar">
+              <div class="s4-studio-title">
+                <span class="s4-studio-badge" data-layout-ignore>iLD Studio</span>
+                <span>Thiết kế thiệp</span>
+              </div>
+              <span data-layout-ignore style="font-size:20px;font-weight:600;color:#cbd5e1;">Canva Mode</span>
+            </div>
+
+            <div class="s4-mode-pills" data-layout-ignore>
+              <span class="s4-mode-pill active">🎨 Canva Studio</span>
+              <span class="s4-mode-pill">⚡ Thiệp nhanh</span>
+              <span class="s4-mode-pill">✨ Tương tác</span>
+            </div>
+
+            <div class="s4-body">
+              <div class="s4-tmpl-strip">
+                <div id="s4-tmpl-gold" class="s4-tmpl-btn selected" data-layout-ignore>
+                  <span class="s4-swatch" style="background:#d4af37;"></span>
+                  <div>
+                    <strong>Hoàng Kim</strong>
+                    <small>Espresso</small>
+                  </div>
+                </div>
+                <div id="s4-tmpl-kaizen" class="s4-tmpl-btn" data-layout-ignore>
+                  <span class="s4-swatch" style="background:#3b82f6;"></span>
+                  <div>
+                    <strong>Kaizen</strong>
+                    <small>Sấy lạnh</small>
+                  </div>
+                </div>
+                <img class="s4-thumb-img" src="assets/img/TY_1.png" alt="Mẫu thiệp cảm ơn TY_1" />
+                <img class="s4-thumb-img" src="assets/img/HP_1.png" alt="Mẫu thiệp chúc mừng HP_1" />
+              </div>
+
+              <div id="s4-card-stage" class="s4-card-stage">
+                <div id="s4-card-inner" class="s4-card-inner">
+                  <div class="s4-card-top">
+                    <span id="s4-card-badge" class="s4-card-badge" data-layout-ignore>Bản sắc Cà phê iLD</span>
+                    <span id="s4-card-seal" class="s4-card-seal" data-layout-ignore>iLD COFFEE</span>
+                  </div>
+
+                  <div>
+                    <div class="s4-card-rec-row">
+                      <span id="s4-card-prefix" data-layout-ignore>Trân trọng gửi:</span>
+                      <span id="s4-card-rec-name" class="s4-card-rec-name">Tên người nhận…</span>
+                    </div>
+                    <p id="s4-card-quote" class="s4-card-quote">
+                      “Nhập lời ghi nhận bên dưới…”
+                    </p>
+                  </div>
+
+                  <div class="s4-card-bottom" data-layout-ignore>
+                    <span>KAIZEN EXCELLENCE · iLD 2026</span>
+                    <span>Kỹ thuật · Hôm nay</span>
+                  </div>
+
+                  <div id="s4-sticker" class="s4-sticker" data-layout-ignore>★ Zero LTI · Kaizen</div>
+                </div>
+              </div>
+
+              <div class="s4-inputs-grid">
+                <div id="s4-rec-box" class="s4-input-box">
+                  <label data-layout-ignore>Người nhận (live sync)</label>
+                  <div id="s4-rec-input" class="s4-input-val">Nhập tên đồng nghiệp…</div>
+                </div>
+                <div id="s4-msg-box" class="s4-input-box">
+                  <label data-layout-ignore>Lời ghi nhận</label>
+                  <div id="s4-msg-input" class="s4-input-val">Nhập lời cảm ơn…</div>
+                </div>
+              </div>
+
+              <div class="s4-actions-row">
+                <div id="s4-stamp-btn" class="s4-stamp-btn">+ Tem Kaizen</div>
+                <div id="s4-send-btn" class="s4-send-card-btn">Gửi thiệp →</div>
+              </div>
+            </div>
+
+            <div id="s4-toast" class="s4-toast">✓ Đã xuất PNG &amp; gửi thiệp!</div>
+
+            <div id="s4-cursor" class="s4-cursor">
+              <div id="s4-ring-1" class="s4-click-ring"></div>
+              <div id="s4-ring-2" class="s4-click-ring"></div>
+              <div id="s4-ring-3" class="s4-click-ring"></div>
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="#0f172a" stroke="#ffffff" stroke-width="1.8">
+                <path d="M5 3l14 9-6 1.5L10 20z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        const recName = "Hoàng Nhật Minh";
+        const wishMsg = "Cảm ơn sáng kiến lò hơi sinh khối!";
+
+        const recInputEl = document.getElementById("s4-rec-input");
+        const cardRecEl = document.getElementById("s4-card-rec-name");
+        const msgInputEl = document.getElementById("s4-msg-input");
+        const cardQuoteEl = document.getElementById("s4-card-quote");
+        const badgeEl = document.getElementById("s4-card-badge");
+        const prefixEl = document.getElementById("s4-card-prefix");
+        const goldBtn = document.getElementById("s4-tmpl-gold");
+        const kaizenBtn = document.getElementById("s4-tmpl-kaizen");
+
+        const recState = { n: 0 };
+        const msgState = { n: 0 };
+
+        const tl = gsap.timeline({ paused: true });
+
+        tl.fromTo("#s4-shell", { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 0.05)
+
+          // Cursor moves to Kaizen template & clicks (local 1.76s = global 34.50s)
+          .fromTo("#s4-cursor", { x: 400, y: 600, opacity: 0 }, { x: 370, y: 185, opacity: 1, duration: 0.75, ease: "power2.inOut" }, 0.75)
+          .to("#s4-cursor", { scale: 0.85, duration: 0.08 }, 1.76)
+          .to("#s4-cursor", { scale: 1, duration: 0.12 }, 1.84)
+          .fromTo("#s4-ring-1", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 1.76)
+
+          .add(() => {
+            goldBtn.classList.remove("selected");
+            kaizenBtn.classList.add("selected");
+            badgeEl.textContent = "Sấy lạnh Chân không & Kaizen";
+            prefixEl.textContent = "Vinh danh đồng đội:";
+          }, 1.82)
+          .to(
+            "#s4-card-stage",
+            {
+              background: "radial-gradient(ellipse at 50% 25%, #142850 0%, #0C1830 65%, #050B18 100%)",
+              borderColor: "#60A5FA",
+              duration: 0.55,
+              ease: "power2.out"
+            },
+            1.82
+          )
+          .to("#s4-card-inner", { borderColor: "rgba(96, 165, 250, 0.45)", duration: 0.55 }, 1.82)
+          .to(["#s4-card-badge", "#s4-card-seal"], { color: "#93C5FD", duration: 0.55 }, 1.82)
+
+          // Recipient input click & typing
+          .to("#s4-cursor", { x: 260, y: 690, duration: 0.65, ease: "power2.inOut" }, 2.80)
+          .to("#s4-cursor", { scale: 0.85, duration: 0.08 }, 3.55)
+          .to("#s4-cursor", { scale: 1, duration: 0.12 }, 3.63)
+          .to("#s4-rec-box", { borderColor: "#1f385c", duration: 0.2 }, 3.58)
+          .to(
+            recState,
+            {
+              n: recName.length,
+              duration: 2.60,
+              ease: "none",
+              onUpdate: () => {
+                const count = Math.round(recState.n);
+                const sub = recName.slice(0, count);
+                recInputEl.textContent = count > 0 ? sub : "Nhập tên đồng nghiệp…";
+                cardRecEl.textContent = count > 0 ? sub : "Tên người nhận…";
+              }
+            },
+            4.06
+          )
+
+          // Wish message click & live typing
+          .to("#s4-cursor", { x: 280, y: 805, duration: 0.55, ease: "power2.inOut" }, 6.95)
+          .to("#s4-cursor", { scale: 0.85, duration: 0.08 }, 7.55)
+          .to("#s4-cursor", { scale: 1, duration: 0.12 }, 7.63)
+          .to("#s4-msg-box", { borderColor: "#1f385c", duration: 0.2 }, 7.58)
+          .to(
+            msgState,
+            {
+              n: wishMsg.length,
+              duration: 3.10,
+              ease: "none",
+              onUpdate: () => {
+                const count = Math.round(msgState.n);
+                const sub = wishMsg.slice(0, count);
+                msgInputEl.textContent = count > 0 ? sub : "Nhập lời cảm ơn…";
+                cardQuoteEl.textContent = count > 0 ? `“${sub}”` : "“Nhập lời ghi nhận bên dưới…”";
+              }
+            },
+            8.16
+          )
+
+          // Stamp button click (local 13.06s = global 45.80s)
+          .to("#s4-cursor", { x: 130, y: 860, duration: 0.65, ease: "power2.inOut" }, 12.10)
+          .to("#s4-cursor", { scale: 0.85, duration: 0.08 }, 13.06)
+          .to("#s4-cursor", { scale: 1, duration: 0.12 }, 13.14)
+          .fromTo("#s4-ring-2", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 13.06)
+          .fromTo("#s4-sticker", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.7)" }, 13.12)
+
+          // Send button click (local 15.76s = global 48.50s)
+          .to("#s4-cursor", { x: 580, y: 860, duration: 0.75, ease: "power2.inOut" }, 14.40)
+          .to("#s4-cursor", { scale: 0.85, duration: 0.08 }, 15.76)
+          .to("#s4-cursor", { scale: 1, duration: 0.12 }, 15.84)
+          .fromTo("#s4-ring-3", { scale: 0.4, opacity: 0.9 }, { scale: 1.5, opacity: 0, duration: 0.35, immediateRender: false }, 15.76)
+
+          // Export toast
+          .fromTo("#s4-toast", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, 15.92);
+
+        window.__timelines["scene-4-studio"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Scene 1 — Hook</title>
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          background: #0f172a;
+          color: #f8fafc;
+          font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+          overflow: hidden;
+        }
+        .s1-bg-photo {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0.22;
+        }
+        .s1-scrim {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            180deg,
+            rgba(15, 23, 42, 0.92) 0%,
+            rgba(15, 23, 42, 0.72) 45%,
+            rgba(15, 23, 42, 0.95) 100%
+          );
+        }
+        .s1-safe {
+          position: relative;
+          z-index: 2;
+          width: 100%;
+          height: 100%;
+          padding: 295px 180px 510px 130px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: 36px;
+        }
+        .s1-wordmark-row {
+          display: flex;
+          align-items: center;
+        }
+        .s1-logo-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 14px;
+          background: #ffffff;
+          color: #0f172a;
+          padding: 14px 26px;
+          border-radius: 999px;
+          font-weight: 800;
+          font-size: 28px;
+          letter-spacing: -0.02em;
+          box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+        .s1-dot {
+          width: 14px;
+          height: 14px;
+          border-radius: 999px;
+          background: #c8102e;
+          display: inline-block;
+        }
+        .s1-headline-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+        }
+        .s1-line {
+          margin: 0;
+          font-size: 64px;
+          font-weight: 800;
+          line-height: 1.14;
+          letter-spacing: -0.028em;
+          color: #ffffff;
+        }
+        .s1-line-accent {
+          color: #fbbf24;
+        }
+        .s1-sub {
+          margin: 0;
+          font-size: 32px;
+          line-height: 1.42;
+          color: #e2e8f0;
+          max-width: 760px;
+          font-weight: 600;
+        }
+        .s1-qr-card {
+          display: inline-flex;
+          align-items: center;
+          gap: 20px;
+          align-self: flex-start;
+          background: rgba(255, 255, 255, 0.1);
+          border: 2px solid rgba(255, 255, 255, 0.24);
+          border-radius: 20px;
+          padding: 20px 26px;
+        }
+        .s1-qr-icon {
+          width: 64px;
+          height: 64px;
+          border-radius: 14px;
+          background: #ffffff;
+          color: #0f172a;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+        .s1-qr-copy strong {
+          display: block;
+          font-size: 29px;
+          color: #ffffff;
+          margin-bottom: 4px;
+        }
+        .s1-qr-copy span {
+          display: block;
+          font-size: 28px;
+          color: #cbd5e1;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="scene-1-hook"
+        data-width="1080"
+        data-height="1920"
+      >
+        <img class="s1-bg-photo" src="assets/img/ild.png" alt="Nhà máy iLD Coffee" />
+        <div class="s1-scrim"></div>
+
+        <div class="s1-safe">
+          <div id="s1-logo" class="s1-wordmark-row">
+            <div class="s1-logo-pill">
+              <span class="s1-dot"></span>
+              <span>iLD Coffee · iLD Together</span>
+            </div>
+          </div>
+
+          <div class="s1-headline-stack">
+            <h1 id="s1-h1" class="s1-line">110 nhân sự nhà máy.</h1>
+            <h1 id="s1-h2" class="s1-line">Không email công ty.</h1>
+            <h1 id="s1-h3" class="s1-line s1-line-accent">Một cổng duy nhất.</h1>
+          </div>
+
+          <p id="s1-sub" class="s1-sub">
+            Crema AI · Phiếu HR · iLD Studio
+          </p>
+
+          <div id="s1-qr" class="s1-qr-card">
+            <div class="s1-qr-icon" aria-hidden="true">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6v-3m-3-6h3m6 0v3M3 12h6m3-9v3m0 3v3m0 6v3" />
+              </svg>
+            </div>
+            <div class="s1-qr-copy">
+              <strong>Quét QR tại phân xưởng</strong>
+              <span>Mở ngay trên BYOD 390px</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#s1-logo", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 0.1)
+          .fromTo("#s1-h1", { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 0.25)
+          .fromTo("#s1-h2", { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 1.05)
+          .fromTo("#s1-h3", { y: 34, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.4)" }, 1.65)
+          .fromTo("#s1-sub", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" }, 2.05)
+          .fromTo("#s1-qr", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.out" }, 2.35);
+        window.__timelines["scene-1-hook"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

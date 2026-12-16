@@ -1,0 +1,168 @@
+--- Page 1 ---
+ILD Coffee – Internal Company Portal / Cổng thông tin nội bộ 
+doanh nghiệp 
+(In collaboration with EIU – ICPC 200 / Phối hợp cùng EIU – ICPC 200) 
+PROJECT BRIEF / ĐỀ CƯƠNG DỰ ÁN 
+I. BACKGROUND / BỐI CẢNH 
+ILD Coffee seeks to establish a centralized Internal Company Portal where employees can 
+quickly access company news, announcements, recruitment opportunities, birthday 
+celebrations, and Human Resources support. The portal will provide a consistent digital 
+communication channel for management, HR, IT, office employees, and shop-floor employees 
+across PCs, tablets, and mobile devices. It is expected to improve information visibility, 
+strengthen employee engagement, reduce fragmented communication, and create a 
+transparent channel for HR questions and complaints. 
+ILD Coffee mong mu ốn xây dựng một Cổng thông tin n ội bộ tập trung, giúp nhân viên nhanh 
+chóng tiếp cận tin tức công ty, thông báo, cơ hội tuyển dụng, nội dung chúc mừng sinh nhật và 
+hỗ trợ từ phòng Nhân sự. Cổng thông tin s ẽ tạo ra một kênh truyền thông số thống nhất cho 
+Ban lãnh đạo, HR, IT, nhân viên văn phòng và nhân viên sản xuất trên máy tính, máy tính bảng 
+và điện thoại. Giải pháp kỳ vọng nâng cao khả năng tiếp cận thông tin, tăng m ức độ gắn kết, 
+giảm tình trạng truyền thông phân tán và tạo kênh minh bạch cho các thắc mắc hoặc khiếu nại 
+liên quan đến Nhân sự. 
+ 
+II. CURRENT SITUATION / HIỆN TRẠNG 
+Internal information is currently distributed through separate channels such as email, chat 
+groups, notice boards, shared folders, and direct commun ication from multiple departments 
+with approximately 110 staff. Employees may miss important updates or spend time searching 
+for the latest version of an announcement. Recruitment information and birthday messages 
+are not always presented consistently. HR questions or complaints may be submitted by email, 
+chat, or verbal communication, making it difficult for employees to track progress and for HR 
+to manage ownership, response time, confidentiality, and closure status. 
+Thông tin n ội bộ hiện được phân ph ối qua nhiều kênh riêng l ẻ như email, nhóm chat, b ảng 
+thông báo, thư mục dùng chung và trao đổi trực tiếp từ các phòng ban. Nhân viên có thể bỏ lỡ 
+thông tin quan trọng hoặc mất thời gian tìm phiên bản thông báo mới nhất. Tin tuyển dụng và 
+nội dung chúc mừng sinh nhật chưa phải lúc nào cũng được trình bày thống nhất. Các thắc mắc 
+hoặc khiếu nại HR có th ể được gửi qua email, chat ho ặc trao đổi miệng, khiến nhân viên khó 
+theo dõi tiến độ và HR khó quản lý người phụ trách, thời gian phản hồi, tính bảo mật và trạng 
+thái xử lý. 
+ 
+--- Page 2 ---
+III. PROJECT SCOPE / PHẠM VI DỰ ÁN 
+The project will investigate, design, and prototype a responsive Internal Company Portal with the 
+following core modules: 
+• HR ticket management 
+o case (assignment, status, priority, response, internal notes, due date, and 
+closure)/Quản lý yêu cầu tại HR gồm phân công, trạng thái, mức ưu tiên, phản hồi, 
+ghi chú nội bộ, hạn xử lý và đóng yêu cầu 
+o question and complaint submission with category, description, attachment, 
+confidentiality option, and reference number / G ửi thắc mắc hoặc khiếu nại HR 
+với loại yêu cầu, nội dung, tệp đính kèm, lựa chọn bảo mật và mã tra cứu 
+o Employee tracking and two -way communication on each submitted case / Theo 
+dõi tiến độ và trao đổi hai chiều trên từng yêu cầu 
+o Role-based access for employees, content editors, HR case handlers, H R 
+managers, and system administrators / Phân quyền cho nhân viên, người biên tập 
+nội dung, chuyên viên HR xử lý yêu cầu, quản lý HR và quản trị hệ thống 
+o Search, filtering, notifications, dashboards, and basic reports  / Tìm ki ếm, bộ lọc, 
+thông báo, bảng điều khiển và báo cáo cơ bản 
+ 
+• Internal recruitment function that 
+o display posts with job details, deadlines, and application guidance / Tin tuyển dụng 
+nội bộ và bên ngoài kèm mô tả, hạn nộp và hướng dẫn ứng tuyển 
+o allows self-nominations and referrals / Cho phé p tự ứng tuyển và gi ới thiệu bởi 
+nhân viên. 
+ 
+• AI Chatbot for HR FAQs from current company policies (to be provided if necessary) 
+Complementary modules: (interface only) 
+• Company news, announcements, events, policies, and featured content / Tin t ức, thông 
+báo, sự kiện, chính sách và nội dung nổi bật của công ty 
+• Employee birthday calendar and congratulatory messages / L ịch sinh nhật nhân viên và 
+thông điệp chúc mừng 
+• Thank You Card module allowing employees to send personalized recognition cards to 
+colleagues, s elect card templates or appreciation categories, add messages, and 
+optionally display approved cards on a recognition wall / Module Thank You Card cho 
+phép nhân viên g ửi thiệp cảm ơn và ghi nh ận cá nhân hóa đ ến đồng nghiệp, chọn mẫu 
+thiệp hoặc nhóm nội dung ghi nhận, thêm lời nhắn và tùy ch ọn hiển thị các thiệp được 
+duyệt trên bảng vinh danh 
+--- Page 3 ---
+Dự án tập trung khảo sát nhu c ầu người dùng, thiết kế trải nghiệm, xây dựng nguyên m ẫu, đề 
+xuất kiến trúc kỹ thuật, mô hình quản trị nội dung và quy trình vận hành. Phạm vi triển khai thực 
+tế, tích hợp hệ thống và chuyển đổi dữ liệu sẽ được xác định sau giai đoạn đánh giá nguyên mẫu. 
+IV. EXPECTED DELIVERABLES / KẾT QUẢ DỰ KIẾN 
+• A validated responsive portal prototype for desktop and mobile, including user journeys, 
+wireframes, and interface designs for all core modules / Nguyên mẫu portal đáp ứng trên máy 
+tính và thiết bị di động, bao gom hành trình người dùng, wireframe và thiết kế giao diện cho các 
+module chính 
+• User interface for complementary modules / Thiết kế giao diện người dùng cho các module phụ. 
+• A questionnaire designed to enhance the user journey / Bảng khảo sát nhu cầu người dùng các 
+phòng ban 
+• Content taxonomy, publishing workflow, and moderation guidelines / Phân loại nội dung, quy 
+trình đăng bài và hướng dẫn kiểm duyệt 
+• Thank You Card templates, recognition categories, submission workflow, moderation rules, and 
+recognition-wall design / Bộ mẫu Thank You Card, nhóm nội dung ghi nhận, quy trình gửi thiệp, 
+quy tắc kiểm duyệt và thiết kế bảng vinh danh 
+• HR case, inquiry and complaint workflow with service levels and escalation rules / Quy trình xử 
+lý yêu cầu, thắc mắc, khiếu nại HR kèm thời gian cam kết và nguyên tắc chuyển cấp 
+• Role and permission matrix, including confidential case access / Ma trận vai trò và quyền truy 
+cập, bao gồm quyền xử lý vụ việc bảo mật 
+• Proposed solution architecture, data model, security controls, and implementation roadmap / 
+Kiến trúc giải pháp, mô hình dữ liệu, kiểm soát bảo mật và lộ trình triển khai 
+• Success metrics and a user-testing report / Bộ chỉ số thành công và báo cáo kiểm thử người 
+dùng 
+V. PROJECT DIMENSIONS / CÁC HƯỚNG NGHIÊN CỨU 
+Dimension 1: Employee Experience and Engagement / Hướng 1: Trải nghiệm và gắn kết nhân viên 
+Design an inclusive, easy-to-use portal that helps different employee groups discover relevant information 
+and participate in company communication. / Thiết kế portal dễ sử dụng, phù hợp nhiều nhóm nhân viên 
+và giúp người dùng tiếp cận nội dung liên quan cũng như tham gia truyền thông nội bộ. 
+Dimension 2: Content Governance and Communication / Hướng 2: Quản trị nội dung và truyền thông 
+Define ownership, approval, publishing, expiry, archiving, search, and measurement processes for 
+company content. / Xác định trách nhiệm, phê duyệt, đăng tải, hết hiệu lực, lưu trữ, tìm kiếm và đo lường 
+hiệu quả nội dung công ty. 
+Dimension 3: HR Case Management, Privacy, and Trust / Hướng 3: Quản lý yêu cầu HR, quyền riêng tư 
+và niềm tin 
+--- Page 4 ---
+Design a transparent but confidential process for questions and complaints, including acknowledgement, 
+assignment, response, escalation, closure, and reporting. / Thi ết kế quy trình minh bạch nhưng bảo mật 
+cho thắc mắc và khiếu nại, gồm tiếp nhận, phân công, phản hồi, chuyển cấp, đóng yêu cầu và báo cáo. 
+Dimension 4: Architecture and Implementation / Hướng 4: Kiến trúc và triển khai 
+Evaluate suitable technology, authentication, role -based access, notifications, analytics, support, and 
+phased rollout options. / Đánh giá công nghệ, xác thực, phân quyền, thông báo, phân tích dữ liệu, hỗ trợ 
+vận hành và phương án triển khai theo giai đoạn. 
+VI. SUGGESTED RESEARCH QUESTIONS / CÂU HỎI NGHIÊN CỨU ĐỀ XUẤT 
+• Which information and services do employees need most frequently from an internal 
+portal? / Nhân viên cần truy cập thông tin và dịch vụ nào thường xuyên nhất trên portal 
+nội bộ? 
+• How should news, recruitment posts, birthdays, and HR services be organized for fast 
+discovery? / Tin tức, tuyển dụng, sinh nhật và dịch vụ HR nên được tổ chức như thế nào 
+để dễ tìm kiếm? 
+• How should the Thank You Card experience encourage meaningful peer recognition while 
+ensuring appropriate content, privacy, and fair visibility? / Tr ải nghiệm Thank You Card 
+nên được thiết kế như thế nào để khuyến khích ghi nhận đồng nghiệp một cách ý nghĩa, 
+đồng thời bảo đảm nội dung phù hợp, quyền riêng tư và khả năng hiển thị công bằng? 
+• What publishing and approval workflow will keep content accurate, timely, and 
+accountable? / Quy trình đăng và phê duy ệt nào giúp n ội dung chính xác, k ịp thời và có 
+trách nhiệm rõ ràng? 
+• How can employees safely submit sensitive questions or complaints and track progress? 
+/ Làm thế nào để nhân viên gửi an toàn các thắc mắc hoặc khiếu nại nhạy cảm và theo dõi 
+tiến độ? 
+• What service levels, categories, escalation rules, and dashboards should HR use? / HR nên 
+sử dụng thời gian cam kết, phân loại, quy tắc chuyển cấp và dashboard nào? 
+• Which security and permission controls are required to protect personal and confidential 
+information? / C ần những kiểm soát b ảo mật và phân quy ền nào đ ể bảo vệ dữ liệu cá 
+nhân và thông tin bảo mật? 
+• Which indicators should measure reach, engagement, response time, resolution rate, 
+satisfaction, and adoption? / Nên dùng chỉ số nào để đo độ phủ, tương tác, thời gian phản 
+hồi, tỷ lệ xử lý, mức độ hài lòng và tỷ lệ sử dụng? 
+VII. SUCCESS CRITERIA / TIÊU CHÍ THÀNH CÔNG 
+• Employees can find key information  about company news, announcements, events, 
+policies, featured content, employees’ inquiries, and comp laints quickly on desktop and 
+--- Page 5 ---
+mobile devices / Nhân viên tìm được thông tin về (tin tức, thông báo, sự kiện, chính sách, 
+nội dung nổi bật, câu hỏi và phàn nàn của họ nhanh chóng trên máy tính và điện thoại 
+• Authorized departments can publish and maintain content through a controlled workflow 
+/ Phòng ban được phân quyền có thể đăng và duy trì nội dung theo quy trình kiểm soát 
+• Employees can create and send Thank You Cards easily, recipients receive notification s, 
+and approved recognition can be shared on the portal / Nhân viên có th ể dễ dàng tạo và 
+gửi Thank You Card, ngư ời nhận được thông báo và n ội dung ghi nh ận đã duy ệt có th ể 
+được chia sẻ trên portal 
+• Every HR submission receives a reference number, owner, st atus, and documented 
+response / Mỗi yêu cầu HR có mã tra c ứu, người phụ trách, trạng thái và phản hồi được 
+ghi nhận 
+• Confidential submissions are visible only to authorized roles / Yêu c ầu bảo mật chỉ hiển 
+thị cho đúng vai trò được cấp quyền 
+• Management can monitor portal engagement and HR service performance through 
+dashboards / Ban quản lý có thể theo dõi mức độ sử dụng portal và hiệu quả dịch vụ HR 
+qua dashboard 
+• AI Chatbot with an accuracy level of at least 80% / Độ chính xác phản hổi từ 80% trở lên 
+• At least 70% of the time reduced on HR admin tasks / Giảm ít nhất 70% thời gian xử lý các 
+tác vụ quản lý yêu cầu thuộc phòng ban HR 
+ 
+ 

@@ -1,0 +1,8 @@
+packages:
+  - 'packages/*'
+overrides:
+  '@jridgewell/gen-mapping': '0.3.5'
+allowBuilds:
+  canvas: false
+  esbuild: true
+  vue-demi: true

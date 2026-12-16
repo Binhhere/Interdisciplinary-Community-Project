@@ -1,0 +1,2285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>iLD Together - Master Gantt Chart & WBS (Anonymous)</title>
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 15px; background: #525659; color: #000; }
+  .sheet-container { background: #fff; padding: 20px; border-radius: 4px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); max-width: 1400px; margin: 0 auto; overflow-x: auto; }
+  .toolbar { margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .btn { background: #3E2723; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .btn:hover { background: #5D4037; }
+  table { border-collapse: collapse; width: 100%; font-size: 10.5px; }
+  th, td { border: 1px solid #bfbfbf; padding: 3px 4px; text-align: center; }
+  .left-text { text-align: left !important; }
+  .bold { font-weight: bold; }
+  .phase-p1 { background-color: #1F4E79 !important; color: #fff !important; font-weight: bold; }
+  .phase-p2 { background-color: #7C2214 !important; color: #fff !important; font-weight: bold; }
+  .phase-p3 { background-color: #385723 !important; color: #fff !important; font-weight: bold; }
+  .phase-p4 { background-color: #833C0C !important; color: #fff !important; font-weight: bold; }
+  .phase-p5 { background-color: #3B3838 !important; color: #fff !important; font-weight: bold; }
+  .bar-p1 { background-color: #1F4E79 !important; }
+  .bar-p2 { background-color: #7C2214 !important; }
+  .bar-p3 { background-color: #385723 !important; }
+  .bar-p4 { background-color: #833C0C !important; }
+  .bar-p5 { background-color: #3B3838 !important; }
+  .bar-yellow { background-color: #FFE699 !important; }
+  .status-done { color: #2E7D32; font-weight: bold; }
+  .status-prog { color: #D84315; font-weight: bold; }
+  .meta-tbl { width: 100%; border: 1px solid #000; margin-bottom: 8px; font-size: 11px; }
+  .meta-tbl td { border: 1px solid #999; padding: 4px 8px; }
+  .meta-lbl { background: #F2F2F2; font-weight: bold; width: 14%; text-align: right; }
+  .meta-val { width: 36%; text-align: left; }
+  @media print {
+    body { background: #fff; margin: 0; padding: 0; }
+    .sheet-container { box-shadow: none; padding: 0; max-width: 100%; }
+    .toolbar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet-container">
+  <div class="toolbar">
+    <div style="font-weight: bold; color: #3E2723; font-size: 14px;">iLD Coffee x EIU - ICPC 200 (Quarter 1, 2026-2027)</div>
+    <div>
+      <button class="btn" onclick="window.print()">🖨️ In ra / Xuất PDF (Print to PDF)</button>
+    </div>
+  </div>
+
+  <table class="meta-tbl">
+    <tr>
+      <td class="meta-lbl">PROJECT TITLE:</td>
+      <td class="meta-val"><strong>iLD Together - Internal Company Portal</strong></td>
+      <td class="meta-lbl">COMPANY NAME:</td>
+      <td class="meta-val"><strong>ILD COFFEE VIETNAM</strong></td>
+    </tr>
+    <tr>
+      <td class="meta-lbl">PROJECT MANAGER:</td>
+      <td class="meta-val"><strong>Member A</strong> (Replaced from Le Tran Bao Tran)</td>
+      <td class="meta-lbl">DATE:</td>
+      <td class="meta-val">11/11/2026 (Week 5 Baseline)</td>
+    </tr>
+  </table>
+
+  <table>
+    <thead>
+      <tr>
+        <th colspan="7" style="border: none; background: #fff;"></th>
+        <th colspan="10" class="phase-p1" style="font-size: 9px;">PHASE 1: IDEATION & PLANNING</th>
+        <th colspan="10" class="phase-p2" style="font-size: 9px;">PHASE 2: REQUIREMENTS & DESIGN</th>
+        <th colspan="10" class="phase-p3" style="font-size: 9px;">PHASE 3: DEVELOPMENT & TESTING</th>
+        <th colspan="10" class="phase-p4" style="font-size: 9px;">PHASE 4: PRE-LAUNCH</th>
+        <th colspan="10" class="phase-p5" style="font-size: 9px;">PHASE 5: LAUNCH & PRESENTATION</th>
+      </tr>
+      <tr style="background: #D9D9D9; font-weight: bold;">
+        <th rowspan="2" style="width: 45px;">WBS</th>
+        <th rowspan="2" style="width: 250px;">TASK TITLE</th>
+        <th rowspan="2" style="width: 105px;">TASK OWNER</th>
+        <th rowspan="2" style="width: 70px;">START</th>
+        <th rowspan="2" style="width: 70px;">DUE</th>
+        <th rowspan="2" style="width: 35px;">DUR</th>
+        <th rowspan="2" style="width: 65px;">STATUS</th>
+        <th colspan="5">WEEK 1 · 05/10</th>
+        <th colspan="5">WEEK 2 · 12/10</th>
+        <th colspan="5">WEEK 3 · 19/10</th>
+        <th colspan="5">WEEK 4 · 26/10</th>
+        <th colspan="5">WEEK 5 · 02/11</th>
+        <th colspan="5">WEEK 6 · 09/11</th>
+        <th colspan="5">WEEK 7 · 16/11</th>
+        <th colspan="5">WEEK 8 · 23/11</th>
+        <th colspan="5">WEEK 9 · 30/11</th>
+        <th colspan="5">WEEK 10 · 07/12</th>
+      </tr>
+      <tr style="background: #F2F2F2; font-size: 9px;">
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">5</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">6</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">7</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">8</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">9</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">12</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">13</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">14</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">15</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">16</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">19</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">20</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">21</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">22</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">23</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">26</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">27</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">28</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">29</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">30</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">2</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">3</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">4</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">5</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">6</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">9</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">10</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">11</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">12</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">13</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">16</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">17</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">18</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">19</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">20</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">23</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">24</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">25</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">26</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">27</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">30</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">1</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">2</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">3</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">4</span></th>
+        <th style="padding: 1px; min-width: 13px;">M<br><span style="font-size: 8px; color: #666;">7</span></th>
+        <th style="padding: 1px; min-width: 13px;">T<br><span style="font-size: 8px; color: #666;">8</span></th>
+        <th style="padding: 1px; min-width: 13px;">W<br><span style="font-size: 8px; color: #666;">9</span></th>
+        <th style="padding: 1px; min-width: 13px;">R<br><span style="font-size: 8px; color: #666;">10</span></th>
+        <th style="padding: 1px; min-width: 13px;">F<br><span style="font-size: 8px; color: #666;">11</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="background: #EAEAEA;">
+        <td class="bold">1</td>
+        <td class="left-text bold">IDEATION & TEAM FORMATION</td>
+        <td class="left-text"></td>
+        <td>07/10/2026</td>
+        <td>18/10/2026</td>
+        <td>10</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">1.1</td>
+        <td class="left-text">Project briefing, problem definition & iLD research</td>
+        <td class="left-text">Cả nhóm</td>
+        <td>07/10/2026</td>
+        <td>12/10/2026</td>
+        <td>5</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">1.2</td>
+        <td class="left-text">Team rules, roles (Belbin) & Group Charter</td>
+        <td class="left-text">A</td>
+        <td>12/10/2026</td>
+        <td>16/10/2026</td>
+        <td>5</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">1.3</td>
+        <td class="left-text">Define target users, scope, KPIs & success metrics</td>
+        <td class="left-text">C, A</td>
+        <td>13/10/2026</td>
+        <td>17/10/2026</td>
+        <td>5</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">1.4</td>
+        <td class="left-text">Technical feasibility study & technology stack review</td>
+        <td class="left-text">B</td>
+        <td>14/10/2026</td>
+        <td>18/10/2026</td>
+        <td>5</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #EAEAEA;">
+        <td class="bold">2</td>
+        <td class="left-text bold">REQUIREMENTS & RESEARCH</td>
+        <td class="left-text"></td>
+        <td>19/10/2026</td>
+        <td>31/10/2026</td>
+        <td>12</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">2.1</td>
+        <td class="left-text">Literature review (Intranet, HR Ticketing, SLA, Trust)</td>
+        <td class="left-text">Cả nhóm</td>
+        <td>19/10/2026</td>
+        <td>24/10/2026</td>
+        <td>6</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">2.2</td>
+        <td class="left-text">Milestone: Submit Individual Statement 1 (IS1)</td>
+        <td class="left-text">Từng cá nhân</td>
+        <td>19/10/2026</td>
+        <td>25/10/2026</td>
+        <td>7</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">2.3</td>
+        <td class="left-text">Design fieldtrip interview protocol & 20-Q Questionnaire</td>
+        <td class="left-text">C, D</td>
+        <td>22/10/2026</td>
+        <td>27/10/2026</td>
+        <td>5</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">2.4</td>
+        <td class="left-text">Deep Interview with iLD Management (HRM, Operations)</td>
+        <td class="left-text">Cả nhóm</td>
+        <td>28/10/2026</td>
+        <td>28/10/2026</td>
+        <td>1</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">2.5</td>
+        <td class="left-text">Build 3 User Personas (Operator, HRM, IT)</td>
+        <td class="left-text">C, A</td>
+        <td>28/10/2026</td>
+        <td>30/10/2026</td>
+        <td>3</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">2.6</td>
+        <td class="left-text">Map 6 System Workflows (HR Ticket, Recruitment, Chatbot...)</td>
+        <td class="left-text">B</td>
+        <td>28/10/2026</td>
+        <td>30/10/2026</td>
+        <td>3</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">2.7</td>
+        <td class="left-text">Draft low-fi architecture, data model & outline doc</td>
+        <td class="left-text">B</td>
+        <td>28/10/2026</td>
+        <td>31/10/2026</td>
+        <td>4</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #EAEAEA;">
+        <td class="bold">3</td>
+        <td class="left-text bold">DESIGN & DEMO PROTOTYPE</td>
+        <td class="left-text"></td>
+        <td>01/11/2026</td>
+        <td>13/11/2026</td>
+        <td>12</td>
+        <td class=" status-prog">In Progress</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">3.1</td>
+        <td class="left-text">Design System (Espresso Coffee theme, Plant Green)</td>
+        <td class="left-text">B</td>
+        <td>01/11/2026</td>
+        <td>03/11/2026</td>
+        <td>3</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">3.2</td>
+        <td class="left-text">Build Interactive Web Prototype v1.0 (Core & UI Modules)</td>
+        <td class="left-text">B</td>
+        <td>01/11/2026</td>
+        <td>03/11/2026</td>
+        <td>3</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">3.3</td>
+        <td class="left-text">Pre-Review Meeting with iLD Coffee (First Draft Demo)</td>
+        <td class="left-text">Cả nhóm</td>
+        <td>04/11/2026</td>
+        <td>04/11/2026</td>
+        <td>1</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">3.4</td>
+        <td class="left-text">Content Taxonomy, Approval Matrix & Security SLA</td>
+        <td class="left-text">A, D</td>
+        <td>05/11/2026</td>
+        <td>09/11/2026</td>
+        <td>5</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">3.5</td>
+        <td class="left-text">Prepare Solution Poster & Slide Deck for Review #1</td>
+        <td class="left-text">C, A</td>
+        <td>06/11/2026</td>
+        <td>10/11/2026</td>
+        <td>5</td>
+        <td class=" status-done">Done</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">3.6</td>
+        <td class="left-text">GATEWAY 1: Review #1 at EIU (Idea Validation)</td>
+        <td class="left-text">Cả nhóm</td>
+        <td>11/11/2026</td>
+        <td>11/11/2026</td>
+        <td>1</td>
+        <td class="">Today</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">3.7</td>
+        <td class="left-text">Synthesize mentor feedback & calibrate technical backlog</td>
+        <td class="left-text">B, A</td>
+        <td>12/11/2026</td>
+        <td>13/11/2026</td>
+        <td>2</td>
+        <td class="">Not Started</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #EAEAEA;">
+        <td class="bold">4</td>
+        <td class="left-text bold">USER TESTING & PID FINALIZATION</td>
+        <td class="left-text"></td>
+        <td>16/11/2026</td>
+        <td>28/11/2026</td>
+        <td>12</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">4.1</td>
+        <td class="left-text">Launch 110-staff Survey & On-site UAT at iLD Factory</td>
+        <td class="left-text">C, D</td>
+        <td>16/11/2026</td>
+        <td>23/11/2026</td>
+        <td>7</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">4.2</td>
+        <td class="left-text">Analyze Survey Data & Validate UX usability metrics</td>
+        <td class="left-text">D, A</td>
+        <td>23/11/2026</td>
+        <td>25/11/2026</td>
+        <td>3</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">4.3</td>
+        <td class="left-text">Refine Prototype v2.0: AI Chatbot (80% acc) & bug fixes</td>
+        <td class="left-text">B</td>
+        <td>16/11/2026</td>
+        <td>25/11/2026</td>
+        <td>9</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">4.4</td>
+        <td class="left-text">Risk Management, Mitigation & Budget Plan</td>
+        <td class="left-text">A</td>
+        <td>20/11/2026</td>
+        <td>25/11/2026</td>
+        <td>5</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">4.5</td>
+        <td class="left-text">Write and assemble complete Project Initiation Doc (PID)</td>
+        <td class="left-text">A (Lead)</td>
+        <td>20/11/2026</td>
+        <td>27/11/2026</td>
+        <td>7</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">4.6</td>
+        <td class="left-text">GATEWAY 2: Submit formal PID & Midterm Audit</td>
+        <td class="left-text">A, B</td>
+        <td>27/11/2026</td>
+        <td>28/11/2026</td>
+        <td>1</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #EAEAEA;">
+        <td class="bold">5</td>
+        <td class="left-text bold">FINAL EVALUATION & HANDOVER</td>
+        <td class="left-text"></td>
+        <td>30/11/2026</td>
+        <td>16/12/2026</td>
+        <td>14</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">5.1</td>
+        <td class="left-text">High-Fidelity Prototype freeze & Code Package</td>
+        <td class="left-text">B</td>
+        <td>30/11/2026</td>
+        <td>05/12/2026</td>
+        <td>5</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">5.2</td>
+        <td class="left-text">Final Project Report, User Manual & Governance Guide</td>
+        <td class="left-text">A, C</td>
+        <td>01/12/2026</td>
+        <td>08/12/2026</td>
+        <td>7</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">5.3</td>
+        <td class="left-text">Individual Reflection: Submit Individual Statement 2 (IS2)</td>
+        <td class="left-text">Từng cá nhân</td>
+        <td>05/12/2026</td>
+        <td>10/12/2026</td>
+        <td>5</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">5.4</td>
+        <td class="left-text">Rehearse Final Presentation with Domain Mentors</td>
+        <td class="left-text">Cả nhóm</td>
+        <td>08/12/2026</td>
+        <td>11/12/2026</td>
+        <td>3</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #FFF;">
+        <td class="bold">5.5</td>
+        <td class="left-text">FINAL DEFENSE before EIU & iLD Coffee Committee</td>
+        <td class="left-text">Cả nhóm</td>
+        <td>12/12/2026</td>
+        <td>15/12/2026</td>
+        <td>1</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">5.6</td>
+        <td class="left-text">Formal Handover of System Artefacts to iLD Management</td>
+        <td class="left-text">A, B</td>
+        <td>15/12/2026</td>
+        <td>16/12/2026</td>
+        <td>2</td>
+        <td class="">Planned</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+      <tr style="background: #F9F9F9;">
+        <td class="bold">Chú thích: A = PM (QTKD) · B = Lead Dev (CNTT) · C, D = User Research & Communication (QTKD). Thanh màu đậm = đã hoàn thành / đang thực hiện; thanh xám = kế hoạch; thanh đỏ = cột mốc.</td>
+        <td class="left-text"></td>
+        <td class="left-text"></td>
+        <td></td>
+        <td></td>
+        <td>0</td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+        <td class=""></td>
+      </tr>
+    </tbody>
+  </table>
+  
+  <div style="margin-top: 14px; font-size: 11px; color: #444; line-height: 1.5; border-top: 1px solid #ccc; padding-top: 8px;">
+    <strong>Ghi chú thành viên ẩn danh (Roster Mapping):</strong><br>
+    • <strong>Member A (A):</strong> Project Manager / Business Lead — Điều phối dự án, kế hoạch tổng thể, hồ sơ PID & đối ngoại.<br>
+    • <strong>Member B (B):</strong> Lead Developer / Technical Architect — Kiến trúc hệ thống, UI/UX, lập trình nguyên mẫu Web & tích hợp AI FAQ.<br>
+    • <strong>Member C (C):</strong> User Research Specialist — Bảng khảo sát 20 câu, phỏng vấn sâu, phân tích nhu cầu & thử nghiệm UAT.<br>
+    • <strong>Member D (D):</strong> Business Analyst & Communication — Phân tích yêu cầu nghiệp vụ, quản trị nội dung & kịch bản onboarding.<br>
+    • <strong>Team (A, B, C, D):</strong> Toàn thể 4 thành viên phối hợp liên ngành BBS x CIT.
+  </div>
+</div>
+</body>
+</html>

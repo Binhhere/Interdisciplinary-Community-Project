@@ -1,0 +1,64 @@
+Bối cảnh: nhóm chuẩn bị show demo một, gồm draft portal và flow của từng chức năng.
+Người thuyết trình: chị Trân.
+
+----
+Cô Hạnh giới thiệu đầu bài.
+Anh Bình giới thiệu đầu bài.
+chị Toran-sama thuyết trình.
+...
+chị hỏi xác nhận ma trận quyền.
+anh Bình ok
+	anh chia sẽ về chatBot, đã thử nghiệm chatbot
+	Copilot đang lưu tài liệu
+	Nói thêm về dữ liệu công ty. chatbot sử dụng hệ sinh thái Microsoft thì sẽ bảo mật dữ liệu tốt hơn mặc dù tính năng không tốt bằng.
+	Đề xuất nên đi theo hướng dùng copilot làm chatbot. Vì nó sẽ đi theo cả một hệ sinh thái.
+	AI giao tiếp với con người cần phải có một cái humanity. Phải phù hợp với cảm giác người dùng chứ không phải hiệu suất tốt hơn.
+	Có thể sử dụng những gì mà công ty nghiên cứu được về chatbot để tiếp tục phát triển.
+	Quan trọng nhất là nó cần phải giống như hai con người nói chuyện với nhau hơn là một cỗ máy xuất thông tin.
+	Đề xuất thêm việc đi theo hướng cá nhân hoá chatbot.
+
+	
+Về internal recruitment
+	Đã tạo thành công cổng giao tiếp nhưng thiếu internal recruitment.
+	có thể intergrate cái internal recruitment lên cái cổng có sẵn. (bằng GitHub, anh Bình hiểu)
+	Tạo ra thành phẩm thì không khó, cái khó ở đây là nó phải phù hợp với màu sắc của công ty.
+chị Toran tiếp tục thuyết trình.
+----
+Matrix muốn được phù hợp hay không thì nên survey trực tiếp ở nhà máy.
+Survey để xác định những gì có sẵn, những gì chưa có (ví dụ có sản phẩm rồi nhưng chưa có thể delivery đến người dùng).
+Ví dụ birthday card có rồi nhưng phải làm sao để có thể sử dụng nó một cách thoải mái.
+Xác nhận bước chặn.
+Cần phải survey để xác định những gì có sẵn, những gì chưa có. Tiết kiệm thời gian, công sức. (quan trọng nhì)
+
+Muốn làm survey.
+Thiết kế câu hỏi đúng cái nta cần, vừa đủ, không quá nhiều câu.
+Câu hỏi cần phải gãi đúng chỗ ngứa.
+làm survey thường bị bias.
+Cách survey có thể questionaire, phỏng vấn trực tiếp.
+Questionaire đôi khi không address được vấn đề. (Scope nhìn bị sai)
+Questionaire cần phải được duyệt.
+Hỏi: Phỏng vấn ai.
+Trả lời: Phỏng vấn leader trước -> các phòng ban 
+Dành nhiều thời gian để khảo sát người dùng -> xác định hỏi ai, hỏi bao nhiêu câu
+cách nào để ghi nhận phản hồi, có cần phỏng vấn không.
+Ví dụ: khi sử dụng chatbot, người ta có thể thấy khó xài, cần phải hỏi kĩ là khó như thế nào để đề ra phương án sử dụng.
+Tiêu chí thành công: nằm hoàn toàn ở người dùng. (cần phải là rõ detail về "sự thoải mái" của người dùng <- tìm điểm chung của tiêu chí, thống nhất kì vọng) 
+PHỎNG VẤN PHẢI ADDRESS ĐƯỢC ĐÚNG VẤN ĐỀ. (quan trọng nhất).
+
+Chị Toran-sama tiếp tục thuyết trình.
+...
+Ảnh nhờ đẩy portal lên github cùng với backend, nếu có feedback rồi thì tiếp tục sửa, sửa thành công rồi thì để anh xin source code cho portal của ảnh.
+Đề xuất, chuyển tab dọc thành tab ngang.
+Hỏi: ChatBot dùng lõi nào để trả lời. có tốn token không.
+Trả lời: Em đang trao đổi
+Vấn đề xuất Copilot -> nên đi theo hệ sinh thái Microsoft.
+
+Để web lên github -> tạo link để mọi người sử dụng -> khảo sát *phần này không rõ
+Hỏi: Hạn chót của dự án là khi nào
+Đáp: 16/12.
+
+----
+Kết thúc cuộc họp.
+
+
+
