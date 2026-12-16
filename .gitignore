@@ -1,0 +1,52 @@
+# Dependencies & virtual environments
+node_modules/
+.venv/
+venv/
+env/
+ENV/
+
+# Secrets & local environment overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+*credentials*.json
+
+# Build outputs & generated bundles
+dist/
+build/
+dist_netlify/
+.netlify/
+apps/portal/index.html
+apps/portal/index.demo.html
+
+# Python & test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local runtime databases & eval checkpoints
+*.db
+*.sqlite
+*.sqlite3
+apps/crema-rag/eval/eval_checkpoint_progress.json
+apps/crema-rag/data/processed/
+
+# Agent / IDE / OS local state
+.code-review-graph/
+.impeccable/config.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+logs/
+tmp/
+temp/
