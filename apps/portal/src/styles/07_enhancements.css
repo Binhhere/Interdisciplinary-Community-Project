@@ -7541,6 +7541,11 @@
   background: color-mix(in srgb, var(--soft) 52%, var(--surface));
 }
 .application-detail .fit-score-grid { margin-top: 16px; }
+.application-detail .fit-score-grid .field { min-width: 0; }
+.application-detail .fit-score-grid .form-error { grid-column: 1 / -1; }
+.application-detail .fit-score-submit .btn { min-height: 44px; }
+.application-detail .stage-info-item dd { margin: 0; overflow-wrap: anywhere; }
+
 .application-detail .fit-score-grid .field select.jb-filter-select {
   height: auto;
   min-height: 0;

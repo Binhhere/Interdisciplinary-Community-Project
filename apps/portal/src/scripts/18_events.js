@@ -1304,7 +1304,7 @@ function resetKioskTimer() {
       }
       case 'toggle-select-all-visible': {
         event.stopPropagation();
-        let visibleApps = visibleApplications().filter(a => a.job === index);
+        let visibleApps = visibleApplications().filter(a => a.job === index && recruitIsOpen(a));
         if ((state.jobStageFilter || 'all') !== 'all') visibleApps = visibleApps.filter(a => getRecruitStatus(a).id === state.jobStageFilter);
         if ((state.recruitFilter?.type || 'all') !== 'all') visibleApps = visibleApps.filter(a => a.type === state.recruitFilter.type);
         const q = normalize(state.recruitFilter?.search || '');
@@ -1350,6 +1350,7 @@ function resetKioskTimer() {
       }
       case 'toggle-app-select': {
         event.stopPropagation();
+        if (!visibleApplications().some(a => a.id === id && recruitIsOpen(a))) break;
         state.appDecisions = state.appDecisions && typeof state.appDecisions === 'object' ? state.appDecisions : {};
         const cur = state.appDecisions[id];
         if (!cur) state.appDecisions[id] = 'advance';
@@ -1841,7 +1842,6 @@ function resetKioskTimer() {
       renderPage(true);
     }
     if(el.id==='bulk-notify-unselected'){
-      state.bulkNotifyUnselected = el.checked;
       const wrap = $('#bulk-unselected-msg-wrap');
       if (wrap) wrap.classList.toggle('hidden', !el.checked);
     }

@@ -136,9 +136,9 @@ const hasRole = (user,...roles) => !!user&&roles.includes(user.role);
   function visibleCards(u=currentUser(),data=db) {return (data?.cards||[]).filter(c=>canReadCard(c,u));}
   function visibleApplications(u=currentUser(),data=db) {return (data?.applications||[]).filter(a=>u&&(a.owner===u.id||hrStaff(u)));}
   function canConfirmTrial(a,u=currentUser()) {
-    if(!a||!recruiter(u)||a.type!=='external')return false;
+    if(!a||!recruiter(u))return false;
     if(a.trialConfirmed)return false;
     if(a.step===2)return false;
     const st=getRecruitStatus(a);
-    return st.id==='probation'||a.step===3;
+    return st.id==='probation';
   }

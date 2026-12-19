@@ -305,7 +305,7 @@ function addOverviewSamples(data) {
       }
     ].map(a=>({
       ...a,
-      date:'2026-10-28',
+      date:a.history?.[0]?.at || '2026-10-28',
       consent:a.type==='external',
       cv:a.type==='external'?{generated:true,name:fmt(S.files.cvName,{name:normalize(a.candidate).replace(/ /g,'-')}),type:'application/pdf'}:null,
       trialConfirmedBy:a.trialConfirmed?'ILD-003':null,

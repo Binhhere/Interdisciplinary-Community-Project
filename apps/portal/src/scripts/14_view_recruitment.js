@@ -352,11 +352,12 @@ function rewardLabel(a) {
     `;
   }
 
-  const RECRUIT_NEXT_STAGE = { received: 'screening', waiting: 'screening', screening: 'interview', interview: 'probation', probation: 'hired', rejected: 'screening' };
+  const recruitIsOpen = app => !!app && !['hired', 'rejected'].includes(getRecruitStatus(app).id);
+  const RECRUIT_NEXT_STAGE = { received: 'screening', waiting: 'screening', screening: 'interview', interview: 'probation', probation: 'hired' };
 
   function getNextRecruitStageId(app) {
     const curId = getRecruitStatus(app).id;
-    if (curId === 'hired') return 'hired';
+    if (!recruitIsOpen(app)) return curId;
     return RECRUIT_NEXT_STAGE[curId] || 'screening';
   }
 
@@ -822,7 +823,7 @@ function rewardLabel(a) {
       apps.sort((a, b) => String(b.date || b.created || '').localeCompare(String(a.date || a.created || '')));
     }
 
-    const allPortalApps = visibleApplications();
+    const allPortalApps = visibleApplications().filter(recruitIsOpen);
     const rawDecisions = state.appDecisions && typeof state.appDecisions === 'object' ? state.appDecisions : {};
     const cleanDecisions = {};
     Object.keys(rawDecisions).forEach(appId => {
@@ -837,7 +838,8 @@ function rewardLabel(a) {
 
     const activeUnfinished = allApps.filter(a => !['hired', 'rejected'].includes(getRecruitStatus(a).id));
     const unselectedActive = activeUnfinished.filter(a => !getDecision(a.id));
-    const allVisibleSelected = apps.length > 0 && apps.every(a => getDecision(a.id) === 'advance');
+    const selectableApps = apps.filter(recruitIsOpen);
+    const allVisibleSelected = selectableApps.length > 0 && selectableApps.every(a => getDecision(a.id) === 'advance');
 
     const queuedEntries = Object.entries(cleanDecisions)
       .map(([appId, dec]) => ({ app: allPortalApps.find(a => a.id === appId), dec }))
@@ -848,10 +850,12 @@ function rewardLabel(a) {
 
     const renderTriCheck = (appId, candName, dec, extraCls = '', isMaster = false) => {
       if (isMaster) {
+        if (!selectableApps.length) return '';
         const cls = allVisibleSelected ? 'is-advance' : '';
-        const lbl = allVisibleSelected ? tr('Bỏ chọn trang hiện tại', 'Deselect current page') : tr(`Chọn duyệt đi tiếp tất cả (${apps.length})`, `Select all to advance (${apps.length})`);
+        const lbl = allVisibleSelected ? tr('Bỏ chọn trang hiện tại', 'Deselect current page') : tr(`Chọn duyệt đi tiếp tất cả (${selectableApps.length})`, `Select all to advance (${selectableApps.length})`);
         return `<button type="button" class="jb-tri-check ${cls} ${extraCls}" data-action="toggle-select-all-visible" data-index="${idx}" title="${esc(lbl)}" aria-label="${esc(lbl)}" aria-pressed="${allVisibleSelected ? 'true' : 'false'}">${allVisibleSelected ? '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3.1 3.1 6.5-6.8"/></svg>' : ''}</button>`;
       }
+      if (!allPortalApps.some(a => a.id === appId)) return '';
       const dispCand = tx(candName);
       const cls = dec === 'advance' ? 'is-advance' : (dec === 'reject' ? 'is-reject' : '');
       const tip = dec === 'advance'
@@ -965,7 +969,8 @@ function rewardLabel(a) {
       return { actLabel, noteText };
     };
 
-    const bulkTarget = state.bulkTargetStatus || 'next';
+    const canBulkHire = advanceItems.length > 0 && advanceItems.every(x => canConfirmTrial(x.app, u));
+    const bulkTarget = state.bulkTargetStatus === 'hired' && !canBulkHire ? 'next' : (state.bulkTargetStatus || 'next');
     const advJobIds = [...new Set(advanceItems.map(x => x.app.job))];
     const rejJobIds = [...new Set(rejectItems.map(x => x.app.job))];
     const advJobTitle = advJobIds.length === 1 && jobs[advJobIds[0]] ? tx(jobs[advJobIds[0]].title) : tr('{Vị trí}', '{Position}');
@@ -980,7 +985,7 @@ function rewardLabel(a) {
             ${queuedJobIds.length > 1 ? `<span class="jb-bulk-stat is-jobs">${tr('Trên', 'Across')} <strong class="num">${queuedJobIds.length}</strong> ${tr('vị trí', 'positions')}</span>` : ''}
           </div>
           <div class="row gap10 items-center wrap">
-            <button type="button" class="text-link" data-action="toggle-select-all-visible" data-index="${idx}">${allVisibleSelected ? tr('Bỏ chọn trang này', 'Deselect visible') : tr(`Duyệt tất cả đang hiển thị (${apps.length})`, `Select all visible (${apps.length})`)}</button>
+            <button type="button" class="text-link" data-action="toggle-select-all-visible" data-index="${idx}">${allVisibleSelected ? tr('Bỏ chọn trang này', 'Deselect visible') : tr(`Duyệt tất cả đang hiển thị (${selectableApps.length})`, `Select all visible (${selectableApps.length})`)}</button>
             <button type="button" class="text-link" data-action="select-all-job-apps" data-index="${idx}">${tr(`Duyệt đang xử lý (${activeUnfinished.length})`, `Select active (${activeUnfinished.length})`)}</button>
             <button type="button" class="text-link muted" data-action="clear-selected-apps">${tr('Bỏ chọn tất cả', 'Clear all')}</button>
           </div>
@@ -1032,7 +1037,7 @@ function rewardLabel(a) {
                   <option value="screening" ${bulkTarget==='screening'?'selected':''}>${tr('Đưa tất cả về mốc: Thẩm định', 'Move all to: Screening')}</option>
                   <option value="interview" ${bulkTarget==='interview'?'selected':''}>${tr('Đưa tất cả về mốc: Hẹn phỏng vấn', 'Move all to: Interview')}</option>
                   <option value="probation" ${bulkTarget==='probation'?'selected':''}>${tr('Đưa tất cả về mốc: Thử việc', 'Move all to: Probation')}</option>
-                  <option value="hired" ${bulkTarget==='hired'?'selected':''}>${tr('Đưa tất cả về mốc: Đã tuyển chính thức', 'Move all to: Hired')}</option>
+                  <option value="hired" ${!canBulkHire?'disabled':''} ${bulkTarget==='hired'?'selected':''}>${tr('Đưa tất cả về mốc: Đã tuyển chính thức', 'Move all to: Hired')}</option>
                 </select>
               </div>
               <div class="field mb12">
@@ -1042,10 +1047,10 @@ function rewardLabel(a) {
               ${unselectedActive.length > 0 ? `
                 <div class="bulk-unselected-box">
                   <label class="check">
-                    <input type="checkbox" id="bulk-notify-unselected" name="notifyUnselected" ${state.bulkNotifyUnselected ? 'checked' : ''}>
-                    <span>${tr(`<strong>Tự động gửi thư cảm ơn lịch sự</strong> tới <strong>${unselectedActive.length}</strong> hồ sơ còn lại chưa chọn ở vị trí hiện tại`, `<strong>Auto-send polite thank-you note</strong> to the remaining <strong>${unselectedActive.length}</strong> unselected active candidates`)}</span>
+                    <input type="checkbox" id="bulk-notify-unselected" name="notifyUnselected">
+                    <span>${tr(`<strong>Từ chối ${unselectedActive.length} hồ sơ chưa chọn</strong> ở vị trí này và gửi thông báo cho từng người`, `<strong>Reject ${unselectedActive.length} unselected applications</strong> for this position and notify each person`)}</span>
                   </label>
-                  <div id="bulk-unselected-msg-wrap" class="${state.bulkNotifyUnselected ? 'mt8' : 'hidden'}">
+                  <div id="bulk-unselected-msg-wrap" class="mt8 hidden">
                     <textarea id="bulk-unselected-msg" name="unselectedMessage" rows="2">${esc(defaultBulkRejectedMsg(tx(job.title)))}</textarea>
                   </div>
                 </div>
@@ -1501,7 +1506,7 @@ function rewardLabel(a) {
 
     const fd = new FormData(form);
     const decisions = state.appDecisions && typeof state.appDecisions === 'object' ? state.appDecisions : {};
-    const allAppsList = db.applications || [];
+    const allAppsList = (db.applications || []).filter(recruitIsOpen);
     const advanceApps = allAppsList.filter(a => decisions[a.id] === 'advance');
     const rejectApps = allAppsList.filter(a => decisions[a.id] === 'reject');
     if (!advanceApps.length && !rejectApps.length) return toast(tr('Vui lòng tích chọn ít nhất 1 ứng viên.', 'Please select at least 1 candidate.'), true);
@@ -1511,7 +1516,9 @@ function rewardLabel(a) {
       .replace(/\{Vị trí\}|\{Position\}/g, tx(jobTitleText || job.title))
       .replace(/\{Giai đoạn\}|\{Stage\}/g, stageLbl || '');
 
-    const targetStage = String(fd.get('targetStage') || state.bulkTargetStatus || 'next');
+    const targetStage = String(fd.get('targetStage') || 'next');
+    if (!['next','screening','interview','probation','hired'].includes(targetStage) ||
+        (targetStage === 'hired' && !advanceApps.every(a => canConfirmTrial(a, u)))) return formError(form, tr('Chỉ xác nhận tuyển sau bước thử việc.', 'Hiring can only be confirmed after probation.'));
     const statusToStep = { received: 0, screening: 1, waiting: 1, interview: 2, probation: 3, hired: 4, rejected: 1 };
 
     let advancedCount = 0;
@@ -1768,7 +1775,17 @@ function rewardLabel(a) {
     const educationReq = String(fd.get('educationReq') || '').trim();
     const description = String(fd.get('description') || '').trim();
 
-    if (!title || !description) return toast(S.common.required, true);
+    clearError(form);
+    if (!title || !description) return formError(form, S.common.required);
+    const deadlineIso = parseJobDeadlineIso(deadline);
+    const deadlineDate = dateObj(deadlineIso);
+    if (!deadlineIso || Number.isNaN(deadlineDate.getTime()) || isoDate(deadlineDate) !== deadlineIso || deadlineIso < ENV.businessDate) {
+      return formError(form, tr('Hạn nộp phải là ngày hợp lệ và chưa qua (DD/MM/YYYY).', 'Enter a valid deadline that has not passed (DD/MM/YYYY).'));
+    }
+    const openingsRaw = String(fd.get('openings') || '').trim();
+    if (!/^\d+$/.test(openingsRaw) || openings < 1 || openings > 50) {
+      return formError(form, tr('Chỉ tiêu phải là số nguyên từ 1 đến 50.', 'Enter a whole number of openings from 1 to 50.'));
+    }
 
     const newJob = {
       id: uid('J'),
@@ -1777,8 +1794,8 @@ function rewardLabel(a) {
       title,
       department: department || 'Sấy lạnh',
       schedule: schedule || 'Tổ chuyền công nghệ',
-      deadline: deadline || '31/12/2026',
-      openings: isNaN(openings) || openings < 1 ? 1 : openings,
+      deadline,
+      openings,
       field: field || 'Vận hành & Kỹ thuật nhà máy',
       workLocation: workLocation || 'KCN Protrade, Bến Cát',
       educationReq: educationReq || 'Trung cấp / Cao đẳng trở lên',
@@ -1816,7 +1833,7 @@ function renderApplicationFormPage() {
               <div class="field"><label for="candidate-name">${S.recruitment.name}</label><input name="name" id="candidate-name" maxlength="100" value="${type==='internal'?esc(tx(u.name)):''}" ${type==='internal'?'readonly':''}></div>
               ${type==='external'?`
                 <div class="field"><label for="candidate-phone">${S.recruitment.phone}</label><input name="phone" id="candidate-phone" type="tel" inputmode="tel" placeholder="${S.recruitment.phonePlaceholder}" maxlength="12"></div>
-                <div class="field"><label for="application-cv">${S.recruitment.cv}</label><input id="application-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="sr-only"><button class="file-zone" type="button" data-action="choose-cv">${icon('upload')}<span><span id="application-cv-name">${S.recruitment.cv}</span><small class="muted" style="display:block">${S.recruitment.cvHelp}</small></span></button></div>
+                <div class="field"><label for="application-cv">${S.recruitment.cv}</label><input id="application-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="sr-only"><button class="file-zone" type="button" data-action="choose-cv">${icon('upload')}<span><span id="application-cv-name">${S.recruitment.cv}</span><small class="muted" style="display:block">${esc(tr('PDF, JPG, PNG hoặc WebP, tối đa 1,5 MB.', 'PDF, JPG, PNG, or WebP, up to 1.5 MB.'))}</small></span></button></div>
                 <label class="check"><input name="consent" type="checkbox"><span>${S.recruitment.consent}</span></label>
               `:`
                 <div class="field"><label for="candidate-code">${S.login.employeeCode}</label><input id="candidate-code" value="${esc(u.id)}" readonly></div>
@@ -1842,7 +1859,7 @@ function renderApplicationFormPage() {
             <div class="field"><label for="candidate-name">${S.recruitment.name}</label><input name="name" id="candidate-name" maxlength="100" value="${type==='internal'?esc(tx(u.name)):''}" ${type==='internal'?'readonly':''}></div>
             ${type==='external'?`
               <div class="field"><label for="candidate-phone">${S.recruitment.phone}</label><input name="phone" id="candidate-phone" type="tel" inputmode="tel" placeholder="${S.recruitment.phonePlaceholder}" maxlength="12"></div>
-              <div class="field"><label for="application-cv">${S.recruitment.cv}</label><input id="application-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="sr-only"><button class="file-zone" type="button" data-action="choose-cv">${icon('upload')}<span><span id="application-cv-name">${S.recruitment.cv}</span><small class="muted" style="display:block">${S.recruitment.cvHelp}</small></span></button></div>
+              <div class="field"><label for="application-cv">${S.recruitment.cv}</label><input id="application-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="sr-only"><button class="file-zone" type="button" data-action="choose-cv">${icon('upload')}<span><span id="application-cv-name">${S.recruitment.cv}</span><small class="muted" style="display:block">${esc(tr('PDF, JPG, PNG hoặc WebP, tối đa 1,5 MB.', 'PDF, JPG, PNG, or WebP, up to 1.5 MB.'))}</small></span></button></div>
               <label class="check"><input name="consent" type="checkbox"><span>${S.recruitment.consent}</span></label>
             `:`
               <div class="field"><label for="candidate-code">${S.login.employeeCode}</label><input id="candidate-code" value="${esc(u.id)}" readonly></div>
@@ -1858,18 +1875,42 @@ function renderApplicationFormPage() {
     </div>`;
   }
 
+  function validateRecruitmentCv(file) {
+    if (!file) return tr('Chọn tệp CV trước khi gửi.', 'Choose a CV file before submitting.');
+    if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return tr('Chỉ nhận CV dạng PDF, JPG, PNG hoặc WebP.', 'CV files must be PDF, JPG, PNG, or WebP.');
+    }
+    if (file.size === 0) return tr('Tệp CV trống. Hãy chọn tệp khác.', 'The CV file is empty. Choose another file.');
+    if (file.size > 1.5 * 1024 * 1024) {
+      return tr('Tệp CV vượt quá 1,5 MB.', 'The CV file exceeds 1.5 MB.');
+    }
+    return '';
+  }
+
+  function requireReferralConsent(form, fd) {
+    if (fd.has('consent')) return true;
+    formError(form, tr('Xác nhận ứng viên đã đồng ý chia sẻ CV.', 'Confirm that the candidate agreed to share their CV.'));
+    return false;
+  }
+
 async function submitApplication(form) {
     const u=currentUser(),fd=new FormData(form),job=Number(form.dataset.job),type=form.dataset.type;clearError(form);if(!u||!S.jobs[job]||!['internal','external'].includes(type))return toast(S.common.denied,true);
     if(isJobExpired(S.jobs[job]))return formError(form,S.recruitment.expiredBlocked);
     const name=type==='internal'?u.name:String(fd.get('name')||'').trim(),phone=String(fd.get('phone')||'').trim(),file=$('#application-cv')?.files[0];if(!validText(name,2,100))return formError(form,S.common.required);
     if(type==='external'&&!normalizePhoneKey(phone))return formError(form,S.recruitment.phoneInvalid);
-    const validFile = file && (file.type==='application/pdf' || /^image\/(jpeg|png|webp)$/.test(file.type)) && file.size<=1.5*1024*1024;
-    if(type==='external'&&(!fd.has('consent')||!validFile))return formError(form,S.recruitment.consentRequired);
-    const guard=epoch;const submit=$('[type="submit"]',form);submit.disabled=true;
+    if (type === 'external') {
+      const error = validateRecruitmentCv(file);
+      if (error) return formError(form, error);
+      if (!requireReferralConsent(form, fd)) return;
+    }
+    const guard = epoch;
+    const submit = [...form.elements].find(control => control.type === 'submit');
+    if (submit?.disabled) return;
+    if (submit) submit.disabled = true;
     try{
       const cv=type==='external'?await readFile(file):null;
       if(guard!==epoch)return;
-      const initialStatus = (type==='external'&&!cv)?'waiting':'received';
+      const initialStatus = 'received';
       const a={
         id:uid('A'),
         job,
@@ -1891,13 +1932,21 @@ async function submitApplication(form) {
           action:'create',
           from:null,
           to:initialStatus,
-          note:(type==='external'&&!cv)?'Chưa có CV - chuyển Chờ bổ sung':'Nộp hồ sơ ứng tuyển'
+          note:tr('Nộp hồ sơ ứng tuyển', 'Application submitted')
         }]
       };
       db.applications.push(a);
+      if (canPersist(state) && !persist()) {
+        db.applications.pop();
+        return formError(form, S.common.notStored);
+      }
       db.people.filter(recruiter).forEach(p=>notify(p.id,fmt(S.recruitment.newApplicationNotice,{name,job:S.jobs[job].title}),'recruitment',a.id,'application'));
       persist();go('recruitment');toast(S.recruitment.sent);playSound();
-    }catch{formError(form,S.common.fileError);submit.disabled=false;}
+    } catch {
+      formError(form, S.common.fileError);
+    } finally {
+      if (submit) submit.disabled = false;
+    }
   }
 
   function openApplication(id) { go("application", id); return; 
@@ -1994,10 +2043,12 @@ async function submitApplication(form) {
 
   function submitRecruitChangeStatus(form) {
     const id=form.dataset.id, a=db.applications.find(x=>x.id===id);
-    if(!a||!recruiter(currentUser()))return toast(S.common.denied,true);
+    if(!a||!recruiter(currentUser())||!recruitIsOpen(a))return toast(S.common.denied,true);
     const newStatus=String(new FormData(form).get('status')||''), note=String(new FormData(form).get('note')||'').trim();
-    if(!newStatus)return;
     const from=a.status||getRecruitStatus(a).id;
+    if (newStatus === from || !RECRUIT_STATUSES.some(status => status.id === newStatus && ['start','active','waiting'].includes(status.type))) {
+      return formError(form, tr('Chọn một trạng thái khác.', 'Select a different status.'));
+    }
     a.status=newStatus;
     const statusToStep={received:0,screening:1,waiting:1,interview:2,probation:3,hired:3,rejected:1};
     if(statusToStep[newStatus]!==undefined) a.step=statusToStep[newStatus];
@@ -2027,11 +2078,12 @@ async function submitApplication(form) {
 
   function submitRecruitRequestInfo(form) {
     const id=form.dataset.id, a=db.applications.find(x=>x.id===id);
-    if(!a||!recruiter(currentUser()))return toast(S.common.denied,true);
+    if(!a||!recruiter(currentUser())||!recruitIsOpen(a))return toast(S.common.denied,true);
     const note=String(new FormData(form).get('note')||'').trim();
     if(!note) return formError(form, S.common.required);
     const from=a.status||getRecruitStatus(a).id;
     a.status='waiting'; a.step=1;
+    a.missingDocNote=note;
     a.history=a.history||[];
     a.history.push({at:ENV.businessDate, by:state.userId, action:'request_info', from, to:'waiting', note});
     notify(a.owner, tr(`Hồ sơ ${a.candidate} cần bổ sung: ${note}`, `Application ${tx(a.candidate)} requires info: ${note}`), 'recruitment', a.id, 'application');
@@ -2057,7 +2109,7 @@ async function submitApplication(form) {
 
   function submitRecruitReject(form) {
     const id=form.dataset.id, a=db.applications.find(x=>x.id===id);
-    if(!a||!recruiter(currentUser()))return toast(S.common.denied,true);
+    if(!a||!recruiter(currentUser())||!recruitIsOpen(a))return toast(S.common.denied,true);
     const reason=String(new FormData(form).get('reason')||'').trim();
     if(!reason) return formError(form, tr('Vui lòng nhập lý do từ chối', 'Please enter a rejection reason'));
     const from=a.status||getRecruitStatus(a).id;
@@ -2073,39 +2125,18 @@ async function submitApplication(form) {
     const u = currentUser();
     if (!a || !recruiter(u)) return toast(S.common.denied, true);
     const from = a.status || getRecruitStatus(a).id;
+    if (getNextRecruitStageId(a) !== nextStatus || from === nextStatus ||
+        ['hired', 'rejected'].includes(from)) return toast(S.common.denied, true);
     const targetSt = getRecruitStatus(nextStatus);
 
     const statusToStep = { received: 0, screening: 1, waiting: 1, interview: 2, probation: 3, hired: 4, rejected: 1 };
     a.status = nextStatus;
     if (statusToStep[nextStatus] !== undefined) a.step = statusToStep[nextStatus];
 
-    // Rich, authentic contextual notes avoiding repetitive generic text
-    let note = '';
-    if (nextStatus === 'screening') {
-      note = 'Hoàn tất tiếp nhận hồ sơ sơ bộ, chuyển sang bộ phận chuyên môn thẩm định kỹ thuật.';
-    } else if (nextStatus === 'interview') {
-      note = 'Hồ sơ thẩm định đạt yêu cầu. Lên kế hoạch phỏng vấn chuyên môn và kiểm tra tay nghề tại nhà máy.';
-      if (!a.interviewDate) {
-        a.interviewDate = '30/10/2026 · 09:30';
-        a.interviewLocation = 'Phòng Kỹ thuật & Phân xưởng cơ điện';
-        a.interviewPanel = 'Chị B (HR), Nguyễn Minh Hoàng (Trưởng BP Sản xuất)';
-        a.interviewFormat = 'Phỏng vấn chuyên môn & Kiểm tra tay nghề vận hành tủ điện';
-      }
-    } else if (nextStatus === 'probation') {
-      note = 'Ứng viên đạt kết quả tốt trong buổi phỏng vấn & kiểm tra tay nghề. Bắt đầu giai đoạn thử việc.';
-      if (!a.probationPeriod) {
-        a.probationPeriod = '01/11/2026 – 31/12/2026 (60 ngày)';
-        a.probationDept = S.jobs[a.job]?.department ? 'Phân xưởng ' + S.jobs[a.job]?.department : 'Khối Sản xuất';
-        a.probationMentor = 'Chị C (HRM) & Giám sát phân xưởng';
-        a.probationTarget = 'Nắm vững quy trình vận hành và kiểm soát an toàn HSE phân xưởng.';
-      }
-    } else if (nextStatus === 'hired') {
-      note = 'Đánh giá hoàn tất giai đoạn thử việc đạt yêu cầu. Xác nhận ký kết hợp đồng lao động chính thức.';
+    if (nextStatus === 'hired') {
       a.trialConfirmed = true;
       a.trialConfirmedBy = u.id;
       a.trialConfirmedOn = ENV.businessDate;
-    } else {
-      note = `Chuyển trạng thái hồ sơ sang ${targetSt.label}.`;
     }
 
     a.history = a.history || [];
@@ -2114,8 +2145,7 @@ async function submitApplication(form) {
       by: u.id,
       action: 'change_status',
       from,
-      to: nextStatus,
-      note
+      to: nextStatus
     });
 
     notify(a.owner, tr(`Hồ sơ ${a.candidate} đã chuyển sang: ${targetSt.label}`, `Application ${tx(a.candidate)} moved to: ${targetSt.label}`), 'recruitment', a.id, 'application');
@@ -2135,63 +2165,33 @@ async function submitApplication(form) {
 
   function renderStageInfoCard(a, st) {
     const statusId = st.id;
-      if (statusId === 'interview') {
-      return `
-        <div class="stage-info-banner stage-banner-interview">
-          <div class="stage-banner-header">
-            <span class="stage-banner-icon">${icon('users','sm')}</span>
-            <h4>${tr('Kế hoạch Phỏng vấn & Kiểm tra Tay nghề', 'Interview & Practical Skills Plan')}</h4>
-            <span class="badge st-amber">${tr('Đang diễn ra', 'In Progress')}</span>
-          </div>
-          <div class="stage-info-grid">
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Thời gian phỏng vấn:', 'Interview time:')}</span>
-              <strong class="info-val num">${esc(a.interviewDate || '30/10/2026 · 09:30')}</strong>
-            </div>
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Địa điểm:', 'Location:')}</span>
-              <span class="info-val">${esc(tx(a.interviewLocation || 'Phòng Kỹ thuật & Phân xưởng cơ điện'))}</span>
-            </div>
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Hội đồng đánh giá:', 'Interview panel:')}</span>
-              <span class="info-val">${esc(tx(a.interviewPanel || 'Chị B (HR), Nguyễn Minh Hoàng (Trưởng BP Sản xuất)'))}</span>
-            </div>
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Hình thức:', 'Format:')}</span>
-              <span class="info-val">${esc(tx(a.interviewFormat || 'Phỏng vấn chuyên môn & Kiểm tra tay nghề vận hành tủ điện'))}</span>
-            </div>
-          </div>
+    if (statusId === 'interview' || statusId === 'probation') {
+      const interview = statusId === 'interview';
+      const facts = interview ? [
+        [tr('Thời gian', 'Time'), a.interviewDate],
+        [tr('Địa điểm', 'Location'), a.interviewLocation],
+        [tr('Hội đồng đánh giá', 'Panel'), a.interviewPanel],
+        [tr('Hình thức', 'Format'), a.interviewFormat],
+      ] : [
+        [tr('Thời hạn', 'Period'), a.probationPeriod],
+        [tr('Phân xưởng tiếp nhận', 'Assigned unit'), a.probationDept],
+        [tr('Người hướng dẫn', 'Mentor'), a.probationMentor],
+        [tr('Mục tiêu đánh giá', 'Evaluation target'), a.probationTarget],
+      ];
+      const recorded = facts.filter(([, value]) => value);
+      if (!recorded.length) return '';
+      return `<section class="stage-info-banner ${interview ? 'stage-banner-interview' : 'stage-banner-probation'}">
+        <div class="stage-banner-header">
+          <span class="stage-banner-icon">${icon(interview ? 'users' : 'briefcase','sm')}</span>
+          <h4>${interview ? tr('Thông tin phỏng vấn', 'Interview Details') : tr('Thông tin thử việc', 'Probation Details')}</h4>
         </div>
-      `;
-    }
-    if (statusId === 'probation') {
-      return `
-        <div class="stage-info-banner stage-banner-probation">
-          <div class="stage-banner-header">
-            <span class="stage-banner-icon">${icon('briefcase','sm')}</span>
-            <h4>${tr('Thông tin Giai đoạn Thử việc', 'Probation Details')}</h4>
-            <span class="badge st-amber">${tr('Đang thử việc', 'On Probation')}</span>
-          </div>
-          <div class="stage-info-grid">
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Thời hạn thử việc:', 'Probation period:')}</span>
-              <strong class="info-val num">${esc(tx(a.probationPeriod || '01/11/2026 – 31/12/2026 (60 ngày)'))}</strong>
-            </div>
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Phân xưởng tiếp nhận:', 'Assigned unit:')}</span>
-              <span class="info-val">${esc(tx(a.probationDept || (S.jobs[a.job]?.department ? 'Phân xưởng ' + S.jobs[a.job]?.department : 'Khối Sản xuất')))}</span>
-            </div>
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Người hướng dẫn (Mentor):', 'Mentor:')}</span>
-              <span class="info-val">${esc(tx(a.probationMentor || 'Chị C (HRM) & Giám sát phân xưởng'))}</span>
-            </div>
-            <div class="stage-info-item">
-              <span class="info-label">${tr('Mục tiêu đánh giá:', 'Evaluation target:')}</span>
-              <span class="info-val">${esc(tx(a.probationTarget || 'Vận hành độc lập theo quy trình an toàn HSE phân xưởng, tỷ lệ lỗi dưới 0.1%'))}</span>
-            </div>
-          </div>
-        </div>
-      `;
+        <dl class="stage-info-grid">
+          ${recorded.map(([label, value]) => `<div class="stage-info-item">
+            <dt class="info-label">${esc(label)}</dt>
+            <dd class="info-val">${esc(tx(value))}</dd>
+          </div>`).join('')}
+        </dl>
+      </section>`;
     }
     if (statusId === 'waiting') {
       return `
@@ -2229,11 +2229,11 @@ async function submitApplication(form) {
       if (st.id === 'received') {
         primaryCta = `<button type="button" class="btn primary" data-action="quick-advance-status" data-id="${a.id}" data-target="screening">${icon('filter','sm')} ${tr('Bắt đầu thẩm định', 'Start Screening')}</button>`;
       } else if (st.id === 'screening') {
-        primaryCta = `<button type="button" class="btn primary" data-action="quick-advance-status" data-id="${a.id}" data-target="interview">${icon('users','sm')} ${tr('Lên lịch phỏng vấn', 'Schedule Interview')}</button>`;
+        primaryCta = `<button type="button" class="btn primary" data-action="quick-advance-status" data-id="${a.id}" data-target="interview">${icon('users','sm')} ${tr('Chuyển sang phỏng vấn', 'Move to Interview')}</button>`;
       } else if (st.id === 'waiting') {
         primaryCta = `<button type="button" class="btn primary" data-action="quick-advance-status" data-id="${a.id}" data-target="screening">${icon('checkCircle','sm')} ${tr('Tiếp nhận bổ sung', 'Accept Updated Docs')}</button>`;
       } else if (st.id === 'interview') {
-        primaryCta = `<button type="button" class="btn primary" data-action="quick-advance-status" data-id="${a.id}" data-target="probation">${icon('briefcase','sm')} ${tr('Đạt phỏng vấn · Bắt đầu thử việc', 'Pass Interview · Start Probation')}</button>`;
+        primaryCta = `<button type="button" class="btn primary" data-action="quick-advance-status" data-id="${a.id}" data-target="probation">${icon('briefcase','sm')} ${tr('Chuyển sang thử việc', 'Move to Probation')}</button>`;
       } else if (st.id === 'probation') {
         primaryCta = `<button type="button" class="btn primary" data-action="confirm-trial" data-id="${a.id}">${icon('check','sm')} ${tr('Xác nhận đạt thử việc', 'Confirm Passed Probation')}</button>`;
       }
@@ -2282,10 +2282,10 @@ async function submitApplication(form) {
               <div class="m-kv-row"><dt>${S.recruitment.referrer}</dt><dd>${esc(personName(a.owner))}</dd></div>
               <div class="m-kv-row"><dt>${S.common.date}</dt><dd class="num">${dateLabel(a.date)}</dd></div>
               ${a.type==='external' ? `<div class="m-kv-row"><dt>${S.recruitment.phone}</dt><dd class="num">${esc(a.phone)}</dd></div>` : ''}
-              ${a.type==='external' ? `<div class="m-kv-row"><dt>CV PDF</dt><dd>${a.cv?`<button type="button" class="btn ghost sm" data-action="download-cv" data-id="${a.id}">${icon('download','xs')} ${tr('Tải CV', 'Download CV')}</button>`:`<span class="badge st-red">${tr('Chưa có', 'Missing')}</span>`}</dd></div>` : ''}
+              ${a.type==='external' ? `<div class="m-kv-row"><dt>${esc(S.recruitment.cv)}</dt><dd>${a.cv?`<button type="button" class="btn ghost sm" data-action="download-cv" data-id="${a.id}">${icon('download','xs')} ${tr('Tải CV', 'Download CV')}</button>`:`<span class="badge st-red">${tr('Chưa có', 'Missing')}</span>`}</dd></div>` : ''}
             </dl>
             ${renderStageInfoCard(a, st)}
-            ${renderFitScoreSection(a, getJobs()[a.job], hrStaff(u))}
+            ${renderFitScoreSection(a, getJobs()[a.job], hrStaff(u), isTerminal)}
             ${isRec ? `
               <div class="m-section-head" style="padding:12px 0 6px;background:transparent"><h3>${tr('Lịch sử xử lý', 'Processing History')}</h3></div>
               ${historyMarkup()}
@@ -2343,7 +2343,7 @@ async function submitApplication(form) {
           </dl>
 
           ${renderStageInfoCard(a, st)}
-          ${renderFitScoreSection(a, getJobs()[a.job], hrStaff(u))}
+          ${renderFitScoreSection(a, getJobs()[a.job], hrStaff(u), isTerminal)}
 
           ${isRec ? `
             <div class="section-heading">
@@ -2373,7 +2373,7 @@ async function submitApplication(form) {
                       <label for="recruit-new-status">${tr('Chọn trạng thái tiếp theo', 'Choose next status')}</label>
                       <select name="status" id="recruit-new-status">
                         ${RECRUIT_STATUSES.filter(s => ['start','active','waiting'].includes(s.type)).map(s => `
-                          <option value="${s.id}" ${s.id===st.id?'selected':''}>${s.label} (${s.type})</option>
+                          <option value="${s.id}" ${s.id===st.id?'selected':''}>${esc(s.label)}</option>
                         `).join('')}
                       </select>
                     </div>
@@ -2427,11 +2427,12 @@ async function submitApplication(form) {
     `;
   }
 
-  function renderFitScoreSection(a, job, canRate) {
+  function renderFitScoreSection(a, job, isHr, isTerminal) {
+    if (!isHr) return '';
+    const canRate = !isTerminal;
     const fit = a?.fitScore || {};
     const avg = calcFitAverage(fit);
-    const scoreOpts = (sel) => [1, 2, 3, 4, 5].map(n => `<option value="${n}" ${Number(sel) === n ? 'selected' : ''}>${n} ${tr('điểm', 'pts')}</option>`).join('');
-    if (!canRate && !avg) return '';
+    const scoreOpts = (sel) => '<option value="">' + esc(tr('Chọn điểm', 'Select score')) + '</option>' + [1, 2, 3, 4, 5].map(n => `<option value="${n}" ${Number(sel) === n ? 'selected' : ''}>${n} ${tr('điểm', 'pts')}</option>`).join('');
     return `
       <section class="panel panel-pad mb16 fit-score-card">
         <div class="between wrap gap8 items-center mb12">
@@ -2439,33 +2440,33 @@ async function submitApplication(form) {
             <strong style="font-size:14px">${esc(S.recruitment.fitScoreTitle)}</strong>
             ${job ? `<div class="caption muted mt4">${esc([tx(job.field), tx(job.workLocation), tx(job.educationReq)].filter(Boolean).join(' · '))}</div>` : ''}
           </div>
-          ${avg ? `<span class="badge st-green num">${esc(S.recruitment.fitAvg)}: ${avg}/5</span>` : `<span class="badge st-slate">${tr('Chưa chấm', 'Unscored')}</span>`}
+          ${avg ? `<span class="badge st-green num">${esc(S.recruitment.fitAvg)}: ${avg}/5</span>` : `<span class="badge st-slate">${tr('Chưa có điểm đánh giá', 'No assessment recorded')}</span>`}
         </div>
         ${canRate ? `
           <form id="app-fit-score-form" data-id="${esc(a.id)}" class="fit-score-grid" novalidate>
             <div class="field">
               <label for="fit-field">${esc(S.recruitment.fitField)}</label>
-              <select name="fitField" id="fit-field" class="jb-filter-select">${scoreOpts(fit.field || 4)}</select>
+              <select name="fitField" id="fit-field" class="jb-filter-select">${scoreOpts(fit.field)}</select>
             </div>
             <div class="field">
               <label for="fit-location">${esc(S.recruitment.fitLocation)}</label>
-              <select name="fitLocation" id="fit-location" class="jb-filter-select">${scoreOpts(fit.location || 4)}</select>
+              <select name="fitLocation" id="fit-location" class="jb-filter-select">${scoreOpts(fit.location)}</select>
             </div>
             <div class="field">
               <label for="fit-edu">${esc(S.recruitment.fitEducation)}</label>
-              <select name="fitEducation" id="fit-edu" class="jb-filter-select">${scoreOpts(fit.education || 4)}</select>
+              <select name="fitEducation" id="fit-edu" class="jb-filter-select">${scoreOpts(fit.education)}</select>
             </div>
             <div class="fit-score-submit">
               <button type="submit" class="btn primary sm">${icon('check', 'xs')} ${tr('Lưu điểm', 'Save Score')}</button>
             </div>
           </form>
-        ` : `
+        ` : avg ? `
           <div class="row gap12 wrap small">
             <span>${esc(S.recruitment.fitField)}: <strong class="num">${fit.field || '—'}/5</strong></span>
             <span>${esc(S.recruitment.fitLocation)}: <strong class="num">${fit.location || '—'}/5</strong></span>
             <span>${esc(S.recruitment.fitEducation)}: <strong class="num">${fit.education || '—'}/5</strong></span>
           </div>
-        `}
+        ` : ''}
       </section>
     `;
   }
@@ -2476,10 +2477,15 @@ async function submitApplication(form) {
     const id = form.dataset.id;
     const a = (db?.applications || []).find(x => x.id === id);
     if (!a) return toast(S.common.notFound, true);
+    if (['hired', 'rejected'].includes(getRecruitStatus(a).id)) {
+      return toast(tr('Hồ sơ đã kết thúc. Không thể sửa điểm.', 'This application is closed. Scores cannot be edited.'), true);
+    }
+    clearError(form);
     const fd = new FormData(form);
-    const f = Math.min(5, Math.max(1, Number(fd.get('fitField') || 4)));
-    const l = Math.min(5, Math.max(1, Number(fd.get('fitLocation') || 4)));
-    const e = Math.min(5, Math.max(1, Number(fd.get('fitEducation') || 4)));
+    const [f, l, e] = ['fitField', 'fitLocation', 'fitEducation'].map(key => Number(fd.get(key)));
+    if (![f, l, e].every(n => Number.isInteger(n) && n >= 1 && n <= 5)) {
+      return formError(form, tr('Chọn điểm từ 1 đến 5 cho cả ba tiêu chí.', 'Select a score from 1 to 5 for all three criteria.'));
+    }
     a.fitScore = { field: f, location: l, education: e, ratedBy: u.id, ratedAt: ENV.businessDate };
     persist();
     renderPage(true);
@@ -2536,9 +2542,9 @@ async function submitApplication(form) {
         <div class="field">
           <label for="talent-pool-cv">${esc(S.recruitment.cv)} ${existing ? tr('(để trống nếu giữ nguyên tệp cũ)', '(leave blank to keep existing file)') : '*'}</label>
           <input id="talent-pool-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="sr-only">
-          <button class="file-zone" type="button" data-action="choose-talent-cv">${icon('upload')}<span><span id="talent-pool-cv-name">${esc(existing?.cv?.name || S.recruitment.cv)}</span><small class="muted" style="display:block">${esc(S.recruitment.cvHelp)}</small></span></button>
+          <button class="file-zone" type="button" data-action="choose-talent-cv">${icon('upload')}<span><span id="talent-pool-cv-name">${esc(existing?.cv?.name || S.recruitment.cv)}</span><small class="muted" style="display:block">${esc(tr('PDF, JPG, PNG hoặc WebP, tối đa 1,5 MB.', 'PDF, JPG, PNG, or WebP, up to 1.5 MB.'))}</small></span></button>
         </div>
-        <label class="check"><input name="consent" type="checkbox" ${existing || defaultKind === 'self' ? 'checked' : ''}><span>${esc(S.recruitment.consent)}</span></label>
+        <label class="check"><input name="consent" type="checkbox" ${existing?.kind === 'referral' && existing.consent ? 'checked' : ''}><span>${esc(S.recruitment.consent)}</span></label>
       </form>
     `;
     if (isMob) {
@@ -2603,22 +2609,22 @@ async function submitApplication(form) {
       if (kind === 'referral' && !q.canRef) return formError(form, S.recruitment.talentPoolQuota);
     }
 
-    if (kind === 'referral' && !fd.has('consent')) return formError(form, S.recruitment.consentRequired);
-    if (file) {
-      const okType = file.type === 'application/pdf' || /^image\/(jpeg|png|webp)$/.test(file.type);
-      if (!okType || file.size > 1.5 * 1024 * 1024) return formError(form, S.recruitment.cvHelp);
-    } else if (!existing?.cv) {
-      return formError(form, S.recruitment.consentRequired);
+    if (file || !existing?.cv) {
+      const error = validateRecruitmentCv(file);
+      if (error) return formError(form, error);
     }
+    if (kind === 'referral' && !requireReferralConsent(form, fd)) return;
 
     const guard = epoch;
-    const submit = $('[type="submit"][form="talent-pool-form"]') || $('[type="submit"]', form);
+    const submit = [...form.elements].find(control => control.type === 'submit');
+    if (submit?.disabled) return;
     if (submit) submit.disabled = true;
     try {
       const cv = file ? await readFile(file) : existing.cv;
       if (guard !== epoch) return;
       const now = ENV.businessDate;
       if (existing) {
+        const before = { ...existing };
         existing.candidate = candidate;
         existing.phone = phoneKey;
         existing.phoneKey = phoneKey;
@@ -2628,7 +2634,10 @@ async function submitApplication(form) {
         existing.cv = cv;
         existing.consent = true;
         existing.updatedAt = now;
-        if (!persist()) return formError(form, S.common.notStored);
+        if (!persist()) {
+          Object.assign(existing, before);
+          return formError(form, S.common.notStored);
+        }
         toast(S.recruitment.talentPoolUpdated);
       } else {
         pool.unshift({
