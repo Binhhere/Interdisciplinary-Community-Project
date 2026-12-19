@@ -2242,22 +2242,28 @@ async function submitApplication(form) {
     const candDisp = tx(a.candidate);
     const jobTitleDisp = tx(S.jobs[a.job]?.title || '');
 
-    const historyMarkup = () => `<div class="recruit-timeline application-history">
-      ${(a.history || []).map(h => {
-        const status = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to || h.step || '', cls: 'st-slate' };
-        return `<div class="timeline-item">
-          <div class="timeline-dot ${status.cls}"></div>
-          <div class="timeline-content">
-            <div class="timeline-header">
-              <span class="badge ${status.cls}">${esc(status.label)}</span>
-              <span class="timeline-actor">${esc(h.by ? personName(h.by) : tr('Hệ thống', 'System'))}</span>
-              <span class="timeline-date num">${dateLabel(h.at || h.date)}</span>
+    const historyMarkup = () => {
+      const history = a.history || [];
+      if (!history.length) return '';
+      return `<ol class="application-history" role="list">
+        ${history.map(h => {
+          const status = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to || h.step || '', cls: 'st-slate', icon: 'clock' };
+          return `<li class="application-history-entry">
+            <span class="application-history-marker badge ${status.cls}" aria-hidden="true">${icon(status.icon)}</span>
+            <div class="application-history-card">
+              <div class="application-history-header">
+                <div class="application-history-who">
+                  <span class="badge ${status.cls}">${esc(status.label)}</span>
+                  <span class="application-history-actor">${esc(h.by ? personName(h.by) : tr('Hệ thống', 'System'))}</span>
+                </div>
+                <span class="application-history-date num">${esc(dateLabel(h.at || h.date))}</span>
+              </div>
+              ${h.note ? `<p class="application-history-note">${esc(tx(h.note))}</p>` : ''}
             </div>
-            ${h.note ? `<div class="timeline-note">${esc(tx(h.note))}</div>` : ''}
-          </div>
-        </div>`;
-      }).join('')}
-    </div>`;
+          </li>`;
+        }).join('')}
+      </ol>`;
+    };
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       const fb = (isRec || hrStaff(u)) ? ('job-detail/' + a.job) : 'recruitment';
       return `
