@@ -37,15 +37,15 @@ const preview = () => {
   border-radius: 6px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  color: #1f385c;
+  color: #8a4b14;
   cursor: pointer;
   transition: all 0.15s ease;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 
   &:hover {
     background: #f1f5f9;
-    border-color: #1f385c;
-    color: #1f385c;
+    border-color: #8a4b14;
+    color: #8a4b14;
     transform: translateY(-1px);
   }
 

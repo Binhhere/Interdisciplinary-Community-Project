@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="panel-header">
       <h3 class="panel-title">Thành Phần & Đồ Họa</h3>
-      <p class="panel-subtitle">Khung thiệp, hình khối, bút vẽ tay và mã QR chuẩn Canva</p>
+      <p class="panel-subtitle">Khung thiệp, hình khối, bút vẽ tay và mã QR</p>
     </div>
 
     <!-- Canva Elements Search Box -->
@@ -487,7 +487,7 @@ onDeactivated(() => {
 
   &:focus-within {
     background: #ffffff;
-    border-color: #1f385c;
+    border-color: #8a4b14;
     box-shadow: 0 0 0 2px rgba(31, 56, 92, 0.1);
   }
 
@@ -570,7 +570,7 @@ onDeactivated(() => {
     &.rect-frame {
       width: 38px;
       height: 26px;
-      background: #1f385c;
+      background: #18181B;
       border: 2px solid #d4af37;
       border-radius: 4px;
     }
@@ -677,7 +677,7 @@ onDeactivated(() => {
     &.arrow-line,
     &.thin-arrow {
       font-size: 16px;
-      color: #1f385c;
+      color: #8a4b14;
       font-weight: 800;
     }
   }
@@ -703,7 +703,7 @@ onDeactivated(() => {
     justify-content: center;
     gap: 8px;
     padding: 8px 12px;
-    background: #1f385c;
+    background: #18181B;
     color: #ffffff;
     border: none;
     border-radius: 6px;

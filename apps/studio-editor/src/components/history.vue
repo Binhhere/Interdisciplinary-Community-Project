@@ -52,7 +52,7 @@ onMounted(() => {
 <style scoped lang="less">
 span.active {
   svg.icon {
-    fill: #2d8cf0;
+    fill: #8a4b14;
   }
 }
 

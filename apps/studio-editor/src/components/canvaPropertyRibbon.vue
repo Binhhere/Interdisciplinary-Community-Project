@@ -289,7 +289,7 @@
           <button
             type="button"
             :class="['ribbon-text-btn', activePopover === 'image-filters' && 'active']"
-            title="Sửa ảnh & Áp dụng bộ lọc màu nghệ thuật (Canva Photo Filters)"
+            title="Sửa ảnh & Áp dụng bộ lọc màu nghệ thuật"
             @click="togglePopover('image-filters')"
           >
             <Icon type="md-color-wand" size="14" />
@@ -752,7 +752,7 @@
       <button
         type="button"
         :class="['ribbon-action-pill', rightBarShow && 'active']"
-        title="Mở bảng Vị trí & Lớp phần tử (Canva Position Panel)"
+        title="Mở bảng Vị trí & Lớp phần tử"
         @click="toggleRightPanel"
       >
         <Icon type="md-reorder" size="14" />
@@ -1456,7 +1456,7 @@ const deleteElement = () => {
 
   &:hover {
     background: #f1f5f9;
-    color: #1f385c;
+    color: #8a4b14;
   }
 
   &:active {
@@ -1496,7 +1496,7 @@ const deleteElement = () => {
 
   &:hover {
     background: #f1f5f9;
-    color: #1f385c;
+    color: #8a4b14;
   }
 
   &:active {
@@ -1800,7 +1800,7 @@ const deleteElement = () => {
       .eff-preview {
         font-size: 20px;
         font-weight: 800;
-        color: #1f385c;
+        color: #8a4b14;
         margin-bottom: 4px;
       }
 

@@ -334,12 +334,12 @@ const deleteElement = () => {
 
   &:hover {
     background: #f1f5f9;
-    color: #1f385c;
+    color: #8a4b14;
   }
 
   &.active {
     background: #e2e8f0;
-    color: #1f385c;
+    color: #8a4b14;
   }
 
   &.icon-only {

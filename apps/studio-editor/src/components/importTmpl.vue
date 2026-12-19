@@ -115,7 +115,11 @@ import { getIldTemplateJson } from '@/config/ildTemplates';
 import { PNG_TEMPLATES_DATA } from '@/config/pngTemplatesData';
 
 const { canvasEditor } = useSelect();
-const activeTab = ref('all');
+const activeTab = ref(
+  ['thanks', 'birthday'].includes(new URLSearchParams(window.location.search).get('kind') || '')
+    ? new URLSearchParams(window.location.search).get('kind')
+    : 'all'
+);
 const searchKeyword = ref('');
 
 const templates = [
@@ -234,7 +238,7 @@ const applyTemplate = (key) => {
   });
 
   Spin.show({
-    render: (h) => h('div', 'Đang nạp thiết kế chuẩn Canva...'),
+    render: (h) => h('div', 'Đang nạp mẫu thiệp...'),
   });
 
   canvasEditor.loadJSON(JSON.stringify(json), () => {
@@ -266,7 +270,7 @@ const applyTemplate = (key) => {
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
-  background: #1f385c;
+  background: #18181B;
   color: #ffd700;
   padding: 2px 8px;
   border-radius: 4px;
@@ -356,9 +360,9 @@ const applyTemplate = (key) => {
   }
 
   &.active {
-    background: #1f385c;
+    background: #18181B;
     color: #ffffff;
-    border-color: #1f385c;
+    border-color: #8a4b14;
   }
 }
 

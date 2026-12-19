@@ -5,7 +5,6 @@ import fontStyle from '@/components/fontStyle.vue';
 import myMaterial from '@/components/myMaterial/index.vue';
 import tools from '@/components/tools.vue';
 import material from '@/components/material.vue';
-import layer from '@/components/layer.vue';
 // 路由
 import { useRoute } from 'vue-router';
 
@@ -20,7 +19,6 @@ const leftBarComponent = {
   tools,
   material,
   fontStyle,
-  layer,
   myMaterial,
 };
 
@@ -56,12 +54,6 @@ const leftBar = reactive([
     key: 'myMaterial',
     name: 'Tải lên',
     icon: 'md-cloud-upload',
-  },
-  {
-    // Danh sách lớp
-    key: 'layer',
-    name: 'Lớp',
-    icon: 'md-reorder',
   },
 ]);
 // 隐藏工具条
@@ -148,7 +140,7 @@ onMounted(() => {
 
   &:hover {
     background: #f1f5f9;
-    color: #1f385c;
+    color: #8a4b14;
     transform: translateY(-1px);
   }
 
@@ -157,8 +149,8 @@ onMounted(() => {
   }
 }
 .ivu-menu-light.ivu-menu-vertical .ivu-menu-item-active:not(.ivu-menu-submenu) {
-  background: #ede9fe !important;
-  color: #7d2ae8 !important;
+  background: #f5ebdd !important;
+  color: #8a4b14 !important;
   font-weight: 700;
   border-radius: 8px;
 }
@@ -208,8 +200,8 @@ onMounted(() => {
 
   &:hover {
     background: #f8fafc;
-    border-color: #1f385c;
-    color: #1f385c;
+    border-color: #8a4b14;
+    color: #8a4b14;
     transform: translateY(-50%) scale(1.1);
     box-shadow: 0 3px 10px rgba(31, 56, 92, 0.2);
   }

@@ -126,8 +126,8 @@ const beforeClear = () => {
   font-size: 12px;
   padding: 5px 14px;
   border-radius: 6px;
-  background: #1f385c !important;
-  border-color: #1f385c !important;
+  background: #18181B !important;
+  border-color: #8a4b14 !important;
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(31, 56, 92, 0.25);
   cursor: pointer;

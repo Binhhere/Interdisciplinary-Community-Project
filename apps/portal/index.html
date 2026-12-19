@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0F172A">
+<link rel="icon" href="editor/favicon.ico">
   <title>iLD Together · Cổng thông tin nội bộ iLD Coffee Việt Nam</title>
   <meta name="copyright" content="© 2026 Nhóm ICPC200 - EIU - Student Copyright. Academic Prototype.">
   <meta name="author" content="Trần Khánh Bình & Nhóm Đồ án ICPC200 - CIT22 - EIU">
@@ -12594,6 +12595,150 @@ html[data-shell="tablet"] .jobin-job-list {
 }
 html[data-shell="tablet"] .hr-service-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+
+/* === STYLESHEET: 15_redesign_v3.css === */
+/* === REDESIGN V3: unified palette, compact studio command bar, touch targets === */
+:root {
+  --accent: #8A4B14;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #F5EBDD;
+}
+:root:not([data-night="true"])[data-concept="espresso"] {
+  --page: #F5F4F1;
+  --soft: #F1EFEA;
+  --line: #E5E2DC;
+}
+
+/* Desktop: tighter page rhythm, readable measure */
+@media (min-width: 769px) and (max-width: 1280px) {
+  .page { padding: 24px; }
+}
+@media (min-width: 1281px) {
+  .page { max-width: 1360px; }
+}
+
+/* Sub-pages already carry their own back link on desktop */
+@media (min-width: 769px) {
+  .morph-back-btn { display: none !important; }
+}
+
+/* Topbar icon buttons: 44px touch targets */
+.morph-header .icon-btn,
+.morph-header .topnav-btn,
+.morph-header button[aria-label] {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* News category pill: palette-aligned active state */
+.category-pill-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+
+/* === Studio command bar (card / birthday designer) === */
+.studio-header-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.studio-mode-pills {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.studio-mode-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 13px/20px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.studio-mode-btn:hover { background: var(--surface); color: var(--ink); }
+.studio-mode-btn.is-active { background: var(--primary); color: var(--on-primary); }
+.studio-mode-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.studio-controls-row {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.studio-field { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.studio-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.studio-header-card .studio-select {
+  padding: 12px;
+  line-height: 20px;
+  max-width: 230px;
+}
+.studio-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 13px/20px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter .15s ease, transform .15s ease;
+}
+.studio-send:hover { filter: brightness(1.1); }
+.studio-send:active { transform: scale(.98); }
+.studio-send:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 1024px) {
+  .studio-mode-btn { min-height: 44px; }
+}
+@media (max-width: 768px) {
+  .studio-header-card { padding: 8px 10px; gap: 8px; }
+  .studio-header-card .studio-select { padding: 12px !important; }
+  .btn { min-height: 44px; }
+  .studio-send { min-height: 44px; }
+}
+
+/* === Mobile: 44px targets, compact FAB === */
+html[data-mobile="true"] .m-chip,
+html[data-mobile="true"] .m-seg-btn,
+html[data-mobile="true"] .m-filter-pill,
+html[data-mobile="true"] .m-pill-check {
+  min-height: 44px;
+}
+html[data-mobile="true"] .m-fab {
+  width: 52px;
+  min-height: 52px;
+  padding: 0;
+  justify-content: center;
+}
+html[data-mobile="true"] .m-fab > span { display: none; }
+html[data-mobile="true"] .m-has-fab { padding-bottom: 96px; }
+
+@media (max-width: 768px) {
+  .btn.sm, .btn.xs, .btn.small { min-height: 44px; }
 }
 
 </style>
@@ -26929,32 +27074,29 @@ function renderBirthday() {
       <div class="studio-page-layout" style="display:flex; flex-direction:column; width:100%; height:100%; flex:1 1 0%; min-height:0; overflow:hidden; gap:8px;">
         <!-- TOP STUDIO COMMAND BAR -->
         <form id="birthday-form" novalidate style="margin:0; display:flex; flex-direction:column; flex:1 1 0%; height:100%; min-height:0; overflow:hidden; gap:8px;">
-          <div class="studio-header-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; padding:10px 16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.04); flex-shrink:0;">
+          <div class="studio-header-card">
             ${mobileOnlyFast ? '' : `
             <!-- STUDIO MODE SELECTOR (DESKTOP ONLY) -->
-            <div class="studio-mode-pills row gap4 items-center wrap" style="background:var(--page); padding:3px 6px; border-radius:8px; border:1px solid var(--line); flex-shrink:0;">
-              <button type="button" class="btn ${editorMode === 'canva' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="canva" style="padding:5px 9px;">
-                🎨 Canva Studio
+            <div class="studio-mode-pills" role="tablist">
+              <button type="button" role="tab" aria-selected="${editorMode === 'canva'}" class="studio-mode-btn desktop-card-mode${editorMode === 'canva' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="canva">
+                ${tr('Thiết kế thiệp', 'Designer')}
               </button>
-              <button type="button" class="btn ${editorMode === 'fast' ? 'primary' : 'ghost'} xs t-caption fw-semibold" data-action="switch-card-editor-mode" data-mode="fast" style="padding:5px 9px;">
-                ⚡ ${tr('Soạn thiệp nhanh', 'Quick Card')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'fast'}" class="studio-mode-btn${editorMode === 'fast' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="fast">
+                ${tr('Soạn nhanh', 'Quick Card')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_zodiac' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_zodiac" style="padding:5px 9px;">
-                ⭐ ${tr('Bản Đồ Sao', 'Star Map')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_zodiac'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_zodiac' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_zodiac">
+                ${tr('Bản đồ sao', 'Star Map')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_cartoon' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_cartoon" style="padding:5px 9px;">
-                🎉 ${tr('Pháo Giấy Động', 'Confetti Pop')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_cartoon'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_cartoon' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_cartoon">
+                ${tr('Pháo giấy', 'Confetti')}
               </button>
             </div>
-
-            <!-- VERTICAL SEPARATOR -->
-            <div class="portal-cmd-sep" style="width:1px; height:24px; background:var(--line); flex-shrink:0;"></div>
             `}
 
             <!-- CONTROLS: RECIPIENT & GIFT & SUBMIT CTA -->
-            <div class="row gap12 items-center wrap studio-controls-row" style="flex:1 1 auto; justify-content:flex-end;">
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label for="wish-recipient" class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Người nhận:', 'To:')}</label>
+            <div class="studio-controls-row">
+              <div class="studio-field">
+                <label for="wish-recipient" class="studio-label">${tr('Người nhận:', 'To:')}</label>
                 <select id="wish-recipient" name="recipient" data-action="sync-wish-recipient-select" class="studio-select">
                   ${db.people.filter(p => p.id !== u.id).map(p => `
                     <option value="${p.id}" ${p.id === recipient ? 'selected' : ''}>
@@ -26964,8 +27106,8 @@ function renderBirthday() {
                 </select>
               </div>
 
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Món quà:', 'Gift:')}</label>
+              <div class="studio-field">
+                <label class="studio-label">${tr('Món quà:', 'Gift:')}</label>
                 <select name="gift" class="studio-select">
                   ${S.birthday.gifts.map((gift, i) => `
                     <option value="${i}" ${i === 0 ? 'selected' : ''}>${esc(gift)}</option>
@@ -26973,7 +27115,7 @@ function renderBirthday() {
                 </select>
               </div>
 
-              <button type="submit" class="btn primary t-label fw-bold" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#0A1628; border:none; padding:7px 14px; min-height:36px; border-radius:8px; box-shadow:0 2px 8px rgba(245,158,11,0.35); display:inline-flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; transition:all 0.15s ease;">
+              <button type="submit" class="btn primary studio-send">
                 ${icon('send','sm')} ${tr('Gửi Lời Chúc', 'Send Wish')}
               </button>
             </div>
@@ -27361,7 +27503,7 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
               <div class="field">
                 <label for="card-visibility">${tr('Phạm vi hiển thị', 'Visibility')}</label>
                 <select id="card-visibility" name="visibility">
-                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>🔒 ${tr('Riêng tư', 'Private')}</option>
+                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>${tr('Riêng tư', 'Private')}</option>
                   <option value="public" ${state.formContext?.visibility === 'public' ? 'selected' : ''}>🌐 ${tr('Tường công khai (chờ duyệt)', 'Public Wall (pending approval)')}</option>
                 </select>
               </div>
@@ -27400,32 +27542,29 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
       <div class="studio-page-layout" style="display:flex; flex-direction:column; width:100%; height:100%; flex:1 1 0%; min-height:0; overflow:hidden; gap:8px;">
         <!-- TOP STUDIO COMMAND BAR -->
         <form id="card-form" data-editor-mode="${editorMode}" novalidate style="margin:0; display:flex; flex-direction:column; flex:1 1 0%; height:100%; min-height:0; overflow:hidden; gap:8px;">
-          <div class="studio-header-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; padding:10px 16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.04); flex-shrink:0;">
+          <div class="studio-header-card">
             ${mobileOnlyFast ? '' : `
             <!-- STUDIO MODE SELECTOR (DESKTOP ONLY) -->
-            <div class="studio-mode-pills row gap4 items-center wrap" style="background:var(--page); padding:3px 6px; border-radius:8px; border:1px solid var(--line); flex-shrink:0;">
-              <button type="button" class="btn ${editorMode === 'canva' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="canva" style="padding:5px 9px;">
-                🎨 Canva Studio
+            <div class="studio-mode-pills" role="tablist">
+              <button type="button" role="tab" aria-selected="${editorMode === 'canva'}" class="studio-mode-btn desktop-card-mode${editorMode === 'canva' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="canva">
+                ${tr('Thiết kế thiệp', 'Designer')}
               </button>
-              <button type="button" class="btn ${editorMode === 'fast' ? 'primary' : 'ghost'} xs t-caption fw-semibold" data-action="switch-card-editor-mode" data-mode="fast" style="padding:5px 9px;">
-                ⚡ ${tr('Soạn thiệp nhanh', 'Quick Card')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'fast'}" class="studio-mode-btn${editorMode === 'fast' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="fast">
+                ${tr('Soạn nhanh', 'Quick Card')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_zodiac' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_zodiac" style="padding:5px 9px;">
-                ⭐ ${tr('Bản Đồ Sao', 'Star Map')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_zodiac'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_zodiac' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_zodiac">
+                ${tr('Bản đồ sao', 'Star Map')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_cartoon' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_cartoon" style="padding:5px 9px;">
-                🎁 ${tr('Hộp Quà Động', 'Animated Gift')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_cartoon'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_cartoon' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_cartoon">
+                ${tr('Hộp quà', 'Gift Box')}
               </button>
             </div>
-
-            <!-- VERTICAL SEPARATOR -->
-            <div class="portal-cmd-sep" style="width:1px; height:24px; background:var(--line); flex-shrink:0;"></div>
             `}
 
             <!-- CONTROLS: RECIPIENT & VISIBILITY & SUBMIT CTA -->
-            <div class="row gap12 items-center wrap studio-controls-row" style="flex:1 1 auto; justify-content:flex-end;">
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label for="card-recipient" class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Người nhận:', 'To:')}</label>
+            <div class="studio-controls-row">
+              <div class="studio-field">
+                <label for="card-recipient" class="studio-label">${tr('Người nhận:', 'To:')}</label>
                 <select id="card-recipient" name="recipient" class="studio-select">
                   ${db.people.filter(p => p.id !== u.id).map(p => `
                     <option value="${p.id}" ${p.id === recipient ? 'selected' : ''}>
@@ -27435,15 +27574,15 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
                 </select>
               </div>
 
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Phạm vi:', 'Visibility:')}</label>
+              <div class="studio-field">
+                <label class="studio-label">${tr('Phạm vi:', 'Visibility:')}</label>
                 <select name="visibility" class="studio-select">
-                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>🔒 ${tr('Riêng tư', 'Private')}</option>
-                  <option value="public" ${state.formContext?.visibility === 'public' ? 'selected' : ''}>🌐 ${tr('Tường công khai', 'Public Wall')}</option>
+                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>${tr('Riêng tư', 'Private')}</option>
+                  <option value="public" ${state.formContext?.visibility === 'public' ? 'selected' : ''}>${tr('Công khai', 'Public')}</option>
                 </select>
               </div>
 
-              <button type="submit" class="btn primary t-label fw-bold" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#0A1628; border:none; padding:7px 14px; min-height:36px; border-radius:8px; box-shadow:0 2px 8px rgba(245,158,11,0.35); display:inline-flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; transition:all 0.15s ease;">
+              <button type="submit" class="btn primary studio-send">
                 ${icon('send','sm')} ${tr('Gửi Thiệp Tri Ân', 'Send Card')}
               </button>
             </div>

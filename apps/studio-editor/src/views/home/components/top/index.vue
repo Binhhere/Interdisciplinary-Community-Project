@@ -1,20 +1,23 @@
 <template>
   <Header class="top-header">
     <div class="left">
-      <logo></logo>
-      <Divider type="vertical" />
+      <template v-if="!isInIframe">
+        <logo></logo>
+        <Divider type="vertical" />
+      </template>
       <history></history>
 
       <!-- Canva Editable Document Title -->
       <input
         v-model="projectTitle"
+        v-if="!isInIframe"
         class="canva-title-input"
         placeholder="Đặt tên thiết kế..."
         title="Nhấp để đổi tên thiết kế"
       />
 
       <!-- Cloud status next to Title -->
-      <span class="cloud-status" title="Tự động lưu vào hệ thống">
+      <span v-if="!isInIframe" class="cloud-status" title="Tự động lưu vào hệ thống">
         <span class="pulse-dot"></span>
         <Icon type="ios-cloud-done" size="14" color="#10B981" />
         <span class="status-text">Đã lưu</span>

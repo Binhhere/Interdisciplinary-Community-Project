@@ -1,0 +1,141 @@
+/* === REDESIGN V3: unified palette, compact studio command bar, touch targets === */
+:root {
+  --accent: #8A4B14;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #F5EBDD;
+}
+:root:not([data-night="true"])[data-concept="espresso"] {
+  --page: #F5F4F1;
+  --soft: #F1EFEA;
+  --line: #E5E2DC;
+}
+
+/* Desktop: tighter page rhythm, readable measure */
+@media (min-width: 769px) and (max-width: 1280px) {
+  .page { padding: 24px; }
+}
+@media (min-width: 1281px) {
+  .page { max-width: 1360px; }
+}
+
+/* Sub-pages already carry their own back link on desktop */
+@media (min-width: 769px) {
+  .morph-back-btn { display: none !important; }
+}
+
+/* Topbar icon buttons: 44px touch targets */
+.morph-header .icon-btn,
+.morph-header .topnav-btn,
+.morph-header button[aria-label] {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* News category pill: palette-aligned active state */
+.category-pill-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+
+/* === Studio command bar (card / birthday designer) === */
+.studio-header-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.studio-mode-pills {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.studio-mode-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 13px/20px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.studio-mode-btn:hover { background: var(--surface); color: var(--ink); }
+.studio-mode-btn.is-active { background: var(--primary); color: var(--on-primary); }
+.studio-mode-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.studio-controls-row {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.studio-field { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.studio-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.studio-header-card .studio-select {
+  padding: 12px;
+  line-height: 20px;
+  max-width: 230px;
+}
+.studio-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 13px/20px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter .15s ease, transform .15s ease;
+}
+.studio-send:hover { filter: brightness(1.1); }
+.studio-send:active { transform: scale(.98); }
+.studio-send:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 1024px) {
+  .studio-mode-btn { min-height: 44px; }
+}
+@media (max-width: 768px) {
+  .studio-header-card { padding: 8px 10px; gap: 8px; }
+  .studio-header-card .studio-select { padding: 12px !important; }
+  .btn { min-height: 44px; }
+  .studio-send { min-height: 44px; }
+}
+
+/* === Mobile: 44px targets, compact FAB === */
+html[data-mobile="true"] .m-chip,
+html[data-mobile="true"] .m-seg-btn,
+html[data-mobile="true"] .m-filter-pill,
+html[data-mobile="true"] .m-pill-check {
+  min-height: 44px;
+}
+html[data-mobile="true"] .m-fab {
+  width: 52px;
+  min-height: 52px;
+  padding: 0;
+  justify-content: center;
+}
+html[data-mobile="true"] .m-fab > span { display: none; }
+html[data-mobile="true"] .m-has-fab { padding-bottom: 96px; }
+
+@media (max-width: 768px) {
+  .btn.sm, .btn.xs, .btn.small { min-height: 44px; }
+}

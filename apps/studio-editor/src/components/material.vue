@@ -332,13 +332,13 @@ const addStickerToCanvas = (sticker) => {
     transition: all 0.2s ease;
 
     &:hover {
-      border-color: #1f385c;
-      color: #1f385c;
+      border-color: #8a4b14;
+      color: #8a4b14;
     }
 
     &.active {
-      background: #1f385c;
-      border-color: #1f385c;
+      background: #18181B;
+      border-color: #8a4b14;
       color: #ffffff;
       box-shadow: 0 2px 6px rgba(31, 56, 92, 0.2);
     }
@@ -364,7 +364,7 @@ const addStickerToCanvas = (sticker) => {
     user-select: none;
 
     &:hover {
-      border-color: #1f385c;
+      border-color: #8a4b14;
       transform: translateY(-2px);
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
 

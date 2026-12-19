@@ -155,7 +155,7 @@ const onSelectZoom = (name) => {
 
   &:hover {
     background: #f1f5f9;
-    color: #1f385c;
+    color: #8a4b14;
   }
 
   &:active {
@@ -179,7 +179,7 @@ const onSelectZoom = (name) => {
 
   &:hover {
     background: #f1f5f9;
-    color: #1f385c;
+    color: #8a4b14;
   }
 
   &:active {

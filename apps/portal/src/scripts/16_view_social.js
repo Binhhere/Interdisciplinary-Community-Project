@@ -588,32 +588,29 @@ function renderBirthday() {
       <div class="studio-page-layout" style="display:flex; flex-direction:column; width:100%; height:100%; flex:1 1 0%; min-height:0; overflow:hidden; gap:8px;">
         <!-- TOP STUDIO COMMAND BAR -->
         <form id="birthday-form" novalidate style="margin:0; display:flex; flex-direction:column; flex:1 1 0%; height:100%; min-height:0; overflow:hidden; gap:8px;">
-          <div class="studio-header-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; padding:10px 16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.04); flex-shrink:0;">
+          <div class="studio-header-card">
             ${mobileOnlyFast ? '' : `
             <!-- STUDIO MODE SELECTOR (DESKTOP ONLY) -->
-            <div class="studio-mode-pills row gap4 items-center wrap" style="background:var(--page); padding:3px 6px; border-radius:8px; border:1px solid var(--line); flex-shrink:0;">
-              <button type="button" class="btn ${editorMode === 'canva' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="canva" style="padding:5px 9px;">
-                🎨 Canva Studio
+            <div class="studio-mode-pills" role="tablist">
+              <button type="button" role="tab" aria-selected="${editorMode === 'canva'}" class="studio-mode-btn desktop-card-mode${editorMode === 'canva' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="canva">
+                ${tr('Thiết kế thiệp', 'Designer')}
               </button>
-              <button type="button" class="btn ${editorMode === 'fast' ? 'primary' : 'ghost'} xs t-caption fw-semibold" data-action="switch-card-editor-mode" data-mode="fast" style="padding:5px 9px;">
-                ⚡ ${tr('Soạn thiệp nhanh', 'Quick Card')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'fast'}" class="studio-mode-btn${editorMode === 'fast' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="fast">
+                ${tr('Soạn nhanh', 'Quick Card')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_zodiac' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_zodiac" style="padding:5px 9px;">
-                ⭐ ${tr('Bản Đồ Sao', 'Star Map')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_zodiac'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_zodiac' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_zodiac">
+                ${tr('Bản đồ sao', 'Star Map')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_cartoon' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_cartoon" style="padding:5px 9px;">
-                🎉 ${tr('Pháo Giấy Động', 'Confetti Pop')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_cartoon'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_cartoon' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_cartoon">
+                ${tr('Pháo giấy', 'Confetti')}
               </button>
             </div>
-
-            <!-- VERTICAL SEPARATOR -->
-            <div class="portal-cmd-sep" style="width:1px; height:24px; background:var(--line); flex-shrink:0;"></div>
             `}
 
             <!-- CONTROLS: RECIPIENT & GIFT & SUBMIT CTA -->
-            <div class="row gap12 items-center wrap studio-controls-row" style="flex:1 1 auto; justify-content:flex-end;">
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label for="wish-recipient" class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Người nhận:', 'To:')}</label>
+            <div class="studio-controls-row">
+              <div class="studio-field">
+                <label for="wish-recipient" class="studio-label">${tr('Người nhận:', 'To:')}</label>
                 <select id="wish-recipient" name="recipient" data-action="sync-wish-recipient-select" class="studio-select">
                   ${db.people.filter(p => p.id !== u.id).map(p => `
                     <option value="${p.id}" ${p.id === recipient ? 'selected' : ''}>
@@ -623,8 +620,8 @@ function renderBirthday() {
                 </select>
               </div>
 
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Món quà:', 'Gift:')}</label>
+              <div class="studio-field">
+                <label class="studio-label">${tr('Món quà:', 'Gift:')}</label>
                 <select name="gift" class="studio-select">
                   ${S.birthday.gifts.map((gift, i) => `
                     <option value="${i}" ${i === 0 ? 'selected' : ''}>${esc(gift)}</option>
@@ -632,7 +629,7 @@ function renderBirthday() {
                 </select>
               </div>
 
-              <button type="submit" class="btn primary t-label fw-bold" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#0A1628; border:none; padding:7px 14px; min-height:36px; border-radius:8px; box-shadow:0 2px 8px rgba(245,158,11,0.35); display:inline-flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; transition:all 0.15s ease;">
+              <button type="submit" class="btn primary studio-send">
                 ${icon('send','sm')} ${tr('Gửi Lời Chúc', 'Send Wish')}
               </button>
             </div>
@@ -1020,7 +1017,7 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
               <div class="field">
                 <label for="card-visibility">${tr('Phạm vi hiển thị', 'Visibility')}</label>
                 <select id="card-visibility" name="visibility">
-                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>🔒 ${tr('Riêng tư', 'Private')}</option>
+                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>${tr('Riêng tư', 'Private')}</option>
                   <option value="public" ${state.formContext?.visibility === 'public' ? 'selected' : ''}>🌐 ${tr('Tường công khai (chờ duyệt)', 'Public Wall (pending approval)')}</option>
                 </select>
               </div>
@@ -1059,32 +1056,29 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
       <div class="studio-page-layout" style="display:flex; flex-direction:column; width:100%; height:100%; flex:1 1 0%; min-height:0; overflow:hidden; gap:8px;">
         <!-- TOP STUDIO COMMAND BAR -->
         <form id="card-form" data-editor-mode="${editorMode}" novalidate style="margin:0; display:flex; flex-direction:column; flex:1 1 0%; height:100%; min-height:0; overflow:hidden; gap:8px;">
-          <div class="studio-header-card" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; padding:10px 16px; background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.04); flex-shrink:0;">
+          <div class="studio-header-card">
             ${mobileOnlyFast ? '' : `
             <!-- STUDIO MODE SELECTOR (DESKTOP ONLY) -->
-            <div class="studio-mode-pills row gap4 items-center wrap" style="background:var(--page); padding:3px 6px; border-radius:8px; border:1px solid var(--line); flex-shrink:0;">
-              <button type="button" class="btn ${editorMode === 'canva' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="canva" style="padding:5px 9px;">
-                🎨 Canva Studio
+            <div class="studio-mode-pills" role="tablist">
+              <button type="button" role="tab" aria-selected="${editorMode === 'canva'}" class="studio-mode-btn desktop-card-mode${editorMode === 'canva' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="canva">
+                ${tr('Thiết kế thiệp', 'Designer')}
               </button>
-              <button type="button" class="btn ${editorMode === 'fast' ? 'primary' : 'ghost'} xs t-caption fw-semibold" data-action="switch-card-editor-mode" data-mode="fast" style="padding:5px 9px;">
-                ⚡ ${tr('Soạn thiệp nhanh', 'Quick Card')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'fast'}" class="studio-mode-btn${editorMode === 'fast' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="fast">
+                ${tr('Soạn nhanh', 'Quick Card')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_zodiac' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_zodiac" style="padding:5px 9px;">
-                ⭐ ${tr('Bản Đồ Sao', 'Star Map')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_zodiac'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_zodiac' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_zodiac">
+                ${tr('Bản đồ sao', 'Star Map')}
               </button>
-              <button type="button" class="btn ${editorMode === 'interactive_cartoon' ? 'primary' : 'ghost'} xs t-caption fw-semibold desktop-card-mode" data-action="switch-card-editor-mode" data-mode="interactive_cartoon" style="padding:5px 9px;">
-                🎁 ${tr('Hộp Quà Động', 'Animated Gift')}
+              <button type="button" role="tab" aria-selected="${editorMode === 'interactive_cartoon'}" class="studio-mode-btn desktop-card-mode${editorMode === 'interactive_cartoon' ? ' is-active' : ''}" data-action="switch-card-editor-mode" data-mode="interactive_cartoon">
+                ${tr('Hộp quà', 'Gift Box')}
               </button>
             </div>
-
-            <!-- VERTICAL SEPARATOR -->
-            <div class="portal-cmd-sep" style="width:1px; height:24px; background:var(--line); flex-shrink:0;"></div>
             `}
 
             <!-- CONTROLS: RECIPIENT & VISIBILITY & SUBMIT CTA -->
-            <div class="row gap12 items-center wrap studio-controls-row" style="flex:1 1 auto; justify-content:flex-end;">
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label for="card-recipient" class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Người nhận:', 'To:')}</label>
+            <div class="studio-controls-row">
+              <div class="studio-field">
+                <label for="card-recipient" class="studio-label">${tr('Người nhận:', 'To:')}</label>
                 <select id="card-recipient" name="recipient" class="studio-select">
                   ${db.people.filter(p => p.id !== u.id).map(p => `
                     <option value="${p.id}" ${p.id === recipient ? 'selected' : ''}>
@@ -1094,15 +1088,15 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
                 </select>
               </div>
 
-              <div class="row gap8 items-center" style="min-width:0;">
-                <label class="form-label" style="color:var(--ink-light); white-space:nowrap; flex-shrink:0;">${tr('Phạm vi:', 'Visibility:')}</label>
+              <div class="studio-field">
+                <label class="studio-label">${tr('Phạm vi:', 'Visibility:')}</label>
                 <select name="visibility" class="studio-select">
-                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>🔒 ${tr('Riêng tư', 'Private')}</option>
-                  <option value="public" ${state.formContext?.visibility === 'public' ? 'selected' : ''}>🌐 ${tr('Tường công khai', 'Public Wall')}</option>
+                  <option value="private" ${state.formContext?.visibility !== 'public' ? 'selected' : ''}>${tr('Riêng tư', 'Private')}</option>
+                  <option value="public" ${state.formContext?.visibility === 'public' ? 'selected' : ''}>${tr('Công khai', 'Public')}</option>
                 </select>
               </div>
 
-              <button type="submit" class="btn primary t-label fw-bold" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#0A1628; border:none; padding:7px 14px; min-height:36px; border-radius:8px; box-shadow:0 2px 8px rgba(245,158,11,0.35); display:inline-flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; transition:all 0.15s ease;">
+              <button type="submit" class="btn primary studio-send">
                 ${icon('send','sm')} ${tr('Gửi Thiệp Tri Ân', 'Send Card')}
               </button>
             </div>

@@ -355,7 +355,7 @@ const applyPreset = (preset) => {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 
     &:hover {
-      border-color: #1f385c;
+      border-color: #8a4b14;
       background: #f8fafc;
       transform: translateY(-1px);
       box-shadow: 0 4px 12px rgba(31, 56, 92, 0.08);
@@ -403,7 +403,7 @@ const applyPreset = (preset) => {
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
     &:hover {
-      border-color: #1f385c;
+      border-color: #8a4b14;
       transform: translateY(-2px);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
     }
