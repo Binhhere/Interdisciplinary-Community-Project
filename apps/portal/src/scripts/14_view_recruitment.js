@@ -2242,11 +2242,27 @@ async function submitApplication(form) {
     const candDisp = tx(a.candidate);
     const jobTitleDisp = tx(S.jobs[a.job]?.title || '');
 
+    const historyMarkup = () => `<div class="recruit-timeline application-history">
+      ${(a.history || []).map(h => {
+        const status = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to || h.step || '', cls: 'st-slate' };
+        return `<div class="timeline-item">
+          <div class="timeline-dot ${status.cls}"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <span class="badge ${status.cls}">${esc(status.label)}</span>
+              <span class="timeline-actor">${esc(h.by ? personName(h.by) : tr('Hệ thống', 'System'))}</span>
+              <span class="timeline-date num">${dateLabel(h.at || h.date)}</span>
+            </div>
+            ${h.note ? `<div class="timeline-note">${esc(tx(h.note))}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       const fb = (isRec || hrStaff(u)) ? ('job-detail/' + a.job) : 'recruitment';
       return `
-        <div class="m-page m-has-sticky-footer">
-          ${mSubpageHeader({ title: candDisp, fallback: fb })}
+        <div class="m-page application-detail${primaryCta ? ' m-has-sticky-footer' : ''}">
+          ${mSubpageHeader({ title: S.recruitment.applicationTitle, fallback: fb })}
           <div class="m-sub-body">
             <div class="m-detail-meta">
               <div class="between items-center gap8 mb8">
@@ -2266,20 +2282,7 @@ async function submitApplication(form) {
             ${renderFitScoreSection(a, getJobs()[a.job], hrStaff(u))}
             ${isRec ? `
               <div class="m-section-head" style="padding:12px 0 6px;background:transparent"><h3>${tr('Lịch sử xử lý', 'Processing History')}</h3></div>
-              <div class="m-flat-list" style="border-radius:12px;border:1px solid var(--line);overflow:hidden">
-                ${(a.history || []).map(h => {
-                  const toSt = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to, cls: 'st-slate' };
-                  return `
-                    <div class="m-flat-row" style="cursor:default">
-                      <div class="m-flat-body">
-                        <span class="m-flat-top"><span class="badge ${toSt.cls}">${esc(toSt.label)}</span><span class="caption muted num">${dateLabel(h.at || h.date)}</span></span>
-                        <strong class="m-flat-title">${esc(tx(h.note) || personName(h.by || tr('Hệ thống', 'System')))}</strong>
-                        <span class="caption muted">${esc(personName(h.by || tr('Hệ thống', 'System')))}</span>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+              ${historyMarkup()}
               ${!isTerminal ? `
                 <div class="row gap8 wrap mt14">
                   <button type="button" class="btn ghost ${inlineMode==='info'?'active':''}" data-action="toggle-recruit-inline" data-mode="info">${icon('clock','xs')} ${tr('Bổ sung', 'Request Info')}</button>
@@ -2313,10 +2316,10 @@ async function submitApplication(form) {
       `;
     }
     return `
-      <div class="subpage-container">
-        ${backRow(candDisp + ' · ' + (jobTitleDisp || tr('Ứng viên', 'Candidate')), (isRec || hrStaff(u)) ? ('job-detail/' + a.job) : 'recruitment')}
-        <div class="panel panel-pad mb20">
-          <div class="between wrap mb20">
+      <div class="subpage-container application-detail">
+        ${backRow(S.recruitment.applicationTitle, (isRec || hrStaff(u)) ? ('job-detail/' + a.job) : 'recruitment')}
+        <div class="panel panel-pad mb20 application-sheet">
+          <div class="between wrap mb20 application-identity">
             <div>
               <h2 style="margin:0 0 6px 0">${esc(candDisp)}</h2>
               <p class="small muted">${esc(jobTitleDisp)} · ${a.type==='internal'?S.recruitment.internal:S.recruitment.external}</p>
@@ -2324,7 +2327,7 @@ async function submitApplication(form) {
             ${applicationStatusBadge(a)}
           </div>
 
-          <dl class="detail-facts mb24">
+          <dl class="detail-facts mb24 application-facts">
             <dt>${S.recruitment.referrer}</dt><dd>${esc(personName(a.owner))}</dd>
             <dt>${S.common.date}</dt><dd class="num">${dateLabel(a.date)}</dd>
             ${a.type==='external'?`
@@ -2338,26 +2341,9 @@ async function submitApplication(form) {
 
           ${isRec ? `
             <div class="section-heading">
-              <h4>${tr('Lịch sử trạng thái xử lý', 'Processing History')}</h4>
+              <h4>${tr('Lịch sử xử lý', 'Processing History')}</h4>
             </div>
-            <div class="recruit-timeline mb24">
-              ${(a.history || []).map((h, i) => {
-                const toSt = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to, cls: 'st-slate' };
-                return `
-                  <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                      <div class="timeline-header">
-                        <span class="timeline-actor"><strong>${esc(personName(h.by || tr('Hệ thống', 'System')))}</strong></span>
-                        <span class="timeline-action badge ${toSt.cls}">${esc(toSt.label)}</span>
-                        <span class="timeline-date num">${dateLabel(h.at || h.date)}</span>
-                      </div>
-                      ${h.note ? `<div class="timeline-note">${esc(tx(h.note))}</div>` : ''}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
+            ${historyMarkup()}
 
             ${!isTerminal ? `
               <div class="row gap8 wrap mt20">
@@ -2428,9 +2414,7 @@ async function submitApplication(form) {
                   </form>
                 </div>
               ` : ''}
-            ` : `
-              <div class="notice mt16">${tr('Hồ sơ đã kết thúc luồng xử lý và hoàn tất tuyển dụng.', 'Application workflow has been completed and locked.')}</div>
-            `}
+            ` : ''}
           ` : ''}
         </div>
       </div>

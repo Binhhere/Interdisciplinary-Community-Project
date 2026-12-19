@@ -1,40 +1,20 @@
 function ticketStepperMarkup(t) {
-    const cw = ticketClosureWindow(t);
-    const steps = [
-      { label: S.tickets.stepper[0], sub: dateLabel(t.created) },
-      { label: S.tickets.stepper[1], sub: t.received ? (t.receivedAt ? dateLabel(t.receivedAt) : S.tickets.received) : S.tickets.waitingReceive },
-      { label: S.tickets.stepper[2], sub: t.status === 'waiting' ? tr('Tạm dừng SLA', 'SLA Paused') : (['progress','waiting','done'].includes(t.status) || t.pendingClosure ? tr('Đang giải quyết', 'In progress') : tr('Chưa xử lý', 'Pending')) },
-      { label: S.tickets.stepper[3], sub: t.pendingClosure && cw ? (cw.remaining <= 0 ? tr('Tự đóng hôm nay', 'Auto-closes today') : tr(`Còn ${cw.remaining}/${cw.limit} ngày`, `${cw.remaining}/${cw.limit}d left`)) : (t.status === 'done' ? (t.autoClosed ? tr('Tự đóng (3 ngày)', 'Auto-closed (3d)') : tr('Đã nghiệm thu', 'Confirmed')) : tr('Chưa đến', 'Pending')) },
-      { label: S.tickets.stepper[4], sub: t.status === 'done' ? (t.lockedAt ? dateLabel(t.lockedAt) : tr('Hoàn tất', 'Completed')) : tr('Đang mở', 'Open') }
-    ];
-    let activeIdx = 0;
-    if (t.status === 'new') activeIdx = t.received ? 1 : 0;
-    else if (t.status === 'assigned') activeIdx = 1;
-    else if (t.status === 'progress' || t.status === 'waiting') activeIdx = 2;
-    if (t.pendingClosure) activeIdx = 3;
-    if (t.status === 'done') activeIdx = 4;
-
+    // Assignment alone does not confirm intake. A pending closure still needs sign-off.
+    const completed = t.status === 'done' ? S.tickets.stepper.length
+      : t.pendingClosure ? 3
+      : t.received || ['progress', 'waiting'].includes(t.status) ? 2 : 1;
     return `
-      <div class="ticket-stepper-wrap mb20">
-        <div class="ticket-stepper">
-          ${steps.map((st, i) => {
-            const isDone = i < activeIdx || (i === activeIdx && t.status === 'done');
-            const isCurrent = i === activeIdx && t.status !== 'done';
-            const isPaused = isCurrent && t.status === 'waiting';
-            return `
-              <div class="step-item ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''} ${isPaused ? 'paused' : ''}">
-                <div class="step-circle">${isDone ? icon('checkCircle','sm') : (i + 1)}</div>
-                <div class="step-content">
-                  <span class="step-label">${esc(st.label)}</span>
-                  <span class="step-sub">${esc(st.sub)}</span>
-                </div>
-                ${i < steps.length - 1 ? '<div class="step-connector"></div>' : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
+      <ol class="ticket-stepper" role="list" aria-label="${tr('Tiến trình phiếu', 'Ticket progress')}">
+        ${S.tickets.stepper.map((label, i) => {
+          const done = i < completed;
+          const status = done ? tr('Đã xử lý', 'Completed') : tr('Chưa xử lý', 'Pending');
+          return `
+            <li class="ticket-stage${done ? ' is-complete' : ''}" title="${esc(status)}">
+              <span class="ticket-stage-mark" aria-hidden="true">${done ? icon('check', 'xs') : ''}</span>
+              <span>${esc(label)}<span class="sr-only"> · ${esc(status)}</span></span>
+            </li>`;
+        }).join('')}
+      </ol>`;
   }
 // === TICKET MODULE: LISTS, DETAILS, WORKFLOW & SLA ===
 function statusBadge(t) {
@@ -712,8 +692,6 @@ function openTicketTimelineSheet(id) {
     const showDeptReceive = canDeptReceiveTicket(t, u);
     const cw = ticketClosureWindow(t);
     const escInfo = ticketEscalationInfo(t);
-    const stepIdx = t.status === 'done' ? 4 : (t.pendingClosure || t.status === 'waiting' ? 3 : (t.received ? 2 : 1));
-    const stepLabel = S.tickets.states[t.status] || t.status;
     const rightHtml = `
       <button type="button" class="m-icon-btn" data-action="copy-code" data-code="${esc(t.code)}" aria-label="${esc(tr(`Sao chép mã ${t.code}`, `Copy code ${t.code}`))}">${icon('copy', 'sm')}</button>
     `;
@@ -747,11 +725,11 @@ function openTicketTimelineSheet(id) {
           ` : ''}
         </div>
 
+        <div class="ticket-mobile-progress">${ticketStepperMarkup(t)}</div>
         <button type="button" class="m-flat-row" data-action="m-open-ticket-timeline" data-id="${esc(t.id)}">
           <span class="m-flat-ico">${icon('clock', 'sm')}</span>
           <span class="m-flat-body">
-            <strong class="m-flat-title">${tr(`Tiến trình: Bước ${stepIdx}/4 · ${stepLabel}`, `Progress: Step ${stepIdx}/4 · ${stepLabel}`)}</strong>
-            <span class="m-flat-meta"><span>${esc(slaInlineMarkup(t, s).replace(/<[^>]+>/g, ''))}</span><span>${tr('Xem lịch sử', 'View history')}</span></span>
+            <span class="m-flat-meta"><span>${esc(slaInlineMarkup(t, s).replace(/<[^>]+>/g, ''))}</span><strong>${tr('Xem lịch sử', 'View history')}</strong></span>
           </span>
         </button>
 

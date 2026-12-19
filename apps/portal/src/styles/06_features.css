@@ -218,99 +218,94 @@
   background: var(--line);
 }
 .ticket-detail-title {
+  margin: 10px 0 14px;
   font-size: 20px;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.4;
 }
 
-/* Stepper Component */
-.ticket-stepper-wrap {
-  padding: 16px 20px;
-  background: var(--page);
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-  margin-bottom: 24px;
-  overflow-x: auto;
-}
+/* Ticket milestones. Only completed work fills the track. */
 .ticket-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 580px;
-  position: relative;
+  --ticket-fill: #08775b;
+  --ticket-track: color-mix(in srgb, var(--muted) 14%, var(--surface));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
-.step-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  position: relative;
-  flex: 1;
+[data-night="true"] .ticket-stepper {
+  --ticket-fill: #15755f;
+  --ticket-track: #29394a;
 }
-.step-item:last-child {
-  flex: 0 0 auto;
-}
-.step-circle {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+.ticket-stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 4px;
+  text-align: center;
+  background: var(--ticket-track);
+  color: var(--text);
+  font-size: .875rem;
   font-weight: 600;
-  background: var(--surface);
-  border: 2px solid var(--line);
-  color: var(--muted);
-  flex-shrink: 0;
-  transition: all .2s;
+  line-height: 1.3;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
 }
-.step-item.done .step-circle {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
+.ticket-stage:first-child { border-radius: 12px 4px 4px 12px; }
+.ticket-stage:last-child { border-radius: 4px 12px 12px 4px; }
+.ticket-stage-mark {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
 }
-.step-item.current .step-circle {
-  background: var(--surface);
-  border-color: var(--primary);
-  color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+.ticket-stage.is-complete {
+  color: white;
+  background: var(--ticket-fill);
 }
-.step-item.paused .step-circle {
-  background: #FFF8E1;
-  border-color: #FFA000;
-  color: #B26A00;
+.ticket-stage.is-complete .ticket-stage-mark {
+  color: var(--ticket-fill);
+  border: none;
+  background: white;
 }
-.step-content {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.ticket-stage-mark svg { width: 12px; height: 12px; stroke-width: 3; }
+.ticket-mobile-progress { padding: 12px; background: var(--surface); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .ticket-stage.is-complete {
+    animation-name: ticket-fill-in;
+    animation-duration: 180ms;
+    animation-timing-function: ease-out;
+    animation-fill-mode: backwards;
+  }
+  .ticket-stage.is-complete:nth-child(2) { animation-delay: 100ms; }
+  .ticket-stage.is-complete:nth-child(3) { animation-delay: 200ms; }
+  .ticket-stage.is-complete:nth-child(4) { animation-delay: 300ms; }
+  .ticket-stage.is-complete:nth-child(5) { animation-delay: 400ms; }
 }
-.step-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
+@keyframes ticket-fill-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
-.step-item.done .step-label,
-.step-item.current .step-label {
-  color: var(--ink);
+@media (max-width: 768px) {
+  .ticket-stepper { gap: 3px; }
+  .ticket-stage {
+    flex-direction: column;
+    justify-content: start;
+    padding: 9px 3px;
+    font-size: .75rem;
+    gap: 6px;
+    text-wrap: balance;
+  }
 }
-.step-sub {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.step-connector {
-  flex: 1;
-  height: 2px;
-  background: var(--line);
-  margin: 0 12px;
-}
-.step-item.done .step-connector {
-  background: var(--primary);
-}
-
 /* 2-Column Grid & Context Rail */
 .detail-layout {
   display: grid;

@@ -4112,27 +4112,62 @@
     background: var(--soft);
   }
 
-  [data-night="true"] .citation-pill,
-  [data-night="true"] .crema-followup-chip {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.16);
-    color: #f3f4f6;
+  /* Differentiate the chat, history and composer without changing the portal theme. */
+  [data-night="true"] .crema-workspace {
+    --surface: #151B24;
+    --soft: #283444;
+    --line: #445368;
+    --ink: #F6F7FA;
+    --text: #EDF1F7;
+    --muted: #BECCDC;
+    --crema-500: #F5B759;
+    --crema-600: #FFCD84;
+    --crema-100: rgba(245, 183, 89, .15);
+    --crema-composer: #303D4E;
   }
-
-  [data-night="true"] .citation-pill.is-open {
-    background: rgba(200, 122, 59, 0.22);
-    border-color: #e29d5e;
-    color: #ffd8b5;
+  [data-night="true"] .crema-left-sidebar { --soft: #202B3A; }
+  [data-night="true"] .crema-canvas-topbar { --surface: #1D2633; }
+  [data-night="true"] .crema-workspace :is(.crema-conv-row.is-active, .crema-nav-btn.active) {
+    background: #38495F !important;
+    box-shadow: inset 3px 0 var(--crema-500);
   }
-
-  [data-night="true"] .citation-inline-drawer {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.14);
+  [data-night="true"] .crema-workspace .user-msg .user-bubble {
+    background: #344E6C !important;
   }
-
-  [data-night="true"] .citation-quote-box {
-    background: rgba(255, 255, 255, 0.05);
-    color: #f3f4f6;
+  [data-night="true"] .crema-workspace :is(.crema-hero-form, .crema-dock-form, .m-crema-pill-form) {
+    background: var(--crema-composer) !important;
+    --line: #8192A9;
+  }
+  [data-night="true"] .crema-workspace .crema-pill:hover {
+    background: #3B4C61 !important;
+  }
+  [data-night="true"] .crema-workspace .citation-pill {
+    background: #3C3022;
+    color: #FFDA9D;
+    border-color: #B5884F;
+  }
+  [data-night="true"] .crema-workspace .citation-pill:is(:hover, .is-open) {
+    background: #F5BF72;
+    color: #221A11;
+    border-color: #FFDC9F;
+  }
+  [data-night="true"] .crema-workspace .citation-inline-drawer {
+    background: #222D3D;
+    border-color: #53657E;
+  }
+  [data-night="true"] .crema-workspace .citation-quote-box {
+    background: #413529;
+    border-color: var(--crema-500);
+    color: #FFF2DA;
+  }
+  [data-night="true"] .crema-workspace :is(.crema-conv-row, .crema-nav-btn, .conv-row-btn,
+    .crema-attach-menu-item, .citation-pill, .crema-pill) {
+    min-height: 44px !important;
+  }
+  [data-night="true"] .crema-workspace .crema-conv-row { max-height: none !important; }
+  [data-night="true"] #device .crema-workspace :is(.conv-more-btn, .chat-send-btn, .chat-plus-btn, .chat-mic-btn) {
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
 
   @media (max-width: 768px) {
@@ -7458,3 +7493,124 @@
       max-width: 100%;
     }
   }
+
+
+/* Application detail */
+.application-detail .application-sheet {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 18px;
+}
+.application-detail .application-identity {
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.application-detail .application-identity h2,
+.application-detail .m-detail-meta h2 {
+  font-size: clamp(22px, 2.4vw, 32px) !important;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  font-weight: 750;
+}
+.application-detail [data-action="go-back"] { min-height: 44px; }
+.application-detail .application-facts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-columns: none;
+  gap: 4px 18px;
+  padding: 0;
+  font-size: .925rem;
+}
+.application-detail .application-facts dt { color: var(--muted); font-size: .9em; }
+.application-detail .application-facts dd {
+  margin: 0;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+.application-detail .application-facts .btn {
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+.application-detail .fit-score-card {
+  border-radius: 14px;
+  margin: 20px 0 26px;
+  background: color-mix(in srgb, var(--soft) 52%, var(--surface));
+}
+.application-detail .fit-score-grid { margin-top: 16px; }
+.application-detail .fit-score-grid .field select.jb-filter-select {
+  height: auto;
+  min-height: 0;
+  padding: 11px 12px;
+  font-size: 15px;
+  line-height: 22px;
+  background-image: none;
+}
+.application-detail .application-history {
+  display: block;
+  margin: 16px 0 0;
+  border-top: 0;
+  padding: 0;
+}
+.application-detail .application-history .timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 0 14px;
+  margin: 0;
+}
+.application-detail .application-history .timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 18px;
+  bottom: -22px;
+  width: 2px;
+  background: var(--line);
+}
+.application-detail .application-history .timeline-dot {
+  position: relative;
+  inset: auto;
+  width: 14px;
+  height: 14px;
+  margin: 15px 0 0 3px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.application-detail .application-history .timeline-content {
+  padding: 12px 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.application-detail .application-history .timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.application-detail .application-history .timeline-date,
+.application-detail .application-history .timeline-actor {
+  color: var(--muted);
+  font-size: .85em;
+}
+.application-detail .application-history .timeline-actor { margin-right: auto; }
+.application-detail .application-history .timeline-note {
+  margin-top: 8px;
+  padding: 0;
+  background: transparent;
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 768px) {
+  .application-detail .m-detail-meta { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+  .application-detail .application-history .timeline-content { padding: 10px 12px; }
+}

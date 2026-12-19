@@ -689,99 +689,94 @@ body { margin:0; min-height:100%; font-family:var(--font-sans); font-size:var(--
   background: var(--line);
 }
 .ticket-detail-title {
+  margin: 10px 0 14px;
   font-size: 20px;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.4;
 }
 
-/* Stepper Component */
-.ticket-stepper-wrap {
-  padding: 16px 20px;
-  background: var(--page);
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-  margin-bottom: 24px;
-  overflow-x: auto;
-}
+/* Ticket milestones. Only completed work fills the track. */
 .ticket-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 580px;
-  position: relative;
+  --ticket-fill: #08775b;
+  --ticket-track: color-mix(in srgb, var(--muted) 14%, var(--surface));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
-.step-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  position: relative;
-  flex: 1;
+[data-night="true"] .ticket-stepper {
+  --ticket-fill: #15755f;
+  --ticket-track: #29394a;
 }
-.step-item:last-child {
-  flex: 0 0 auto;
-}
-.step-circle {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+.ticket-stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 4px;
+  text-align: center;
+  background: var(--ticket-track);
+  color: var(--text);
+  font-size: .875rem;
   font-weight: 600;
-  background: var(--surface);
-  border: 2px solid var(--line);
-  color: var(--muted);
-  flex-shrink: 0;
-  transition: all .2s;
+  line-height: 1.3;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
 }
-.step-item.done .step-circle {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
+.ticket-stage:first-child { border-radius: 12px 4px 4px 12px; }
+.ticket-stage:last-child { border-radius: 4px 12px 12px 4px; }
+.ticket-stage-mark {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
 }
-.step-item.current .step-circle {
-  background: var(--surface);
-  border-color: var(--primary);
-  color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+.ticket-stage.is-complete {
+  color: white;
+  background: var(--ticket-fill);
 }
-.step-item.paused .step-circle {
-  background: #FFF8E1;
-  border-color: #FFA000;
-  color: #B26A00;
+.ticket-stage.is-complete .ticket-stage-mark {
+  color: var(--ticket-fill);
+  border: none;
+  background: white;
 }
-.step-content {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.ticket-stage-mark svg { width: 12px; height: 12px; stroke-width: 3; }
+.ticket-mobile-progress { padding: 12px; background: var(--surface); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .ticket-stage.is-complete {
+    animation-name: ticket-fill-in;
+    animation-duration: 180ms;
+    animation-timing-function: ease-out;
+    animation-fill-mode: backwards;
+  }
+  .ticket-stage.is-complete:nth-child(2) { animation-delay: 100ms; }
+  .ticket-stage.is-complete:nth-child(3) { animation-delay: 200ms; }
+  .ticket-stage.is-complete:nth-child(4) { animation-delay: 300ms; }
+  .ticket-stage.is-complete:nth-child(5) { animation-delay: 400ms; }
 }
-.step-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
+@keyframes ticket-fill-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
-.step-item.done .step-label,
-.step-item.current .step-label {
-  color: var(--ink);
+@media (max-width: 768px) {
+  .ticket-stepper { gap: 3px; }
+  .ticket-stage {
+    flex-direction: column;
+    justify-content: start;
+    padding: 9px 3px;
+    font-size: .75rem;
+    gap: 6px;
+    text-wrap: balance;
+  }
 }
-.step-sub {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.step-connector {
-  flex: 1;
-  height: 2px;
-  background: var(--line);
-  margin: 0 12px;
-}
-.step-item.done .step-connector {
-  background: var(--primary);
-}
-
 /* 2-Column Grid & Context Rail */
 .detail-layout {
   display: grid;
@@ -5545,27 +5540,62 @@ body { margin:0; min-height:100%; font-family:var(--font-sans); font-size:var(--
     background: var(--soft);
   }
 
-  [data-night="true"] .citation-pill,
-  [data-night="true"] .crema-followup-chip {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.16);
-    color: #f3f4f6;
+  /* Differentiate the chat, history and composer without changing the portal theme. */
+  [data-night="true"] .crema-workspace {
+    --surface: #151B24;
+    --soft: #283444;
+    --line: #445368;
+    --ink: #F6F7FA;
+    --text: #EDF1F7;
+    --muted: #BECCDC;
+    --crema-500: #F5B759;
+    --crema-600: #FFCD84;
+    --crema-100: rgba(245, 183, 89, .15);
+    --crema-composer: #303D4E;
   }
-
-  [data-night="true"] .citation-pill.is-open {
-    background: rgba(200, 122, 59, 0.22);
-    border-color: #e29d5e;
-    color: #ffd8b5;
+  [data-night="true"] .crema-left-sidebar { --soft: #202B3A; }
+  [data-night="true"] .crema-canvas-topbar { --surface: #1D2633; }
+  [data-night="true"] .crema-workspace :is(.crema-conv-row.is-active, .crema-nav-btn.active) {
+    background: #38495F !important;
+    box-shadow: inset 3px 0 var(--crema-500);
   }
-
-  [data-night="true"] .citation-inline-drawer {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.14);
+  [data-night="true"] .crema-workspace .user-msg .user-bubble {
+    background: #344E6C !important;
   }
-
-  [data-night="true"] .citation-quote-box {
-    background: rgba(255, 255, 255, 0.05);
-    color: #f3f4f6;
+  [data-night="true"] .crema-workspace :is(.crema-hero-form, .crema-dock-form, .m-crema-pill-form) {
+    background: var(--crema-composer) !important;
+    --line: #8192A9;
+  }
+  [data-night="true"] .crema-workspace .crema-pill:hover {
+    background: #3B4C61 !important;
+  }
+  [data-night="true"] .crema-workspace .citation-pill {
+    background: #3C3022;
+    color: #FFDA9D;
+    border-color: #B5884F;
+  }
+  [data-night="true"] .crema-workspace .citation-pill:is(:hover, .is-open) {
+    background: #F5BF72;
+    color: #221A11;
+    border-color: #FFDC9F;
+  }
+  [data-night="true"] .crema-workspace .citation-inline-drawer {
+    background: #222D3D;
+    border-color: #53657E;
+  }
+  [data-night="true"] .crema-workspace .citation-quote-box {
+    background: #413529;
+    border-color: var(--crema-500);
+    color: #FFF2DA;
+  }
+  [data-night="true"] .crema-workspace :is(.crema-conv-row, .crema-nav-btn, .conv-row-btn,
+    .crema-attach-menu-item, .citation-pill, .crema-pill) {
+    min-height: 44px !important;
+  }
+  [data-night="true"] .crema-workspace .crema-conv-row { max-height: none !important; }
+  [data-night="true"] #device .crema-workspace :is(.conv-more-btn, .chat-send-btn, .chat-plus-btn, .chat-mic-btn) {
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
 
   @media (max-width: 768px) {
@@ -8891,6 +8921,127 @@ body { margin:0; min-height:100%; font-family:var(--font-sans); font-size:var(--
       max-width: 100%;
     }
   }
+
+
+/* Application detail */
+.application-detail .application-sheet {
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: 18px;
+}
+.application-detail .application-identity {
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.application-detail .application-identity h2,
+.application-detail .m-detail-meta h2 {
+  font-size: clamp(22px, 2.4vw, 32px) !important;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  font-weight: 750;
+}
+.application-detail [data-action="go-back"] { min-height: 44px; }
+.application-detail .application-facts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-columns: none;
+  gap: 4px 18px;
+  padding: 0;
+  font-size: .925rem;
+}
+.application-detail .application-facts dt { color: var(--muted); font-size: .9em; }
+.application-detail .application-facts dd {
+  margin: 0;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+.application-detail .application-facts .btn {
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+.application-detail .fit-score-card {
+  border-radius: 14px;
+  margin: 20px 0 26px;
+  background: color-mix(in srgb, var(--soft) 52%, var(--surface));
+}
+.application-detail .fit-score-grid { margin-top: 16px; }
+.application-detail .fit-score-grid .field select.jb-filter-select {
+  height: auto;
+  min-height: 0;
+  padding: 11px 12px;
+  font-size: 15px;
+  line-height: 22px;
+  background-image: none;
+}
+.application-detail .application-history {
+  display: block;
+  margin: 16px 0 0;
+  border-top: 0;
+  padding: 0;
+}
+.application-detail .application-history .timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 0 14px;
+  margin: 0;
+}
+.application-detail .application-history .timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 18px;
+  bottom: -22px;
+  width: 2px;
+  background: var(--line);
+}
+.application-detail .application-history .timeline-dot {
+  position: relative;
+  inset: auto;
+  width: 14px;
+  height: 14px;
+  margin: 15px 0 0 3px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.application-detail .application-history .timeline-content {
+  padding: 12px 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.application-detail .application-history .timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.application-detail .application-history .timeline-date,
+.application-detail .application-history .timeline-actor {
+  color: var(--muted);
+  font-size: .85em;
+}
+.application-detail .application-history .timeline-actor { margin-right: auto; }
+.application-detail .application-history .timeline-note {
+  margin-top: 8px;
+  padding: 0;
+  background: transparent;
+  font-size: .875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 768px) {
+  .application-detail .m-detail-meta { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+  .application-detail .application-history .timeline-content { padding: 10px 12px; }
+}
 
 
 /* === STYLESHEET: 08_responsive.css === */
@@ -18608,42 +18759,22 @@ function renderHome() {
 
 // === MODULE: 12_view_tickets.js ===
 function ticketStepperMarkup(t) {
-    const cw = ticketClosureWindow(t);
-    const steps = [
-      { label: S.tickets.stepper[0], sub: dateLabel(t.created) },
-      { label: S.tickets.stepper[1], sub: t.received ? (t.receivedAt ? dateLabel(t.receivedAt) : S.tickets.received) : S.tickets.waitingReceive },
-      { label: S.tickets.stepper[2], sub: t.status === 'waiting' ? tr('Tạm dừng SLA', 'SLA Paused') : (['progress','waiting','done'].includes(t.status) || t.pendingClosure ? tr('Đang giải quyết', 'In progress') : tr('Chưa xử lý', 'Pending')) },
-      { label: S.tickets.stepper[3], sub: t.pendingClosure && cw ? (cw.remaining <= 0 ? tr('Tự đóng hôm nay', 'Auto-closes today') : tr(`Còn ${cw.remaining}/${cw.limit} ngày`, `${cw.remaining}/${cw.limit}d left`)) : (t.status === 'done' ? (t.autoClosed ? tr('Tự đóng (3 ngày)', 'Auto-closed (3d)') : tr('Đã nghiệm thu', 'Confirmed')) : tr('Chưa đến', 'Pending')) },
-      { label: S.tickets.stepper[4], sub: t.status === 'done' ? (t.lockedAt ? dateLabel(t.lockedAt) : tr('Hoàn tất', 'Completed')) : tr('Đang mở', 'Open') }
-    ];
-    let activeIdx = 0;
-    if (t.status === 'new') activeIdx = t.received ? 1 : 0;
-    else if (t.status === 'assigned') activeIdx = 1;
-    else if (t.status === 'progress' || t.status === 'waiting') activeIdx = 2;
-    if (t.pendingClosure) activeIdx = 3;
-    if (t.status === 'done') activeIdx = 4;
-
+    // Assignment alone does not confirm intake. A pending closure still needs sign-off.
+    const completed = t.status === 'done' ? S.tickets.stepper.length
+      : t.pendingClosure ? 3
+      : t.received || ['progress', 'waiting'].includes(t.status) ? 2 : 1;
     return `
-      <div class="ticket-stepper-wrap mb20">
-        <div class="ticket-stepper">
-          ${steps.map((st, i) => {
-            const isDone = i < activeIdx || (i === activeIdx && t.status === 'done');
-            const isCurrent = i === activeIdx && t.status !== 'done';
-            const isPaused = isCurrent && t.status === 'waiting';
-            return `
-              <div class="step-item ${isDone ? 'done' : ''} ${isCurrent ? 'current' : ''} ${isPaused ? 'paused' : ''}">
-                <div class="step-circle">${isDone ? icon('checkCircle','sm') : (i + 1)}</div>
-                <div class="step-content">
-                  <span class="step-label">${esc(st.label)}</span>
-                  <span class="step-sub">${esc(st.sub)}</span>
-                </div>
-                ${i < steps.length - 1 ? '<div class="step-connector"></div>' : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
+      <ol class="ticket-stepper" role="list" aria-label="${tr('Tiến trình phiếu', 'Ticket progress')}">
+        ${S.tickets.stepper.map((label, i) => {
+          const done = i < completed;
+          const status = done ? tr('Đã xử lý', 'Completed') : tr('Chưa xử lý', 'Pending');
+          return `
+            <li class="ticket-stage${done ? ' is-complete' : ''}" title="${esc(status)}">
+              <span class="ticket-stage-mark" aria-hidden="true">${done ? icon('check', 'xs') : ''}</span>
+              <span>${esc(label)}<span class="sr-only"> · ${esc(status)}</span></span>
+            </li>`;
+        }).join('')}
+      </ol>`;
   }
 // === TICKET MODULE: LISTS, DETAILS, WORKFLOW & SLA ===
 function statusBadge(t) {
@@ -19321,8 +19452,6 @@ function openTicketTimelineSheet(id) {
     const showDeptReceive = canDeptReceiveTicket(t, u);
     const cw = ticketClosureWindow(t);
     const escInfo = ticketEscalationInfo(t);
-    const stepIdx = t.status === 'done' ? 4 : (t.pendingClosure || t.status === 'waiting' ? 3 : (t.received ? 2 : 1));
-    const stepLabel = S.tickets.states[t.status] || t.status;
     const rightHtml = `
       <button type="button" class="m-icon-btn" data-action="copy-code" data-code="${esc(t.code)}" aria-label="${esc(tr(`Sao chép mã ${t.code}`, `Copy code ${t.code}`))}">${icon('copy', 'sm')}</button>
     `;
@@ -19356,11 +19485,11 @@ function openTicketTimelineSheet(id) {
           ` : ''}
         </div>
 
+        <div class="ticket-mobile-progress">${ticketStepperMarkup(t)}</div>
         <button type="button" class="m-flat-row" data-action="m-open-ticket-timeline" data-id="${esc(t.id)}">
           <span class="m-flat-ico">${icon('clock', 'sm')}</span>
           <span class="m-flat-body">
-            <strong class="m-flat-title">${tr(`Tiến trình: Bước ${stepIdx}/4 · ${stepLabel}`, `Progress: Step ${stepIdx}/4 · ${stepLabel}`)}</strong>
-            <span class="m-flat-meta"><span>${esc(slaInlineMarkup(t, s).replace(/<[^>]+>/g, ''))}</span><span>${tr('Xem lịch sử', 'View history')}</span></span>
+            <span class="m-flat-meta"><span>${esc(slaInlineMarkup(t, s).replace(/<[^>]+>/g, ''))}</span><strong>${tr('Xem lịch sử', 'View history')}</strong></span>
           </span>
         </button>
 
@@ -24018,11 +24147,27 @@ async function submitApplication(form) {
     const candDisp = tx(a.candidate);
     const jobTitleDisp = tx(S.jobs[a.job]?.title || '');
 
+    const historyMarkup = () => `<div class="recruit-timeline application-history">
+      ${(a.history || []).map(h => {
+        const status = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to || h.step || '', cls: 'st-slate' };
+        return `<div class="timeline-item">
+          <div class="timeline-dot ${status.cls}"></div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <span class="badge ${status.cls}">${esc(status.label)}</span>
+              <span class="timeline-actor">${esc(h.by ? personName(h.by) : tr('Hệ thống', 'System'))}</span>
+              <span class="timeline-date num">${dateLabel(h.at || h.date)}</span>
+            </div>
+            ${h.note ? `<div class="timeline-note">${esc(tx(h.note))}</div>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       const fb = (isRec || hrStaff(u)) ? ('job-detail/' + a.job) : 'recruitment';
       return `
-        <div class="m-page m-has-sticky-footer">
-          ${mSubpageHeader({ title: candDisp, fallback: fb })}
+        <div class="m-page application-detail${primaryCta ? ' m-has-sticky-footer' : ''}">
+          ${mSubpageHeader({ title: S.recruitment.applicationTitle, fallback: fb })}
           <div class="m-sub-body">
             <div class="m-detail-meta">
               <div class="between items-center gap8 mb8">
@@ -24042,20 +24187,7 @@ async function submitApplication(form) {
             ${renderFitScoreSection(a, getJobs()[a.job], hrStaff(u))}
             ${isRec ? `
               <div class="m-section-head" style="padding:12px 0 6px;background:transparent"><h3>${tr('Lịch sử xử lý', 'Processing History')}</h3></div>
-              <div class="m-flat-list" style="border-radius:12px;border:1px solid var(--line);overflow:hidden">
-                ${(a.history || []).map(h => {
-                  const toSt = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to, cls: 'st-slate' };
-                  return `
-                    <div class="m-flat-row" style="cursor:default">
-                      <div class="m-flat-body">
-                        <span class="m-flat-top"><span class="badge ${toSt.cls}">${esc(toSt.label)}</span><span class="caption muted num">${dateLabel(h.at || h.date)}</span></span>
-                        <strong class="m-flat-title">${esc(tx(h.note) || personName(h.by || tr('Hệ thống', 'System')))}</strong>
-                        <span class="caption muted">${esc(personName(h.by || tr('Hệ thống', 'System')))}</span>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+              ${historyMarkup()}
               ${!isTerminal ? `
                 <div class="row gap8 wrap mt14">
                   <button type="button" class="btn ghost ${inlineMode==='info'?'active':''}" data-action="toggle-recruit-inline" data-mode="info">${icon('clock','xs')} ${tr('Bổ sung', 'Request Info')}</button>
@@ -24089,10 +24221,10 @@ async function submitApplication(form) {
       `;
     }
     return `
-      <div class="subpage-container">
-        ${backRow(candDisp + ' · ' + (jobTitleDisp || tr('Ứng viên', 'Candidate')), (isRec || hrStaff(u)) ? ('job-detail/' + a.job) : 'recruitment')}
-        <div class="panel panel-pad mb20">
-          <div class="between wrap mb20">
+      <div class="subpage-container application-detail">
+        ${backRow(S.recruitment.applicationTitle, (isRec || hrStaff(u)) ? ('job-detail/' + a.job) : 'recruitment')}
+        <div class="panel panel-pad mb20 application-sheet">
+          <div class="between wrap mb20 application-identity">
             <div>
               <h2 style="margin:0 0 6px 0">${esc(candDisp)}</h2>
               <p class="small muted">${esc(jobTitleDisp)} · ${a.type==='internal'?S.recruitment.internal:S.recruitment.external}</p>
@@ -24100,7 +24232,7 @@ async function submitApplication(form) {
             ${applicationStatusBadge(a)}
           </div>
 
-          <dl class="detail-facts mb24">
+          <dl class="detail-facts mb24 application-facts">
             <dt>${S.recruitment.referrer}</dt><dd>${esc(personName(a.owner))}</dd>
             <dt>${S.common.date}</dt><dd class="num">${dateLabel(a.date)}</dd>
             ${a.type==='external'?`
@@ -24114,26 +24246,9 @@ async function submitApplication(form) {
 
           ${isRec ? `
             <div class="section-heading">
-              <h4>${tr('Lịch sử trạng thái xử lý', 'Processing History')}</h4>
+              <h4>${tr('Lịch sử xử lý', 'Processing History')}</h4>
             </div>
-            <div class="recruit-timeline mb24">
-              ${(a.history || []).map((h, i) => {
-                const toSt = RECRUIT_STATUSES.find(s => s.id === (h.to || h.step)) || { label: h.to, cls: 'st-slate' };
-                return `
-                  <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                      <div class="timeline-header">
-                        <span class="timeline-actor"><strong>${esc(personName(h.by || tr('Hệ thống', 'System')))}</strong></span>
-                        <span class="timeline-action badge ${toSt.cls}">${esc(toSt.label)}</span>
-                        <span class="timeline-date num">${dateLabel(h.at || h.date)}</span>
-                      </div>
-                      ${h.note ? `<div class="timeline-note">${esc(tx(h.note))}</div>` : ''}
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
+            ${historyMarkup()}
 
             ${!isTerminal ? `
               <div class="row gap8 wrap mt20">
@@ -24204,9 +24319,7 @@ async function submitApplication(form) {
                   </form>
                 </div>
               ` : ''}
-            ` : `
-              <div class="notice mt16">${tr('Hồ sơ đã kết thúc luồng xử lý và hoàn tất tuyển dụng.', 'Application workflow has been completed and locked.')}</div>
-            `}
+            ` : ''}
           ` : ''}
         </div>
       </div>
