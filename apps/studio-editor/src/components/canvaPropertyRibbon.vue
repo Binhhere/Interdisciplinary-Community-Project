@@ -1,5 +1,5 @@
 <template>
-  <div class="canva-ribbon" @click.stop>
+  <div v-show="isSelect" class="canva-ribbon" @click.stop>
     <!-- LEFT: Contextual Properties -->
     <div class="ribbon-left">
       <!-- 1. MULTIPLE SELECTION CONTROLS (Group / Ungroup) -->
@@ -719,7 +719,7 @@
       <template v-else></template>
     </div>
 
-    <!-- RIGHT: Universal Actions (Opacity, Position, Clone, Lock, Delete) -->
+    <!-- RIGHT: contextual opacity, cloning, locking and deletion -->
     <div class="ribbon-right">
       <!-- Opacity / Transparency Popover (When Object Selected) -->
       <div v-if="isSelect" class="ribbon-item popover-anchor">
@@ -747,17 +747,6 @@
           </div>
         </div>
       </div>
-
-      <!-- Toggle Position & Layers Drawer -->
-      <button
-        type="button"
-        :class="['ribbon-action-pill', rightBarShow && 'active']"
-        title="Mở bảng Vị trí & Lớp phần tử"
-        @click="toggleRightPanel"
-      >
-        <Icon type="md-reorder" size="14" />
-        <span>Vị trí & Lớp</span>
-      </button>
 
       <!-- Element Specific Quick Actions -->
       <template v-if="isSelect">
@@ -798,7 +787,7 @@
 </template>
 
 <script setup lang="ts" name="CanvaPropertyRibbon">
-import { ref, computed, onMounted, onBeforeUnmount, inject } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { fabric } from 'fabric';
 import useSelect from '@/hooks/select';
 
@@ -807,9 +796,6 @@ const { canvasEditor, isSelect, isMultiple } = useSelect() as {
   isSelect: any;
   isMultiple: any;
 };
-
-const rightBarShow: any = inject('rightBarShow', ref(false));
-const toggleRightBar: any = inject('toggleRightBar', () => undefined);
 
 const activeObj = ref<any>(null);
 const activePopover = ref<string | null>(null);
@@ -1127,12 +1113,6 @@ onBeforeUnmount(() => {
   if (pollTimer) clearInterval(pollTimer);
   document.removeEventListener('click', handleDocClick);
 });
-
-const toggleRightPanel = () => {
-  if (typeof toggleRightBar === 'function') {
-    toggleRightBar();
-  }
-};
 
 const onFontFamilyChange = () => {
   if (!activeObj.value) return;
@@ -1595,33 +1575,6 @@ const deleteElement = () => {
   font-size: 11px;
   color: #64748b;
   font-weight: 500;
-}
-
-.ribbon-action-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  height: 32px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background: #f1f5f9;
-    border-color: #94a3b8;
-  }
-
-  &.active {
-    background: #ede9fe;
-    border-color: #7d2ae8;
-    color: #7d2ae8;
-  }
 }
 
 /* CANVA POPOVERS */

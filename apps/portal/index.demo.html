@@ -1554,8 +1554,8 @@ body { margin:0; min-height:100%; font-family:var(--font-sans); font-size:var(--
     .settings-group { margin-bottom:32px; }
     .settings-group-title { font-size:16px; font-weight:700; margin-bottom:4px; color:var(--ink); display:flex; align-items:center; gap:8px; }
     .settings-group-desc { font-size:var(--fs-label); color:var(--muted); margin-bottom:16px; }
-    .setting-row { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:14px 0; border-top:1px solid var(--line); }
-    .setting-row:first-of-type { border-top:0; }
+    .setting-row { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:14px 0; }
+    .setting-row + .setting-row { border-top:1px solid var(--line); }
     .setting-label { font-weight:var(--fw-semibold); font-size:var(--fs-label); color:var(--ink); }
     .setting-desc { font-size:var(--fs-caption); color:var(--muted); margin-top:2px; }
     .setting-control { display:flex; align-items:center; gap:10px; }
@@ -2311,10 +2311,8 @@ body { margin:0; min-height:100%; font-family:var(--font-sans); font-size:var(--
   .news-article-body2-img { width: 100%; max-height: 380px; object-fit: cover; display: block; border-radius: 10px; }
   .news-article-caption {  color: var(--muted); font-style: italic; margin-top: 6px; padding: 0 4px; }
   .news-article-content p {   color: var(--text); margin-bottom: 14px; }
-  .news-article-signoff { border-top: 1px solid var(--line); text-align: right; }
   
   /* ---- Bottom Reaction Bar & Capsule Picker ---- */
-  .news-reaction-bar { border-top: 1px solid var(--line); }
   .news-donglong-btn { display: inline-flex; align-items: center; gap: 6px; background: #D1FAE5; color: #047857; font-weight: 600; font-size: 14px; padding: 8px 18px; border-radius: 9999px; border: 1px solid #A7F3D0; cursor: pointer; transition: all 0.15s ease; }
   .news-donglong-btn:hover { background: #A7F3D0; }
   .news-donglong-btn.active { background: #059669; color: #FFFFFF; border-color: #047857; }
@@ -10751,7 +10749,6 @@ body { margin:0; min-height:100%; font-family:var(--font-sans); font-size:var(--
   gap: 8px 10px;
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--wall-line);
 }
 
 .wall-reactions {
@@ -11922,8 +11919,6 @@ html[data-shell="mobile-landscape"] .login-form-wrap {
 .m-section-gap {
   height: 8px;
   background: var(--page);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
 }
 .m-section-head {
   display: flex;
@@ -13467,6 +13462,7 @@ html[data-mobile="true"] .m-has-fab { padding-bottom: 96px; }
 .ticket-desk-facts dt { color: var(--muted); font-size: var(--fs-caption); }
 .ticket-desk-facts dd { margin: 3px 0 0; font-size: var(--fs-label); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
 .ticket-desk-section { border-top: 1px solid var(--line); padding: 17px 0; min-width: 0; }
+.ticket-desk-history { border-top:0; }
 .ticket-desk-section h3 { margin: 0 0 8px; font: var(--fw-bold) var(--fs-body)/1.4 var(--font-sans); }
 .ticket-desk-body { margin: 0; max-width: 66ch; color: var(--ink); font-size: var(--fs-body); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .ticket-desk-history { padding-bottom: 0; }
@@ -13753,7 +13749,6 @@ html[data-motion="reduce"] .crema-workspace .crema-answer-arriving { animation: 
   align-items: center;
   gap: 4px 8px;
   padding-block-start: 6px;
-  border-block-start: 1px solid var(--line);
 }
 .crema-workspace .crema-citation-actions p { flex-basis: 100%; }
 .crema-workspace .crema-citation-actions .btn {
@@ -13791,73 +13786,149 @@ html[data-motion="reduce"] .crema-workspace .crema-answer-arriving { animation: 
 
 
 /* === STYLESHEET: 16_news_composer.css === */
-.news-editor-page { max-width: 980px; margin-inline: auto; }
-.news-editor-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 16px; }
-.news-editor-header h1 { margin: 0; }
+.news-editor-page { max-width: 860px; margin-inline: auto; }
+.news-editor-page.news-article-page-wrap { padding-bottom: 105px; }
+.news-editor-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+.news-editor-header h1 { margin: 0; font-size: var(--fs-h2); }
 .news-editor-header .btn { min-height: 44px; }
-.news-editor-panel, .news-editor-section, .news-editor-media {
-  min-width: 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
+.news-editor-panel {
+  min-width: 0; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface); padding: clamp(20px, 4vw, 44px);
 }
-.news-editor-panel { border-radius: 14px; padding: clamp(14px, 3vw, 28px); }
-.news-editor-form { display: grid; gap: 14px; }
-.news-editor-section {
-  display: grid;
-  gap: 15px;
-  padding: 18px;
-  border-radius: 10px;
+.news-editor-form { display: grid; gap: 26px; }
+.news-editor-story-heading { display: grid; gap: 16px; }
+@supports (field-sizing: content) {
+  .news-editor-story-heading :is(#news-title, #news-lead) { resize: none; }
 }
-.news-editor-section h2 { margin: 0; color: var(--ink); font-size: var(--fs-h3); line-height: var(--lh-snug); }
-.news-editor-note, .news-editor-media-status { margin: 0; color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal); overflow-wrap: anywhere; }
-.news-editor-media-status.is-error { color: var(--st-red-fg); }
-.news-editor-revision { margin-bottom: 14px; }
-.news-editor-grid { min-width: 0; display: grid; gap: 12px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.news-editor-classification { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .news-editor-form .field { min-width: 0; }
 .news-editor-form .field label span[aria-hidden] { color: var(--st-red-fg); }
 .news-editor-form input:not([type=radio]), .news-editor-form select, .news-editor-form textarea { min-width: 0; width: 100%; }
 .news-editor-form select { height: auto; min-height: 0; padding: 10px 12px; line-height: 22px; }
 .news-editor-form textarea { resize: vertical; }
-.news-editor-media { display: grid; gap: 10px; margin: 0; padding: 12px; border-radius: 10px; }
-.news-editor-media legend, .news-editor-priority legend { padding: 0 5px; color: var(--ink); font-size: var(--fs-label); font-weight: var(--fw-semibold); line-height: var(--lh-normal); }
+.news-editor-story-heading :is(#news-title, #news-lead), .news-editor-form :is(#news-body1, #news-body2) {
+  field-sizing: content;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+.news-editor-story-heading #news-title {
+  min-height: 2.2em; max-height: 8em;
+  background: var(--surface); color: var(--ink);
+  font-size: clamp(24px, 4vw, 38px); font-weight: var(--fw-bold);
+  line-height: var(--lh-tight); letter-spacing: -0.023em;
+}
+.news-editor-story-heading #news-lead {
+  min-height: 3em; max-height: 12em; font-size: var(--fs-body-lg); line-height: var(--lh-relaxed);
+}
+.news-editor-form :is(#news-body1, #news-body2) {
+  min-height: 8em; max-height: 30em; font-size: var(--fs-body); line-height: var(--lh-relaxed);
+}
+.news-editor-note, .news-editor-media-status {
+  margin: 0; color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal); overflow-wrap: anywhere;
+}
+.news-editor-media-status.is-error { color: var(--st-red-fg); }
+.news-editor-revision { margin-bottom: 18px; }
+.news-editor-grid { min-width: 0; display: grid; gap: 12px 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.news-editor-classification { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.news-editor-routing {
+  display: grid; gap: 12px; padding: 16px; border-radius: 8px; background: var(--soft);
+}
+.news-editor-routing h2 { margin: 0; font-size: var(--fs-body-lg); line-height: var(--lh-snug); }
+.news-editor-media {
+  min-width: 0; padding: 0; margin: 0; border: 0;
+  display: grid; gap: 10px 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+}
+.news-editor-media legend, .news-editor-priority legend {
+  margin-bottom: 6px; padding: 0; color: var(--ink);
+  font-size: var(--fs-label); font-weight: var(--fw-semibold); line-height: var(--lh-normal);
+}
+.news-editor-photo, .news-editor-media-actions, .news-editor-media-status { grid-column: 1 / -1; }
 .news-editor-photo {
-  position: relative; display: grid; place-items: center; overflow: hidden;
-  aspect-ratio: 16 / 7; min-height: 72px;
+  position: relative; display: grid; place-items: center; overflow: hidden; width: 100%;
+  min-height: 90px; padding: 0; font: inherit; cursor: pointer;
   border: 1px dashed var(--line); border-radius: 8px; background: var(--soft);
 }
-.news-editor-photo.has-image { border-style: solid; }
+.news-editor-photo.has-image { aspect-ratio: 16 / 7; border-style: solid; }
+.news-editor-media-inline .news-editor-photo.has-image { aspect-ratio: 16 / 6; }
 .news-editor-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.news-editor-photo-empty { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal); }
+.news-editor-photo-empty { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal); }
+.news-editor-photo-edit {
+  position: absolute; z-index: 1; inset-inline-end: 10px; inset-block-end: 10px;
+  display: none; align-items: center; gap: 6px;
+  padding: 6px 9px; border-radius: 5px; background: var(--surface); color: var(--ink);
+  font-size: var(--fs-label); font-weight: var(--fw-semibold);
+}
+.news-editor-photo.has-image .news-editor-photo-edit { display: flex; }
 .news-editor-page [hidden] { display: none !important; }
-.news-editor-media-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.news-editor-media-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
 .news-editor-media-actions .btn { min-height: 44px; }
 .news-editor-media-actions [data-news-editor-remove] { color: var(--st-red-fg); }
 .news-editor-media-actions [data-news-editor-remove]:disabled { color: var(--muted); }
-.news-editor-extra summary, .news-editor-options summary { font-weight: var(--fw-semibold); line-height: var(--lh-snug); cursor: pointer; color: var(--ink); }
-.news-editor-extra summary { font-size: var(--fs-label); }
-.news-editor-options summary { font-size: var(--fs-h3); }
-.news-editor-options { display: block; }
-.news-editor-option-fields { display: grid; gap: 15px; margin-top: 15px; }
+.news-editor-extra summary, .news-editor-options summary {
+  font-size: var(--fs-label); font-weight: var(--fw-semibold); line-height: var(--lh-snug); cursor: pointer; color: var(--ink);
+}
+.news-editor-options summary { padding-block: 8px; }
+.news-editor-option-fields { display: grid; gap: 15px; margin-top: 10px; }
 .news-editor-extra .field { margin-top: 10px; }
-.news-editor-priority { min-width: 0; margin: 0; padding: 7px 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; border: 1px solid var(--line); border-radius: 7px; }
+.news-editor-priority { min-width: 0; margin: 0; padding: 4px 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; border: 1px solid var(--line); border-radius: 7px; }
 .news-editor-priority label { display: flex; align-items: center; gap: 7px; min-height: 44px; font-size: var(--fs-label); line-height: var(--lh-normal); }
-.news-editor-footer { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
-.news-editor-actions { display: flex; width: 100%; justify-content: flex-end; align-items: center; gap: 8px; }
+
+.news-editor-footer {
+  position: fixed; z-index: 10; inset-inline: 0; bottom: 16px;
+  width: min(860px, calc(100% - 32px)); margin-inline: auto; padding: 9px 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.08);
+}
+.news-editor-action-bar, .news-editor-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.news-editor-action-bar { width: 100%; flex-wrap: wrap; }
+.news-editor-actions { margin-inline-start: auto; justify-content: end; flex-wrap: wrap; }
 .news-editor-actions .btn { min-height: 44px; }
-.news-editor-mobile-body { padding-block-end: 14px; }
+.news-editor-preview-button { border-color: var(--line); }
+.news-editor-change-status { margin: 0; font-size: var(--fs-caption); color: var(--muted); line-height: var(--lh-snug); }
+.news-editor-change-status.is-dirty { color: var(--ink); }
 .news-editor-page.m-page { width: 100%; }
-.news-editor-page.m-page .news-editor-section { padding: 12px; }
-.news-editor-page.m-page .news-editor-actions .primary { flex: 1 1 auto; max-width: 340px; }
+.news-editor-mobile-body { padding-block-end: 16px; }
+.news-editor-page.m-page .news-editor-form { gap: 22px; }
+
+.news-editor-preview-dialog {
+  position: fixed; margin: auto; width: min(740px, calc(100% - 24px)); max-height: min(84dvh, 900px);
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 0; overflow: auto;
+}
+.news-editor-preview-dialog::backdrop { background: rgba(15,23,42,.55); }
+.news-editor-preview-header {
+  position: sticky; z-index: 1; top: 0; display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; padding: 8px clamp(16px, 4vw, 30px); background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.news-editor-preview-header h2 { margin: 0; font-size: var(--fs-body); }
+.news-editor-reading { padding: clamp(16px, 5vw, 42px); overflow-wrap: anywhere; }
+.news-editor-reading h3 { margin: 0 0 12px; }
+.news-editor-reading-category { margin: 0 0 8px; color: var(--muted); font-size: var(--fs-label); }
+.news-editor-reading-lead { color: var(--muted); font-size: var(--fs-body-lg); line-height: var(--lh-relaxed); }
+.news-editor-reading-photo { margin: 18px 0; }
+.news-editor-reading-photo img { display: block; max-height: 420px; width: 100%; object-fit: contain; border-radius: 8px; }
+.news-editor-reading-photo.is-cover img { aspect-ratio: 16 / 7; object-fit: cover; }
+.news-editor-reading-photo figcaption { margin-top: 5px; }
 .news-editor-inline-photo { margin: 8px 0; }
 .news-editor-inline-photo img { width: 100%; max-height: 280px; display: block; object-fit: contain; border-radius: 8px; }
-@media (max-width: 768px) {
-  .news-editor-grid { grid-template-columns: minmax(0, 1fr); }
-  .news-editor-page .news-editor-panel { padding: 12px; }
-}
-
 .news-editor-form .news-editor-field-error { margin: 0; color: var(--st-red-fg); font-size: var(--fs-label); font-weight: var(--fw-semibold); line-height: var(--lh-normal); }
 .news-editor-form :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--st-red-fg); }
+
+@media (max-width: 768px) {
+  .news-editor-grid, .news-editor-media { grid-template-columns: minmax(0, 1fr); }
+  .news-editor-page .news-editor-panel { padding: 16px; }
+  .news-editor-routing { padding: 12px; }
+  .news-editor-action-bar { flex-direction: column; align-items: stretch; gap: 4px; }
+  .news-editor-actions { width: 100%; min-width: 0; margin: 0; flex-wrap: nowrap; }
+  .news-editor-actions .primary { flex: 1 1 auto; }
+  .news-editor-actions .btn { padding-inline: 8px; }
+  .news-editor-preview-button svg { display: none; }
+}
+
+@media (max-width: 375px) {
+  .news-editor-actions .send-motion-btn { flex: 1 1 0; min-width: 0; white-space: normal; }
+  .news-editor-actions .send-motion-labels { min-width: 0; line-height: 1.2; }
+  .news-editor-actions .send-motion-labels > span { white-space: normal; text-wrap: balance; }
+}
 
 
 /* === STYLESHEET: 17_news_article.css === */
@@ -13902,12 +13973,6 @@ html[data-motion="reduce"] .crema-workspace .crema-answer-arriving { animation: 
   margin: 6px 0; padding: 10px 14px; background: var(--soft);
   border-inline-start: 3px solid var(--st-amber-bd); border-radius: 6px;
 }
-.news-article-signoff-label {
-  color: var(--muted); font-size: var(--fs-caption); line-height: var(--lh-normal);
-  letter-spacing: var(--ls-wide); text-transform: uppercase;
-}
-.news-article-signoff-role { margin-top: 4px; font-size: var(--fs-body-lg); font-weight: var(--fw-bold); line-height: var(--lh-normal); }
-.news-article-signoff-name { color: var(--muted); font-size: var(--fs-body); line-height: var(--lh-normal); font-style: italic; }
 @media (max-width: 768px) {
   .news-article-title { font-size: clamp(var(--fs-h2), 5.5vw, var(--fs-display)); }
 }
@@ -13925,12 +13990,19 @@ html[data-motion="reduce"] .crema-workspace .crema-answer-arriving { animation: 
 .news-article-banner.is-rejected { color: var(--st-red-fg); background: var(--st-red-bg); border-color: var(--st-red-bd); }
 .news-article-read-state { color: var(--st-amber-fg); }
 .news-article-read-state[data-is-read="true"] { color: var(--st-green-fg); }
+/* Separate end-of-article controls with space, not stacked rules. */
 .news-document-reference {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-  margin: 16px 0; padding: 10px 0; border-block-start: 1px solid var(--line);
-  color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal); overflow-wrap: anywhere;
+  margin: 18px 0 0; color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal);
+  overflow-wrap: anywhere;
 }
-.news-document-reference strong { color: var(--ink); }
+.news-document-reference strong { min-inline-size: 0; color: var(--ink); }
+.news-internal-review-note { margin: 6px 0 0; font-size: var(--fs-label); }
+.news-reaction-bar { margin-block-start: 24px; }
+.news-article-reader .m-sticky-footer {
+  border-top: 0;
+  box-shadow: 0 -8px 20px -16px var(--muted);
+}
 
 
 /* === STYLESHEET: 17_news_pickers.css === */
@@ -14471,6 +14543,49 @@ html[data-mobile="true"] .news-category-filter-mobile select.news-picker {
 
   select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option:checked::checkmark { visibility: visible; }
   select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option:disabled { color: var(--muted); }
+}
+
+
+/* === STYLESHEET: 19_send_feedback.css === */
+/* Ticket and CV feedback stays inside the submit button. Only glyphs move. */
+.send-motion-btn .send-motion-icons,
+.send-motion-btn .send-motion-labels {
+  display: inline-grid;
+  place-items: center;
+}
+.send-motion-btn .send-motion-icons {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.send-motion-btn .send-motion-icons > span,
+.send-motion-btn .send-motion-labels > span { grid-area: 1 / 1; }
+.send-motion-btn .send-motion-icons > span { display: inline-flex; opacity: 0; }
+.send-motion-btn .send-motion-labels > span { visibility: hidden; }
+.send-motion-btn[data-send-state="idle"] [data-send-icon="idle"],
+.send-motion-btn[data-send-state="pending"] [data-send-icon="file"],
+.send-motion-btn[data-send-state="success"] [data-send-icon="check"] { opacity: 1; }
+.send-motion-btn[data-send-state="idle"] [data-send-label="idle"],
+.send-motion-btn[data-send-state="pending"] [data-send-label="pending"],
+.send-motion-btn[data-send-state="success"] [data-send-label="success"] { visibility: visible; }
+.send-motion-btn:disabled:not([data-send-state="idle"]) { opacity: 1; }
+.send-motion-btn[data-send-state="pending"] { cursor: wait; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .send-motion-btn[data-send-state="success"] [data-send-icon="file"] {
+    animation: portal-send-file-out 142ms cubic-bezier(.23,1,.32,1) both;
+  }
+  html:not([data-motion="reduce"]) .send-motion-btn[data-send-state="success"] [data-send-icon="check"] {
+    animation: portal-send-check-in 138ms 112ms cubic-bezier(.23,1,.32,1) both;
+  }
+}
+@keyframes portal-send-file-out {
+  from { opacity: 1; transform: translateX(0) rotate(-6deg); }
+  to { opacity: 0; transform: translateX(70%) rotate(10deg); }
+}
+@keyframes portal-send-check-in {
+  from { opacity: 0; transform: translateY(20%) scale(.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 </style>
@@ -17860,6 +17975,65 @@ function searchData(query,u=currentUser(),data=db) {
 
   function showLoadLine(duration=1000) {const el=document.createElement('div');el.className='load-line';el.setAttribute('aria-hidden','true');$('#device').prepend(el);requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.width='100%';}));later(()=>el.remove(),duration);}
   function isReducedMotion() { return (window.Settings && Settings.get('motion') === 'reduce') || (window.Settings && Settings.get('motion') !== 'full' && matchMedia('(prefers-reduced-motion:reduce)').matches); }
+  function sendButtonMarkup(label, { formId = '', labelId = '', grow = false } = {}) {
+    return `<button type="submit" class="btn primary send-motion-btn${grow ? ' grow' : ''}" data-send-state="idle"${formId ? ` form="${esc(formId)}"` : ''}>
+      <span class="send-motion-icons" aria-hidden="true">
+        <span data-send-icon="idle">${icon('send','sm')}</span>
+        <span data-send-icon="file">${icon('file','sm')}</span>
+        <span data-send-icon="check">${icon('check','sm')}</span>
+      </span>
+      <span class="send-motion-labels">
+        <span data-send-label="idle"${labelId ? ` id="${esc(labelId)}"` : ''}>${esc(label)}</span>
+        <span data-send-label="pending" aria-hidden="true">${tr('Đang gửi…', 'Sending…')}</span>
+        <span data-send-label="success" aria-hidden="true">${tr('Đã gửi', 'Sent')}</span>
+      </span>
+    </button><span class="sr-only" data-send-announcement role="status" aria-atomic="true"></span>`;
+  }
+  function beginSendFeedback(form) {
+    const button = Array.from(form.elements).find(control => control.type === 'submit');
+    if (!form.isConnected || button?.disabled) return null;
+    const route = state.route, param = state.routeParam, hash = location.hash, identity = state.userId, guard = epoch;
+    const isCurrent = () => form.isConnected && epoch === guard && state.userId === identity &&
+      state.route === route && state.routeParam === param && location.hash === hash;
+    const decorated = button?.hasAttribute('data-send-state');
+    const announcement = decorated ? button.nextElementSibling : null;
+    let confirmed = false;
+    const show = stage => {
+      if (!decorated) return;
+      button.dataset.sendState = stage;
+      if (stage === 'idle') {
+        button.removeAttribute('aria-label');
+        button.removeAttribute('aria-busy');
+        if (announcement) announcement.textContent = '';
+        return;
+      }
+      const label = button.querySelector(`[data-send-label="${stage}"]`)?.textContent || '';
+      button.setAttribute('aria-label', label);
+      if (stage === 'pending') button.setAttribute('aria-busy', 'true');
+      else button.removeAttribute('aria-busy');
+      if (announcement) announcement.textContent = label;
+    };
+    if (button) button.disabled = true;
+    show('pending');
+    return {
+      isCurrent,
+      async success() {
+        if (!isCurrent()) return false;
+        show('success');
+        if (decorated && !isReducedMotion() && !matchMedia('(prefers-reduced-motion:reduce)').matches && !document.hidden) {
+          await new Promise(resolve => setTimeout(resolve, 280));
+        }
+        confirmed = isCurrent();
+        return confirmed;
+      },
+      release() {
+        if (!confirmed && button?.isConnected) {
+          show('idle');
+          button.disabled = false;
+        }
+      }
+    };
+  }
   function showRouteBrew() {if(!currentUser()||isReducedMotion())return;const page=$('#page');showLoadLine(300);if(page)page.classList.add('entering');}
   const applyTheme = () => Settings.applyTheme();
 
@@ -18664,8 +18838,13 @@ function parseRoute(hash = location.hash) {
     const navDir = resolveNavDirection(prevRoute, route, dirHint);
     state._navDir = navDir;
     const hash = param ? `#${route}/${param}` : `#${route}`;
+    // Preserve an explicit lookup/submission token only for its own ticket.
+    const ticketToken = route === 'ticket' && param &&
+      db?.tickets.some(t => t.id === param && t.anonymous && t.code === state.ticketToken)
+      ? state.ticketToken : null;
     if (typeof closeBottomSheet === 'function' && state.bottomSheet) closeBottomSheet(true);
     closeModal(true, true, true, true);
+    state.ticketToken = ticketToken;
     state.drawer = false;
     state.popover = false;
     state.searchOpen = false;
@@ -21916,7 +22095,7 @@ function renderTicketFormPage() {
             </div>
             ${mStickyFooter(`
               <button type="button" class="btn ghost" data-action="back-to-tickets">${esc(S.common.cancel)}</button>
-              <button type="submit" class="btn primary grow" ${state.sendingTicket ? 'disabled' : ''}>${icon('send', 'sm')}<span id="ticket-submit-label">${submitText}</span></button>
+              ${sendButtonMarkup(submitText, { labelId: 'ticket-submit-label', grow: true })}
             `)}
           </form>
         </div>
@@ -21985,7 +22164,7 @@ function renderTicketFormPage() {
             <p class="caption muted" id="draft-status">${state.kiosk?S.tickets.kioskDraft:S.tickets.draft}</p>
             <div class="row gap12 wrap">
               ${btn(S.common.cancel,'back-to-tickets')}
-              <button type="submit" class="btn primary" ${state.sendingTicket?'disabled':''}>${icon('send')}<span id="ticket-submit-label">${submitText}</span></button>
+              ${sendButtonMarkup(submitText, { labelId: 'ticket-submit-label' })}
             </div>
           </div>
         </form>
@@ -22037,7 +22216,7 @@ function renderTicketFormPage() {
   function renderTicketFiles() {const root=$('#ticket-file-list');if(root)root.innerHTML=state.ticketFiles.map((f,i)=>`<div class="file-item"><span>${icon('file','sm')}</span><span class="grow">${esc(f.name)}<span class="muted num">${S.common.dot}${fmt(S.files.size,{n:(f.size/1024/1024).toFixed(2)})}</span></span>${ibtn(S.common.delete,'remove-ticket-file','close','',`data-index="${i}"`)}</div>`).join('');}
   const allowedFileType = type => ['image/jpeg','image/png','image/webp','image/gif','application/pdf'].includes(type);
   async function addTicketFiles(input) {const files=[...input.files],all=[...state.ticketFiles,...files],guard=epoch;input.value='';if(all.length>3||all.some(f=>!allowedFileType(f.type)||f.size>1.5*1024*1024))return toast(S.tickets.fileLimit,true);try{const read=await Promise.all(files.map(readFile));if(epoch!==guard||(state.route!=='ticket-new'&&state.modal?.type!=='ticket-form'))return;state.ticketFiles.push(...read);renderTicketFiles();saveTicketDraft();}catch{toast(S.common.fileError,true);}}
-  function submitTicket(form) {
+  async function submitTicket(form) {
     if(!currentUser()||state.sendingTicket)return;
     clearError(form);
     const fields=collectTicketForm(form);
@@ -22047,16 +22226,29 @@ function renderTicketFormPage() {
       return;
     }if(!validText(fields.title,3,160)||!validText(fields.body,8,4000))return formError(form,S.common.required);
     if(state.ticketFiles.length>3||state.ticketFiles.some(f=>!allowedFileType(f.type)||f.size>1.5*1024*1024))return formError(form,S.tickets.fileLimit);
-    const sender=state.userId,guard=epoch,files=clone(state.ticketFiles);state.sendingTicket=true;showLoadLine(1000);
-    later(()=>{if(guard!==epoch||!currentUser())return;state.sendingTicket=false;
+    const send = beginSendFeedback(form);
+    if (!send) return;
+    const sender=state.userId,guard=epoch,files=clone(state.ticketFiles);
+    state.sendingTicket=true;
+    try {
       const isAnon=fields.anonymous;
       const anonRec=isAnon?(fields.anonymousRecipient==='HR_MANAGER'?'HR_MANAGER':'HR_POOL'):null;
       const initialAssignee = isAnon ? 'ILD-003' : null;
       const t={...fields,id:uid('T'),code:ticketCode(),title:fields.title.trim(),body:fields.body.trim(),creator:isAnon?null:sender,anonymous:isAnon,anonymousRecipient:anonRec,primaryDept:'HR',supportingDepts:[],received:false,receivedAt:null,receivedBy:null,deptReceived:false,deptReceivedAt:null,deptReceivedBy:null,created:ENV.businessDate,status:'new',assignee:initialAssignee,pauses:[],csat:null,csatComment:'',lockedAt:null,pendingClosure:false,closureRequestedAt:null,autoClosed:false,attachments:files,messages:[],internalNotes:[],history:[{date:ENV.businessDate,event:'eventCreated',actor:isAnon?null:sender}]};
       db.tickets.push(t);
+      const beforeNotices = db.notifications.length;
       if (isAnon) notify('ILD-003', fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket');
       else ['ILD-002', 'ILD-003'].forEach(hid => notify(hid, fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket'));
-      clearTicketDraft();persist();renderSidebar();
+      clearTicketDraft();
+      if (canPersist(state) && !persist()) {
+        db.tickets.pop();
+        db.notifications.splice(0, db.notifications.length - beforeNotices);
+        state.ticketFiles = files;
+        saveTicketDraft();
+        return formError(form, S.common.notStored);
+      }
+      renderSidebar();
+      if (!await send.success()) return;
       state.justCreatedTicket=t.id;
       state.ticketToken=isAnon?t.code:null;
       state.ticketDetailTab='public';
@@ -22064,7 +22256,10 @@ function renderTicketFormPage() {
       playSound();
       toast(fmt(S.tickets.sent,{code:t.code}));
       go('ticket', t.id);
-    },1000);
+    } finally {
+      if (guard === epoch) state.sendingTicket = false;
+      send.release();
+    }
   }
   function openLookup() { go('ticket-lookup'); }
   function lookupTicket(code,form=null) {const normalized=String(code).trim().toUpperCase();const t=/^HR-\d{4}$/.test(normalized)?db?.tickets.find(t=>t.code===normalized):null;if(!t||!canReadTicket(t,currentUser(),normalized)){if(form)formError(form,S.tickets.invalidCode);else toast(S.tickets.invalidCode,true);return false;}openTicket(t.id,normalized);return true;}
@@ -23051,12 +23246,18 @@ function newsListForTab(tab, user = currentUser()) {
     return db.people.filter(p=>p.birthday&&p.birthday>='11-02'&&p.birthday<='11-08'&&(p.birthdayVisibility==='public'||p.id===u?.id)).sort((a,b)=>a.birthday.localeCompare(b.birthday));
   }
 
-function newsDocumentReferenceMarkup(code) {
-  if (!code) return '';
-  return `<p class="news-document-reference">
+function newsDocumentReferenceMarkup(docCode) {
+  return docCode ? `<p class="news-document-reference">
     <span>${tr('Văn bản tham chiếu', 'Reference document')}</span>
-    <strong class="num">${esc(code)}</strong>
-  </p>`;
+    <strong class="num">${esc(docCode)}</strong>
+  </p>` : '';
+}
+
+function newsInternalReviewMarkup({ signedBy, signedRole }) {
+  const reviewer = [signedBy, signedRole].filter(Boolean).map(value => tx(value)).join(' · ');
+  return reviewer ? `<p class="news-internal-review-note">
+    ${tr('Ký duyệt nội bộ', 'Internal sign-off')}: <strong>${esc(reviewer)}</strong>
+  </p>` : '';
 }
 
 function renderNewsDetailPage(id) {
@@ -23080,6 +23281,7 @@ function renderNewsDetailPage(id) {
     const canApprove = !published && canApproveNews(n, u);
     const inlineReject = state.newsRejectOpen === id;
     const canEdit = canEditNewsArticle(n, u);
+    const internalReview = !published && (canApprove || canEdit) ? newsInternalReviewMarkup(n) : '';
     const shared = sharedNewsArticle(n.id);
     const readCount = shared && published && Number.isFinite(n.readCount) ? n.readCount : null;
     const detailDate = published ? n.published || n.effective : n.submittedAt || n.published || n.effective;
@@ -23113,7 +23315,7 @@ function renderNewsDetailPage(id) {
 
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return `
-        <div class="m-page m-has-sticky-footer">
+        <div class="m-page m-has-sticky-footer news-article-reader">
           ${mSubpageHeader({
             title: dispTitle,
             fallback: 'news',
@@ -23123,6 +23325,7 @@ function renderNewsDetailPage(id) {
             ${!published ? `
               <div class="notice warning mb12">
                 ${n.status === 'pending' ? tr('<strong>Chờ phê duyệt:</strong> Chưa công bố toàn nhà máy.', '<strong>Pending approval:</strong> Not yet published.') : `<strong>${tr('Cần sửa:', 'Needs revision:')}</strong> ${esc(n.rejectReason || '')}`}
+                ${internalReview}
               </div>
             ` : ''}
             ${expired ? `<div class="notice warning mb12">${tr('Văn bản đã hết hiệu lực.', 'This document has expired.')}</div>` : ''}
@@ -23199,6 +23402,7 @@ function renderNewsDetailPage(id) {
               : n.status === 'rejected'
                 ? `<strong>✕ ${tr('Cần chỉnh sửa', 'Needs revision')} (${esc(personName(n.rejectedBy) || tr('Quản lý', 'Manager'))}):</strong> ${esc(n.rejectReason || tr('Vui lòng rà soát lại nội dung.', 'Please review content.'))}`
                 : tr('Bản nháp chưa xuất bản.', 'Unpublished draft.')}
+            ${internalReview}
             ${n.status === 'rejected' && canEdit ? `<div class="mt10"><button type="button" class="btn primary sm" data-action="edit-news" data-id="${n.id}">${icon('file','sm')} ${tr('Chỉnh sửa &amp; Gửi duyệt lại', 'Edit &amp; Resubmit')}</button></div>` : ''}
           </div>
         ` : ''}
@@ -23286,20 +23490,11 @@ function renderNewsDetailPage(id) {
             </div>
           ` : ''}
 
-          <!-- Signoff block -->
-          ${(n.signedRole || n.signedBy) ? `
-            <div class="news-article-signoff pt16 mt24">
-              <div class="news-article-signoff-label">${tr('THẨM QUYỀN KÝ DUYỆT', 'AUTHORIZED SIGNATORY')}</div>
-              <div class="news-article-signoff-role">${esc(tx(n.signedRole || 'Tổng Giám đốc'))}</div>
-              <div class="news-article-signoff-name">${esc(tx(n.signedBy || 'Anh D'))}</div>
-            </div>
-          ` : ''}
-
           ${newsDocumentReferenceMarkup(n.docCode)}
 
           <!-- Bottom Reaction Bar with Mint Pill & Capsule Popover -->
           ${published ? `
-            <div class="news-reaction-bar pt20 mt24 row between items-center wrap gap16">
+            <div class="news-reaction-bar row between items-center wrap gap16">
               ${shared ? '' : `<div class="row gap12 items-center wrap">
                 <!-- Reaction disclosure -->
                 <div class="news-reaction-trigger-wrap" style="position:relative;display:inline-block">
@@ -23583,13 +23778,14 @@ const NewsDemoSync = (() => {
     const src = newsImageSource(value);
     const stock = isNewsSampleImage(value) ? value : '';
     const imageLabel = isCover ? tr('Chọn tệp ảnh bìa', 'Choose a cover image file') : tr('Chọn tệp ảnh minh họa', 'Choose an illustration file');
-    return `<fieldset class="news-editor-media" data-news-editor-media>
+    return `<fieldset class="news-editor-media news-editor-media-${slot}" data-news-editor-media>
       <legend>${esc(title)}</legend>
-      <input type="hidden" name="${imageName}" value="${esc(src ? value : '')}" data-news-editor-image>
-      <div class="news-editor-photo${src ? ' has-image' : ''}">
+      <input type="hidden" name="${imageName}" value="${esc(src ? value : '')}" data-news-editor-image data-original-image="${esc(src ? value : '')}">
+      <button type="button" class="news-editor-photo${src ? ' has-image' : ''}" data-news-editor-photo aria-label="${esc(tr('Đổi ', 'Change ') + title.toLowerCase())}">
+        <span class="news-editor-photo-edit">${icon('image','sm')} ${tr('Đổi ảnh', 'Change image')}</span>
         <img class="news-editor-preview" ${src ? `src="${esc(src)}"` : 'hidden'} alt="" onerror="this.onerror=null;this.src='ild.png';">
         <span class="news-editor-photo-empty" ${src ? 'hidden' : ''}>${icon('image','sm')} ${tr('Chưa có ảnh', 'No image selected')}</span>
-      </div>
+      </button>
       <div class="news-editor-media-actions">
         ${shared ? '' : `
           <button class="btn ghost" type="button" data-news-editor-pick aria-label="${esc(imageLabel)}">${icon('upload','xs')} ${tr('Chọn tệp ảnh', 'Choose image file')}</button>
@@ -23632,6 +23828,7 @@ const NewsDemoSync = (() => {
     panel.querySelector('.news-editor-photo-empty').hidden = !!src;
     panel.querySelector('[data-news-editor-remove]').disabled = !src;
     panel.querySelector('[data-news-editor-sample]').value = isNewsSampleImage(value) ? value : '';
+    updateNewsEditorStatus(panel.closest('form'));
   }
 
   function cancelNewsEditorImageRead(panel) {
@@ -23673,9 +23870,35 @@ const NewsDemoSync = (() => {
   }
 
   document.addEventListener('click', event => {
-    const button = event.target.closest?.('#compose-news-form [data-news-editor-pick], #compose-news-form [data-news-editor-remove]');
+    const cancel = event.target.closest?.('[data-news-editor-cancel]');
+    if (cancel) {
+      const page = cancel.closest('.news-editor-page');
+      if (!page.querySelector('[data-news-editor-dirty].is-dirty')) go('news');
+      else void confirmDialog({
+        title: tr('Bỏ thay đổi?', 'Discard changes?'),
+        message: tr('Các thay đổi chưa gửi duyệt sẽ không được lưu.', 'Changes you have not submitted will not be saved.'),
+        confirmText: tr('Bỏ thay đổi', 'Discard changes'),
+        cancelText: tr('Viết tiếp', 'Keep editing')
+      }).then(discard => { if (discard && cancel.isConnected) go('news'); });
+      return;
+    }
+    const preview = event.target.closest?.('[data-news-editor-open-preview], [data-news-editor-close-preview]');
+    if (preview) {
+      const page = preview.closest('.news-editor-page');
+      const dialog = page.querySelector('.news-editor-preview-dialog');
+      if (preview.hasAttribute('data-news-editor-close-preview')) dialog.close();
+      else openNewsEditorPreview(page, dialog);
+      return;
+    }
+    const button = event.target.closest?.('#compose-news-form :is([data-news-editor-photo], [data-news-editor-pick], [data-news-editor-remove])');
     if (!button) return;
     const panel = button.closest('[data-news-editor-media]');
+    if (button.hasAttribute('data-news-editor-photo')) {
+      const sample = panel.querySelector('[data-news-editor-sample]');
+      sample.focus();
+      try { sample.showPicker?.(); } catch { /* The focused select remains usable. */ }
+      return;
+    }
     if (button.hasAttribute('data-news-editor-pick')) {
       panel.querySelector('[data-news-editor-file]')?.click();
       return;
@@ -23778,11 +24001,31 @@ const NewsDemoSync = (() => {
         <div class="notice warning news-editor-revision"><strong>${tr('Cần sửa:', 'Needs revision:')}</strong> ${esc(old.rejectReason)}</div>
       ` : ''}
       <form id="compose-news-form" class="news-editor-form" data-id="${esc(old?.id ?? '')}" data-revision="${esc(old?.revision ?? '')}" novalidate>
-        <div class="news-editor-section">
-          <div class="field">
+        <div class="news-editor-story-heading">
+          <div class="field news-editor-headline">
             <label for="news-title">${tr('Tiêu đề', 'Headline')} <span aria-hidden="true">*</span></label>
-            <input id="news-title" name="title" value="${esc(old?.title || '')}" required minlength="6" maxlength="160">
+            <textarea id="news-title" name="title" rows="2" required minlength="6" maxlength="160" placeholder="${esc(tr('Nhập tiêu đề bản tin', 'Write a headline'))}">${esc(old?.title || '')}</textarea>
           </div>
+          <div class="field news-editor-summary">
+            <label for="news-lead">${tr('Tóm tắt', 'Summary')} <span aria-hidden="true">*</span></label>
+            <textarea id="news-lead" name="lead" rows="2" maxlength="1200" required>${esc(old?.lead || old?.summary || '')}</textarea>
+          </div>
+        </div>
+        ${shared ? `<p class="news-editor-note">${tr('Bản demo dùng chung chỉ hỗ trợ ảnh mẫu.', 'The shared demo only supports sample images.')}</p>` : ''}
+        ${renderNewsEditorImage({ slot:'cover', title:tr('Ảnh bìa', 'Cover image'), value:old ? old.image : shared ? 'factory' : '', caption:old?.caption, photosList, shared })}
+          <div class="field news-editor-copy">
+            <label for="news-body1">${tr('Nội dung', 'Content')} <span aria-hidden="true">*</span></label>
+            <textarea id="news-body1" name="body1" rows="7" required>${esc(paragraphValue(old?.body1 || old?.body))}</textarea>
+          </div>
+        ${renderNewsEditorImage({ slot:'inline', title:tr('Ảnh minh họa', 'Illustration'), value:old?.image2, caption:old?.caption2, photosList, shared })}
+          ${extraBody ? `<div class="field"><label for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4">${esc(extraBody)}</textarea></div>` : `
+            <details class="news-editor-extra">
+              <summary>${tr('Thêm nội dung sau ảnh minh họa', 'Add content after the illustration')}</summary>
+              <div class="field"><label class="sr-only" for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4"></textarea></div>
+            </details>
+          `}
+        <section class="news-editor-routing" aria-labelledby="news-editor-routing-title">
+          <h2 id="news-editor-routing-title">${tr('Thông tin đăng bài', 'Publishing details')}</h2>
           <div class="news-editor-grid news-editor-classification">
             <div class="field">
               <label for="news-kind">${tr('Loại bản tin', 'Post type')}</label>
@@ -23801,28 +24044,6 @@ const NewsDemoSync = (() => {
               </select>
             </div>
           </div>
-          <div class="field">
-            <label for="news-lead">${tr('Tóm tắt', 'Summary')} <span aria-hidden="true">*</span></label>
-            <textarea id="news-lead" name="lead" rows="2" maxlength="1200" required>${esc(old?.lead || old?.summary || '')}</textarea>
-          </div>
-          <div class="field">
-            <label for="news-body1">${tr('Nội dung', 'Content')} <span aria-hidden="true">*</span></label>
-            <textarea id="news-body1" name="body1" rows="7" required>${esc(paragraphValue(old?.body1 || old?.body))}</textarea>
-          </div>
-        </div>
-        <section class="news-editor-section" aria-labelledby="news-editor-media-title">
-          <h2 id="news-editor-media-title">${tr('Hình ảnh', 'Images')}</h2>
-          ${shared ? `<p class="news-editor-note">${tr('Bản demo dùng chung chỉ hỗ trợ ảnh mẫu.', 'The shared demo only supports sample images.')}</p>` : ''}
-          <div class="news-editor-grid news-editor-images">
-            ${renderNewsEditorImage({ slot:'cover', title:tr('Ảnh bìa', 'Cover image'), value:old ? old.image : shared ? 'factory' : '', caption:old?.caption, photosList, shared })}
-            ${renderNewsEditorImage({ slot:'inline', title:tr('Ảnh minh họa', 'Illustration'), value:old?.image2, caption:old?.caption2, photosList, shared })}
-          </div>
-          ${extraBody ? `<div class="field"><label for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4">${esc(extraBody)}</textarea></div>` : `
-            <details class="news-editor-extra">
-              <summary>${tr('Thêm nội dung sau ảnh minh họa', 'Add content after the illustration')}</summary>
-              <div class="field"><label class="sr-only" for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4"></textarea></div>
-            </details>
-          `}
         </section>
         <details class="news-editor-section news-editor-options">
           <summary>${tr('Thời hạn và tùy chọn khác', 'Dates and options')}</summary>
@@ -23848,21 +24069,33 @@ const NewsDemoSync = (() => {
               ${labelField('kicker', tr('Nhãn hiển thị', 'Display label'), old?.kicker, 120)}
               ${labelField('tags', tr('Từ khóa (cách nhau bằng dấu phẩy)', 'Keywords (comma separated)'), old?.tags?.join(', '), 600)}
               ${labelField('pull', tr('Trích dẫn nổi bật', 'Featured quote'), old?.pull || old?.quote, 500)}
-              ${shared ? '' : `${labelField('signedBy', tr('Người ký duyệt', 'Signatory'), old?.signedBy, 120)}${labelField('signedRole', tr('Chức vụ người ký', 'Signatory title'), old?.signedRole, 120)}`}
+              ${shared ? '' : `${labelField('signedBy', tr('Người ký duyệt nội bộ', 'Internal signatory'), old?.signedBy, 120)}${labelField('signedRole', tr('Chức vụ người ký duyệt nội bộ', 'Internal signatory title'), old?.signedRole, 120)}`}
             </div>
           </div>
         </details>
       </form>`;
 
-    const actions = `<div class="news-editor-actions">
-      <button type="button" class="btn ghost" data-action="back-to-news">${esc(S.common.cancel)}</button>
-      <button type="submit" form="compose-news-form" class="btn primary">${icon('send','sm')} ${old ? tr('Gửi duyệt lại', 'Resubmit') : tr('Gửi duyệt', 'Submit for approval')}</button>
+    const actions = `<div class="news-editor-action-bar">
+      <p class="news-editor-change-status" data-news-editor-dirty role="status" aria-atomic="true">${tr('Chưa có thay đổi', 'No changes yet')}</p>
+      <div class="news-editor-actions">
+        <button type="button" class="btn ghost" data-news-editor-cancel>${esc(S.common.cancel)}</button>
+        <button type="button" class="btn ghost news-editor-preview-button" data-news-editor-open-preview>${icon('eye','sm')} ${tr('Xem trước', 'Preview')}</button>
+        ${sendButtonMarkup(old ? tr('Gửi duyệt lại', 'Resubmit') : tr('Gửi duyệt', 'Submit for approval'), { formId:'compose-news-form' })}
+      </div>
     </div>`;
+    const preview = `<dialog class="news-editor-preview-dialog" aria-labelledby="news-editor-preview-title">
+      <header class="news-editor-preview-header">
+        <h2 id="news-editor-preview-title">${tr('Xem trước bản tin', 'Post preview')}</h2>
+        <button type="button" class="btn ghost" data-news-editor-close-preview autofocus>${icon('close','sm')} ${tr('Đóng', 'Close')}</button>
+      </header>
+      <div data-news-editor-preview-content></div>
+    </dialog>`;
 
     if (mobile) return `<div class="m-page m-has-sticky-footer news-editor-page">
       ${mSubpageHeader({ title:heading, fallback:'news' })}
       <div class="m-sub-body news-editor-mobile-body">${form}</div>
       ${mStickyFooter(actions)}
+      ${preview}
     </div>`;
 
     return `<div class="news-article-page-wrap news-editor-page">
@@ -23870,8 +24103,57 @@ const NewsDemoSync = (() => {
         <button type="button" class="btn ghost" data-action="back-to-news">${icon('left','sm')} ${tr('Bản tin', 'News')}</button>
         <h1>${esc(heading)}</h1>
       </header>
-      <div class="news-editor-panel">${form}<footer class="news-editor-footer">${actions}</footer></div>
+      <div class="news-editor-panel">${form}</div>
+      <footer class="news-editor-footer">${actions}</footer>
+      ${preview}
     </div>`;
+  }
+
+  function updateNewsEditorStatus(form) {
+    const status = form?.closest('.news-editor-page')?.querySelector('[data-news-editor-dirty]');
+    if (!status) return;
+    const changed = Array.from(form.elements).some(field => {
+      if (!field.name || field.type === 'submit' || field.type === 'button') return false;
+      if (field.type === 'radio' || field.type === 'checkbox') return field.checked !== field.defaultChecked;
+      if (field.tagName === 'SELECT') {
+        const initial = Array.from(field.options).find(option => option.defaultSelected) || field.options[0];
+        return field.value !== (initial?.value || '');
+      }
+      // Programmatic changes on hidden inputs also change defaultValue.
+      return field.hasAttribute('data-news-editor-image')
+        ? field.value !== field.dataset.originalImage
+        : field.value !== field.defaultValue;
+    });
+    const label = changed ? tr('Có thay đổi chưa lưu', 'Unsaved changes') : tr('Chưa có thay đổi', 'No changes yet');
+    if (status.textContent !== label) status.textContent = label;
+    status.classList.toggle('is-dirty', changed);
+  }
+
+  function openNewsEditorPreview(page, dialog) {
+    const form = page.querySelector('#compose-news-form');
+    const values = new FormData(form);
+    const value = key => String(values.get(key) || '').trim();
+    const para = key => value(key).split(/\n\s*\n/).filter(Boolean).map(text => `<p>${esc(text)}</p>`).join('');
+    const photo = (key, caption, cover = false) => {
+      const src = newsImageSource(value(key));
+      return src ? `<figure class="news-editor-reading-photo${cover ? ' is-cover' : ''}">
+        <img src="${esc(src)}" alt="" onerror="this.onerror=null;this.src='ild.png';">
+        ${value(caption) ? `<figcaption class="news-article-caption">${esc(value(caption))}</figcaption>` : ''}
+      </figure>` : '';
+    };
+    const category = form.querySelector('#news-category').selectedOptions[0];
+    dialog.querySelector('[data-news-editor-preview-content]').innerHTML = `<article class="news-editor-reading">
+      ${category?.value ? `<p class="news-editor-reading-category">${esc(category.textContent)}</p>` : ''}
+      <h3 class="news-article-title news-article-headline">${esc(value('title') || tr('Chưa có tiêu đề', 'Untitled post'))}</h3>
+      ${photo('image', 'caption', true)}
+      ${value('lead') ? `<p class="news-editor-reading-lead">${esc(value('lead'))}</p>` : ''}
+      <div class="news-article-content">${para('body1')}</div>
+      ${value('pull') ? `<blockquote class="news-article-quote">${esc(value('pull'))}</blockquote>` : ''}
+      ${photo('image2', 'caption2')}
+      <div class="news-article-content">${para('body2')}</div>
+      ${newsDocumentReferenceMarkup(value('docCode'))}
+    </article>`;
+    dialog.showModal();
   }
 
   function openComposeNews(id = null) {
@@ -23917,7 +24199,9 @@ const NewsDemoSync = (() => {
   for (const eventName of ['input', 'change']) {
     document.addEventListener(eventName, event => {
       const field = event.target;
-      if (field.matches?.('#compose-news-form [data-news-error-id]')) clearNewsFieldError(field);
+      if (!field.matches?.('#compose-news-form :is(input, textarea, select)')) return;
+      if (field.hasAttribute('data-news-error-id')) clearNewsFieldError(field);
+      updateNewsEditorStatus(field.form || field.closest('form'));
     });
   }
 
@@ -24039,19 +24323,22 @@ const NewsDemoSync = (() => {
       reactions: old?.reactions || [[], [], [], []]
     };
 
+    const send = beginSendFeedback(form);
+    if (!send) return;
     if (shared) {
       form.dataset.sending = 'true';
-      const submit = document.querySelector('button[type="submit"][form="compose-news-form"]');
-      if (submit) submit.disabled = true;
-      const result = await runSharedNewsAction('submit', {
-        ...(old ? { articleId: old.id, expectedRevision: Number(form.dataset.revision) } : {}),
-        article: fields
-      });
-      delete form.dataset.sending;
-      if (submit) submit.disabled = false;
-      if (result?.id && form.isConnected) {
-        toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
-        go('news-article', result.id);
+      try {
+        const result = await runSharedNewsAction('submit', {
+          ...(old ? { articleId: old.id, expectedRevision: Number(form.dataset.revision) } : {}),
+          article: fields
+        });
+        if (result?.id && await send.success()) {
+          toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
+          go('news-article', result.id);
+        }
+      } finally {
+        delete form.dataset.sending;
+        send.release();
       }
       return;
     }
@@ -24068,10 +24355,14 @@ const NewsDemoSync = (() => {
     if (!persist() && !state.kiosk) {
       db.news = previousNews;
       db.notifications = previousNotifications;
+      send.release();
       return formError(form, tr('Không lưu được bản tin trên trình duyệt.', 'Could not save this post in the browser.'));
     }
-    toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
-    go('news-article', targetId);
+    if (await send.success()) {
+      toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
+      go('news-article', targetId);
+    }
+    send.release();
   }
 
 
@@ -25797,7 +26088,7 @@ function renderApplicationFormPage() {
           </div>
           ${mStickyFooter(`
             <button type="button" class="btn ghost" data-action="back-to-recruitment">${esc(S.common.cancel)}</button>
-            <button type="submit" form="application-form" class="btn primary grow">${icon('send', 'sm')} ${esc(S.recruitment.send)}</button>
+            ${sendButtonMarkup(S.recruitment.send, { formId: 'application-form', grow: true })}
           `)}
         </div>
       `;
@@ -25822,7 +26113,7 @@ function renderApplicationFormPage() {
           </div>
           <div class="row gap12 mt24" style="justify-content:flex-end">
             ${btn(S.common.cancel,'back-to-recruitment')}
-            <button type="submit" class="btn primary">${icon('send')}${S.recruitment.send}</button>
+            ${sendButtonMarkup(S.recruitment.send)}
           </div>
         </form>
       </div>
@@ -25857,13 +26148,11 @@ async function submitApplication(form) {
       if (error) return formError(form, error);
       if (!requireReferralConsent(form, fd)) return;
     }
-    const guard = epoch;
-    const submit = [...form.elements].find(control => control.type === 'submit');
-    if (submit?.disabled) return;
-    if (submit) submit.disabled = true;
+    const send = beginSendFeedback(form);
+    if (!send) return;
     try{
       const cv=type==='external'?await readFile(file):null;
-      if(guard!==epoch)return;
+      if (!send.isCurrent()) return;
       const initialStatus = 'received';
       const a={
         id:uid('A'),
@@ -25895,11 +26184,13 @@ async function submitApplication(form) {
         return formError(form, S.common.notStored);
       }
       db.people.filter(recruiter).forEach(p=>notify(p.id,fmt(S.recruitment.newApplicationNotice,{name,job:S.jobs[job].title}),'recruitment',a.id,'application'));
-      persist();go('recruitment');toast(S.recruitment.sent);playSound();
+      persist();
+      if (!await send.success()) return;
+      go('recruitment');toast(S.recruitment.sent);playSound();
     } catch {
-      formError(form, S.common.fileError);
+      if (send.isCurrent()) formError(form, S.common.fileError);
     } finally {
-      if (submit) submit.disabled = false;
+      send.release();
     }
   }
 
@@ -26596,7 +26887,7 @@ async function submitApplication(form) {
           </div>
           ${mStickyFooter(`
             <button type="button" class="btn ghost" data-action="back-to-recruitment">${esc(S.common.cancel)}</button>
-            <button type="submit" form="talent-pool-form" class="btn primary grow">${icon('check', 'sm')} ${existing ? esc(S.common.save) : esc(S.recruitment.send)}</button>
+            ${existing ? `<button type="submit" form="talent-pool-form" class="btn primary grow">${icon('check', 'sm')} ${esc(S.common.save)}</button>` : sendButtonMarkup(S.recruitment.send, { formId: 'talent-pool-form', grow: true })}
           `)}
         </div>
       `;
@@ -26613,7 +26904,7 @@ async function submitApplication(form) {
           ${fieldsHtml}
           <div class="row gap12 mt24" style="justify-content:flex-end">
             ${btn(S.common.cancel, 'back-to-recruitment')}
-            <button type="submit" form="talent-pool-form" class="btn primary">${icon('check', 'sm')} ${existing ? esc(S.common.save) : esc(S.recruitment.send)}</button>
+            ${existing ? `<button type="submit" form="talent-pool-form" class="btn primary">${icon('check', 'sm')} ${esc(S.common.save)}</button>` : sendButtonMarkup(S.recruitment.send, { formId: 'talent-pool-form' })}
           </div>
         </div>
       </div>
@@ -26655,13 +26946,11 @@ async function submitApplication(form) {
     }
     if (kind === 'referral' && !requireReferralConsent(form, fd)) return;
 
-    const guard = epoch;
-    const submit = [...form.elements].find(control => control.type === 'submit');
-    if (submit?.disabled) return;
-    if (submit) submit.disabled = true;
+    const send = beginSendFeedback(form);
+    if (!send) return;
     try {
       const cv = file ? await readFile(file) : existing.cv;
-      if (guard !== epoch) return;
+      if (!send.isCurrent()) return;
       const now = ENV.businessDate;
       if (existing) {
         const before = { ...existing };
@@ -26678,7 +26967,6 @@ async function submitApplication(form) {
           Object.assign(existing, before);
           return formError(form, S.common.notStored);
         }
-        toast(S.recruitment.talentPoolUpdated);
       } else {
         pool.unshift({
           id: uid('TP'),
@@ -26699,13 +26987,14 @@ async function submitApplication(form) {
           pool.shift();
           return formError(form, S.common.notStored);
         }
-        toast(S.recruitment.talentPoolCreated);
       }
+      if (!await send.success()) return;
+      toast(existing ? S.recruitment.talentPoolUpdated : S.recruitment.talentPoolCreated);
       go('recruitment');
     } catch {
-      formError(form, S.common.fileError);
+      if (send.isCurrent()) formError(form, S.common.fileError);
     } finally {
-      if (submit) submit.disabled = false;
+      send.release();
     }
   }
 

@@ -1,0 +1,40 @@
+/* Ticket and CV feedback stays inside the submit button. Only glyphs move. */
+.send-motion-btn .send-motion-icons,
+.send-motion-btn .send-motion-labels {
+  display: inline-grid;
+  place-items: center;
+}
+.send-motion-btn .send-motion-icons {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.send-motion-btn .send-motion-icons > span,
+.send-motion-btn .send-motion-labels > span { grid-area: 1 / 1; }
+.send-motion-btn .send-motion-icons > span { display: inline-flex; opacity: 0; }
+.send-motion-btn .send-motion-labels > span { visibility: hidden; }
+.send-motion-btn[data-send-state="idle"] [data-send-icon="idle"],
+.send-motion-btn[data-send-state="pending"] [data-send-icon="file"],
+.send-motion-btn[data-send-state="success"] [data-send-icon="check"] { opacity: 1; }
+.send-motion-btn[data-send-state="idle"] [data-send-label="idle"],
+.send-motion-btn[data-send-state="pending"] [data-send-label="pending"],
+.send-motion-btn[data-send-state="success"] [data-send-label="success"] { visibility: visible; }
+.send-motion-btn:disabled:not([data-send-state="idle"]) { opacity: 1; }
+.send-motion-btn[data-send-state="pending"] { cursor: wait; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .send-motion-btn[data-send-state="success"] [data-send-icon="file"] {
+    animation: portal-send-file-out 142ms cubic-bezier(.23,1,.32,1) both;
+  }
+  html:not([data-motion="reduce"]) .send-motion-btn[data-send-state="success"] [data-send-icon="check"] {
+    animation: portal-send-check-in 138ms 112ms cubic-bezier(.23,1,.32,1) both;
+  }
+}
+@keyframes portal-send-file-out {
+  from { opacity: 1; transform: translateX(0) rotate(-6deg); }
+  to { opacity: 0; transform: translateX(70%) rotate(10deg); }
+}
+@keyframes portal-send-check-in {
+  from { opacity: 0; transform: translateY(20%) scale(.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

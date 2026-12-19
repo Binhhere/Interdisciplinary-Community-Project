@@ -29,6 +29,12 @@ def check(page, width, lang, theme):
     page.evaluate("go('news')")
     page.locator('[data-action=compose-news]').first.click()
     form=page.locator('#compose-news-form')
+    status = page.locator('[data-news-editor-dirty]')
+    expect(status).to_have_text('Chưa có thay đổi' if lang == 'vi' else 'No changes yet')
+    form.locator('#news-title').fill(TITLE)
+    expect(status).to_have_class('news-editor-change-status is-dirty')
+    form.locator('#news-title').fill('')
+    expect(status).to_have_class('news-editor-change-status')
     form.locator('#news-title').fill(TITLE)
     form.locator('#news-category').select_option(index=1)
     form.locator('#news-lead').fill(SUMMARY)
@@ -64,6 +70,23 @@ def check(page, width, lang, theme):
     illustration.locator('[data-news-editor-file]').set_input_files(
         {'name':'fixture-inline.png','mimeType':'image/png','buffer':png_pixel(56,120,160)})
     expect(illustration.locator('.news-editor-preview')).to_be_visible()
+    page.locator('[data-news-editor-open-preview]').click()
+    dialog = page.locator('.news-editor-preview-dialog')
+    expect(dialog.get_by_role('heading', name=TITLE)).to_be_visible()
+    expect(dialog.locator('figure')).to_have_count(2)
+    expect(dialog.get_by_text(BODY)).to_be_visible()
+    assert page.evaluate("db.news.length") == initial_count
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_hidden()
+    expect(page.locator('[data-news-editor-open-preview]')).to_be_focused()
+    expect(form.locator('#news-title')).to_have_value(TITLE)
+    page.locator('[data-news-editor-cancel]').click()
+    discard = page.locator('.active-confirm-dialog')
+    expect(discard).to_be_visible()
+    discard.get_by_role('button', name='Viết tiếp' if lang == 'vi' else 'Keep editing').click()
+    expect(discard).to_be_hidden()
+    expect(form.locator('#news-title')).to_have_value(TITLE)
+    assert page.locator('.news-editor-page').evaluate('(e)=>e.scrollWidth <= e.clientWidth+1')
     send.click()
     page.wait_for_url(lambda url: '#news-article/' in url)
     for reload in (False,True):
@@ -82,7 +105,7 @@ if __name__=='__main__':
         try:
             with sync_playwright() as api:
                 browser=api.chromium.launch(channel='chrome')
-                for width,lang,theme in ((1280,'vi','light'),(390,'en','dark')):
+                for width,lang,theme in ((1280,'vi','light'),(390,'en','dark'),(320,'vi','light')):
                     page=browser.new_page(viewport={'width':width,'height':900},has_touch=width<=768,reduced_motion='reduce')
                     page.set_default_timeout(5000)
                     page.route('**/*', lambda route:route.continue_() if route.request.url.startswith(base) and '/api/crema/' not in route.request.url else route.abort())

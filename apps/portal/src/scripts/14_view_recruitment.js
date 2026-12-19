@@ -1719,7 +1719,7 @@ function renderApplicationFormPage() {
           </div>
           ${mStickyFooter(`
             <button type="button" class="btn ghost" data-action="back-to-recruitment">${esc(S.common.cancel)}</button>
-            <button type="submit" form="application-form" class="btn primary grow">${icon('send', 'sm')} ${esc(S.recruitment.send)}</button>
+            ${sendButtonMarkup(S.recruitment.send, { formId: 'application-form', grow: true })}
           `)}
         </div>
       `;
@@ -1744,7 +1744,7 @@ function renderApplicationFormPage() {
           </div>
           <div class="row gap12 mt24" style="justify-content:flex-end">
             ${btn(S.common.cancel,'back-to-recruitment')}
-            <button type="submit" class="btn primary">${icon('send')}${S.recruitment.send}</button>
+            ${sendButtonMarkup(S.recruitment.send)}
           </div>
         </form>
       </div>
@@ -1779,13 +1779,11 @@ async function submitApplication(form) {
       if (error) return formError(form, error);
       if (!requireReferralConsent(form, fd)) return;
     }
-    const guard = epoch;
-    const submit = [...form.elements].find(control => control.type === 'submit');
-    if (submit?.disabled) return;
-    if (submit) submit.disabled = true;
+    const send = beginSendFeedback(form);
+    if (!send) return;
     try{
       const cv=type==='external'?await readFile(file):null;
-      if(guard!==epoch)return;
+      if (!send.isCurrent()) return;
       const initialStatus = 'received';
       const a={
         id:uid('A'),
@@ -1817,11 +1815,13 @@ async function submitApplication(form) {
         return formError(form, S.common.notStored);
       }
       db.people.filter(recruiter).forEach(p=>notify(p.id,fmt(S.recruitment.newApplicationNotice,{name,job:S.jobs[job].title}),'recruitment',a.id,'application'));
-      persist();go('recruitment');toast(S.recruitment.sent);playSound();
+      persist();
+      if (!await send.success()) return;
+      go('recruitment');toast(S.recruitment.sent);playSound();
     } catch {
-      formError(form, S.common.fileError);
+      if (send.isCurrent()) formError(form, S.common.fileError);
     } finally {
-      if (submit) submit.disabled = false;
+      send.release();
     }
   }
 

@@ -232,6 +232,7 @@
 .ticket-desk-facts dt { color: var(--muted); font-size: var(--fs-caption); }
 .ticket-desk-facts dd { margin: 3px 0 0; font-size: var(--fs-label); font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
 .ticket-desk-section { border-top: 1px solid var(--line); padding: 17px 0; min-width: 0; }
+.ticket-desk-history { border-top:0; }
 .ticket-desk-section h3 { margin: 0 0 8px; font: var(--fw-bold) var(--fs-body)/1.4 var(--font-sans); }
 .ticket-desk-body { margin: 0; max-width: 66ch; color: var(--ink); font-size: var(--fs-body); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .ticket-desk-history { padding-bottom: 0; }

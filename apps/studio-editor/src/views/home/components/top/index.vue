@@ -1,5 +1,5 @@
 <template>
-  <Header class="top-header">
+  <Header class="top-header" :class="{ 'top-header-embedded': isInIframe }">
     <div class="left">
       <template v-if="!isInIframe">
         <logo></logo>
@@ -24,11 +24,20 @@
       </span>
     </div>
 
-    <div class="right">
-      <!-- Xem trước -->
+    <div class="right" role="group" aria-label="Công cụ thiết kế">
+      <button
+        type="button"
+        class="studio-layers-button"
+        :aria-expanded="rightBarShow"
+        aria-controls="studio-position-layers"
+        aria-label="Vị trí & Lớp"
+        title="Vị trí & Lớp"
+        @click="toggleRightBar()"
+      >
+        <Icon type="md-reorder" size="17" />
+        <span>Vị trí & Lớp</span>
+      </button>
       <previewCurrent />
-
-      <!-- Xóa trắng & Tải xuống -->
       <save></save>
     </div>
   </Header>
@@ -49,6 +58,8 @@ const props = defineProps(['ruler']);
 const emit = defineEmits(['update:ruler']);
 
 const canvasEditor: any = inject('canvasEditor');
+const rightBarShow = inject('rightBarShow', ref(false));
+const toggleRightBar = inject('toggleRightBar', () => undefined);
 
 const isInIframe = ref(window.parent && window.parent !== window);
 const showShortcutsModal = ref(false);
@@ -254,7 +265,114 @@ const onCloseEditor = () => {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 8px;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.studio-layers-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding-inline: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &[aria-expanded='true'] {
+    background: #fff2e6;
+    border-color: #bd8b64;
+    color: #744219;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #8a4b14;
+    outline-offset: 2px;
+  }
+}
+
+.right :deep(.btn-top-preview),
+.right :deep(.btn-top-clear),
+.right :deep(.btn-top-download) {
+  min-height: 36px;
+  justify-content: center;
+  font-size: 13px;
+  padding-inline: 10px;
+}
+
+.right :deep(.ivu-btn > span) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Align editing history with the canvas, not the template sidebar. */
+@media (min-width: 860px) {
+  .top-header-embedded .left {
+    margin-inline-start: var(--studio-workspace-start);
+    transition: margin-inline-start 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .top-header-embedded .left {
+      transition: none;
+    }
+  }
+}
+
+@media (min-width: 860px) and (max-width: 1000px) {
+  .top-header-embedded {
+    .studio-layers-button,
+    .right :deep(.btn-top-preview),
+    .right :deep(.btn-top-clear),
+    .right :deep(.btn-top-download) {
+      width: 40px;
+      padding-inline: 0;
+    }
+
+    .studio-layers-button > span,
+    .right :deep(.studio-tool-label),
+    .right :deep(.studio-download-chevron) {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 560px) {
+  .top-header {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  .right {
+    gap: 3px;
+  }
+  .studio-layers-button,
+  .right :deep(.btn-top-preview),
+  .right :deep(.btn-top-clear),
+  .right :deep(.btn-top-download) {
+    width: 44px;
+    min-height: 44px;
+    padding-inline: 0;
+  }
+  .studio-layers-button > span,
+  .right :deep(.studio-tool-label),
+  .right :deep(.studio-download-chevron) {
+    display: none;
+  }
+  .top-header-embedded .left {
+    margin-right: 2px;
+  }
 }
 
 @keyframes pulseGreen {

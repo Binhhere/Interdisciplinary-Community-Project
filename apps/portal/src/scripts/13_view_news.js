@@ -650,12 +650,18 @@ function newsListForTab(tab, user = currentUser()) {
     return db.people.filter(p=>p.birthday&&p.birthday>='11-02'&&p.birthday<='11-08'&&(p.birthdayVisibility==='public'||p.id===u?.id)).sort((a,b)=>a.birthday.localeCompare(b.birthday));
   }
 
-function newsDocumentReferenceMarkup(code) {
-  if (!code) return '';
-  return `<p class="news-document-reference">
+function newsDocumentReferenceMarkup(docCode) {
+  return docCode ? `<p class="news-document-reference">
     <span>${tr('Văn bản tham chiếu', 'Reference document')}</span>
-    <strong class="num">${esc(code)}</strong>
-  </p>`;
+    <strong class="num">${esc(docCode)}</strong>
+  </p>` : '';
+}
+
+function newsInternalReviewMarkup({ signedBy, signedRole }) {
+  const reviewer = [signedBy, signedRole].filter(Boolean).map(value => tx(value)).join(' · ');
+  return reviewer ? `<p class="news-internal-review-note">
+    ${tr('Ký duyệt nội bộ', 'Internal sign-off')}: <strong>${esc(reviewer)}</strong>
+  </p>` : '';
 }
 
 function renderNewsDetailPage(id) {
@@ -679,6 +685,7 @@ function renderNewsDetailPage(id) {
     const canApprove = !published && canApproveNews(n, u);
     const inlineReject = state.newsRejectOpen === id;
     const canEdit = canEditNewsArticle(n, u);
+    const internalReview = !published && (canApprove || canEdit) ? newsInternalReviewMarkup(n) : '';
     const shared = sharedNewsArticle(n.id);
     const readCount = shared && published && Number.isFinite(n.readCount) ? n.readCount : null;
     const detailDate = published ? n.published || n.effective : n.submittedAt || n.published || n.effective;
@@ -712,7 +719,7 @@ function renderNewsDetailPage(id) {
 
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return `
-        <div class="m-page m-has-sticky-footer">
+        <div class="m-page m-has-sticky-footer news-article-reader">
           ${mSubpageHeader({
             title: dispTitle,
             fallback: 'news',
@@ -722,6 +729,7 @@ function renderNewsDetailPage(id) {
             ${!published ? `
               <div class="notice warning mb12">
                 ${n.status === 'pending' ? tr('<strong>Chờ phê duyệt:</strong> Chưa công bố toàn nhà máy.', '<strong>Pending approval:</strong> Not yet published.') : `<strong>${tr('Cần sửa:', 'Needs revision:')}</strong> ${esc(n.rejectReason || '')}`}
+                ${internalReview}
               </div>
             ` : ''}
             ${expired ? `<div class="notice warning mb12">${tr('Văn bản đã hết hiệu lực.', 'This document has expired.')}</div>` : ''}
@@ -798,6 +806,7 @@ function renderNewsDetailPage(id) {
               : n.status === 'rejected'
                 ? `<strong>✕ ${tr('Cần chỉnh sửa', 'Needs revision')} (${esc(personName(n.rejectedBy) || tr('Quản lý', 'Manager'))}):</strong> ${esc(n.rejectReason || tr('Vui lòng rà soát lại nội dung.', 'Please review content.'))}`
                 : tr('Bản nháp chưa xuất bản.', 'Unpublished draft.')}
+            ${internalReview}
             ${n.status === 'rejected' && canEdit ? `<div class="mt10"><button type="button" class="btn primary sm" data-action="edit-news" data-id="${n.id}">${icon('file','sm')} ${tr('Chỉnh sửa &amp; Gửi duyệt lại', 'Edit &amp; Resubmit')}</button></div>` : ''}
           </div>
         ` : ''}
@@ -885,20 +894,11 @@ function renderNewsDetailPage(id) {
             </div>
           ` : ''}
 
-          <!-- Signoff block -->
-          ${(n.signedRole || n.signedBy) ? `
-            <div class="news-article-signoff pt16 mt24">
-              <div class="news-article-signoff-label">${tr('THẨM QUYỀN KÝ DUYỆT', 'AUTHORIZED SIGNATORY')}</div>
-              <div class="news-article-signoff-role">${esc(tx(n.signedRole || 'Tổng Giám đốc'))}</div>
-              <div class="news-article-signoff-name">${esc(tx(n.signedBy || 'Anh D'))}</div>
-            </div>
-          ` : ''}
-
           ${newsDocumentReferenceMarkup(n.docCode)}
 
           <!-- Bottom Reaction Bar with Mint Pill & Capsule Popover -->
           ${published ? `
-            <div class="news-reaction-bar pt20 mt24 row between items-center wrap gap16">
+            <div class="news-reaction-bar row between items-center wrap gap16">
               ${shared ? '' : `<div class="row gap12 items-center wrap">
                 <!-- Reaction disclosure -->
                 <div class="news-reaction-trigger-wrap" style="position:relative;display:inline-block">

@@ -31,7 +31,11 @@ def verify(page, url, width, theme, motion):
         .map(o => o.value).find(id => id && hasRole(person(id), 'HR_MANAGER'))""")
     sign_in(page, user)
     route(page, 'news')
-    page.locator('.story').first.click()
+    page.locator('.story').filter(has_text='FSSC 22000').first.click()
+    expect(page.locator('.news-document-reference')).to_contain_text('QA-FSSC22000-SMETA-ILD-2026')
+    expect(page.locator('.news-internal-review-note, .news-article-signoff')).to_have_count(0)
+    footer = page.locator('.news-reaction-bar' if width >= 768 else '.m-sticky-footer')
+    expect(footer).to_have_css('border-top-width', '0px')
     heart = page.locator('.reaction-count-chip[data-key="heart"]')
     expect(heart).to_be_visible()
     page.evaluate("(night) => document.documentElement.dataset.night = String(night)", theme == 'dark')
@@ -91,6 +95,13 @@ def verify(page, url, width, theme, motion):
         expect(send_reaction).to_be_focused()
         assert page.evaluate('() => window.qaReactionBursts') == 0
 
+    page.evaluate("""() => {
+        const source = db.news.find(n => n.docCode === 'QA-FSSC22000-SMETA-ILD-2026');
+        db.news.push({...source, id: 'qa-private-review', status: 'pending', signedBy: 'QA review fixture'});
+        go('news-article', 'qa-private-review');
+    }""")
+    expect(page.locator('.news-internal-review-note')).to_contain_text('QA review fixture')
+    expect(page.locator('[data-action="approve-news"]')).to_be_visible()
     assert not errors, errors
     print(f'{width} {theme}/{motion}: reaction close, focus, pressed state and motion PASS', flush=True)
 

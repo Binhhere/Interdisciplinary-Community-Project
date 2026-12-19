@@ -1,14 +1,24 @@
 <template>
   <div class="save-box">
-    <Button class="btn-top-clear" title="Xóa trắng bảng vẽ" @click="beforeClear">
+    <Button
+      class="btn-top-clear"
+      aria-label="Xóa trắng"
+      title="Xóa trắng bảng vẽ"
+      @click="beforeClear"
+    >
       <Icon type="md-refresh" size="14" />
-      <span>Xóa trắng</span>
+      <span class="studio-tool-label">Xóa trắng</span>
     </Button>
-    <Dropdown @on-click="saveWith">
-      <Button type="primary" class="btn-top-download">
+    <Dropdown transfer placement="bottom-end" trigger="click" @on-click="saveWith">
+      <Button
+        type="primary"
+        class="btn-top-download"
+        :aria-label="$t('save.down')"
+        :title="$t('save.down')"
+      >
         <Icon type="md-download" size="14" />
-        <span>{{ $t('save.down') }}</span>
-        <Icon type="ios-arrow-down" size="12" />
+        <span class="studio-tool-label">{{ $t('save.down') }}</span>
+        <Icon type="ios-arrow-down" size="12" class="studio-download-chevron" />
       </Button>
       <template #list>
         <DropdownMenu>
@@ -88,7 +98,12 @@ const beforeClear = () => {
 .save-box {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+@media (max-width: 560px) {
+  .save-box {
+    gap: 3px;
+  }
 }
 
 .btn-top-clear {
@@ -99,12 +114,11 @@ const beforeClear = () => {
   font-size: 12px;
   padding: 5px 12px;
   border-radius: 6px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: transparent;
+  border: 1px solid transparent;
   color: #475569;
   cursor: pointer;
   transition: all 0.15s ease;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 
   &:hover {
     background: #fee2e2;
@@ -126,7 +140,7 @@ const beforeClear = () => {
   font-size: 12px;
   padding: 5px 14px;
   border-radius: 6px;
-  background: #18181B !important;
+  background: #18181b !important;
   border-color: #8a4b14 !important;
   color: #ffffff !important;
   box-shadow: 0 2px 6px rgba(31, 56, 92, 0.25);

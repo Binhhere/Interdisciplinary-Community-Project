@@ -479,6 +479,16 @@ provide('canvasEditor', canvasEditor);
   align-items: center;
 }
 
+.home {
+  --studio-tool-rail-width: 65px;
+  --studio-tools-open-width: 380px;
+  --studio-workspace-start: var(--studio-tool-rail-width);
+
+  &:has(.left-bar.show-tools-bar) {
+    --studio-workspace-start: var(--studio-tools-open-width);
+  }
+}
+
 .home,
 .ivu-layout {
   height: 100%;

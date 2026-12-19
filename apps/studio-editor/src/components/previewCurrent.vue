@@ -7,9 +7,9 @@
  * @Description: 预览组件
 -->
 <template>
-  <Button class="btn-top-preview" @click="preview">
+  <Button class="btn-top-preview" :aria-label="$t('preview')" :title="$t('preview')" @click="preview">
     <Icon type="md-eye" size="14" />
-    <span>{{ $t('preview') }}</span>
+    <span class="studio-tool-label">{{ $t('preview') }}</span>
   </Button>
 </template>
 

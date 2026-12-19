@@ -11,7 +11,7 @@ AUDIT = Path('scripts/audit')
 PORTAL = Path('apps/portal')
 BROWSER_SUITES = (
     'verify_portal_typography.py', 'verify_portal_surfaces.py', 'verify_ui_polish.py', 'verify_ui_edge_data.py', 'verify_employee_overview.py',
-    'verify_ticket_workflow.py', 'verify_ticket_desk_filter.py', 'verify_sla_report_ui.py', 'verify_recruitment_e2e.py',
+    'verify_ticket_workflow.py', 'verify_submit_motion.py', 'verify_ticket_desk_filter.py', 'verify_sla_report_ui.py', 'verify_recruitment_e2e.py',
     'verify_news_categories_ui.py', 'verify_news_picker.py', 'verify_shared_selects.py', 'verify_news_media_ui.py', 'verify_news_reactions.py',
     'verify_news_shared_ui.py',
     'verify_crema_feedback.py', 'verify_recognition_workflow.py',

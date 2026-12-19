@@ -18,13 +18,14 @@
     const src = newsImageSource(value);
     const stock = isNewsSampleImage(value) ? value : '';
     const imageLabel = isCover ? tr('Chọn tệp ảnh bìa', 'Choose a cover image file') : tr('Chọn tệp ảnh minh họa', 'Choose an illustration file');
-    return `<fieldset class="news-editor-media" data-news-editor-media>
+    return `<fieldset class="news-editor-media news-editor-media-${slot}" data-news-editor-media>
       <legend>${esc(title)}</legend>
-      <input type="hidden" name="${imageName}" value="${esc(src ? value : '')}" data-news-editor-image>
-      <div class="news-editor-photo${src ? ' has-image' : ''}">
+      <input type="hidden" name="${imageName}" value="${esc(src ? value : '')}" data-news-editor-image data-original-image="${esc(src ? value : '')}">
+      <button type="button" class="news-editor-photo${src ? ' has-image' : ''}" data-news-editor-photo aria-label="${esc(tr('Đổi ', 'Change ') + title.toLowerCase())}">
+        <span class="news-editor-photo-edit">${icon('image','sm')} ${tr('Đổi ảnh', 'Change image')}</span>
         <img class="news-editor-preview" ${src ? `src="${esc(src)}"` : 'hidden'} alt="" onerror="this.onerror=null;this.src='ild.png';">
         <span class="news-editor-photo-empty" ${src ? 'hidden' : ''}>${icon('image','sm')} ${tr('Chưa có ảnh', 'No image selected')}</span>
-      </div>
+      </button>
       <div class="news-editor-media-actions">
         ${shared ? '' : `
           <button class="btn ghost" type="button" data-news-editor-pick aria-label="${esc(imageLabel)}">${icon('upload','xs')} ${tr('Chọn tệp ảnh', 'Choose image file')}</button>
@@ -67,6 +68,7 @@
     panel.querySelector('.news-editor-photo-empty').hidden = !!src;
     panel.querySelector('[data-news-editor-remove]').disabled = !src;
     panel.querySelector('[data-news-editor-sample]').value = isNewsSampleImage(value) ? value : '';
+    updateNewsEditorStatus(panel.closest('form'));
   }
 
   function cancelNewsEditorImageRead(panel) {
@@ -108,9 +110,35 @@
   }
 
   document.addEventListener('click', event => {
-    const button = event.target.closest?.('#compose-news-form [data-news-editor-pick], #compose-news-form [data-news-editor-remove]');
+    const cancel = event.target.closest?.('[data-news-editor-cancel]');
+    if (cancel) {
+      const page = cancel.closest('.news-editor-page');
+      if (!page.querySelector('[data-news-editor-dirty].is-dirty')) go('news');
+      else void confirmDialog({
+        title: tr('Bỏ thay đổi?', 'Discard changes?'),
+        message: tr('Các thay đổi chưa gửi duyệt sẽ không được lưu.', 'Changes you have not submitted will not be saved.'),
+        confirmText: tr('Bỏ thay đổi', 'Discard changes'),
+        cancelText: tr('Viết tiếp', 'Keep editing')
+      }).then(discard => { if (discard && cancel.isConnected) go('news'); });
+      return;
+    }
+    const preview = event.target.closest?.('[data-news-editor-open-preview], [data-news-editor-close-preview]');
+    if (preview) {
+      const page = preview.closest('.news-editor-page');
+      const dialog = page.querySelector('.news-editor-preview-dialog');
+      if (preview.hasAttribute('data-news-editor-close-preview')) dialog.close();
+      else openNewsEditorPreview(page, dialog);
+      return;
+    }
+    const button = event.target.closest?.('#compose-news-form :is([data-news-editor-photo], [data-news-editor-pick], [data-news-editor-remove])');
     if (!button) return;
     const panel = button.closest('[data-news-editor-media]');
+    if (button.hasAttribute('data-news-editor-photo')) {
+      const sample = panel.querySelector('[data-news-editor-sample]');
+      sample.focus();
+      try { sample.showPicker?.(); } catch { /* The focused select remains usable. */ }
+      return;
+    }
     if (button.hasAttribute('data-news-editor-pick')) {
       panel.querySelector('[data-news-editor-file]')?.click();
       return;
@@ -213,11 +241,31 @@
         <div class="notice warning news-editor-revision"><strong>${tr('Cần sửa:', 'Needs revision:')}</strong> ${esc(old.rejectReason)}</div>
       ` : ''}
       <form id="compose-news-form" class="news-editor-form" data-id="${esc(old?.id ?? '')}" data-revision="${esc(old?.revision ?? '')}" novalidate>
-        <div class="news-editor-section">
-          <div class="field">
+        <div class="news-editor-story-heading">
+          <div class="field news-editor-headline">
             <label for="news-title">${tr('Tiêu đề', 'Headline')} <span aria-hidden="true">*</span></label>
-            <input id="news-title" name="title" value="${esc(old?.title || '')}" required minlength="6" maxlength="160">
+            <textarea id="news-title" name="title" rows="2" required minlength="6" maxlength="160" placeholder="${esc(tr('Nhập tiêu đề bản tin', 'Write a headline'))}">${esc(old?.title || '')}</textarea>
           </div>
+          <div class="field news-editor-summary">
+            <label for="news-lead">${tr('Tóm tắt', 'Summary')} <span aria-hidden="true">*</span></label>
+            <textarea id="news-lead" name="lead" rows="2" maxlength="1200" required>${esc(old?.lead || old?.summary || '')}</textarea>
+          </div>
+        </div>
+        ${shared ? `<p class="news-editor-note">${tr('Bản demo dùng chung chỉ hỗ trợ ảnh mẫu.', 'The shared demo only supports sample images.')}</p>` : ''}
+        ${renderNewsEditorImage({ slot:'cover', title:tr('Ảnh bìa', 'Cover image'), value:old ? old.image : shared ? 'factory' : '', caption:old?.caption, photosList, shared })}
+          <div class="field news-editor-copy">
+            <label for="news-body1">${tr('Nội dung', 'Content')} <span aria-hidden="true">*</span></label>
+            <textarea id="news-body1" name="body1" rows="7" required>${esc(paragraphValue(old?.body1 || old?.body))}</textarea>
+          </div>
+        ${renderNewsEditorImage({ slot:'inline', title:tr('Ảnh minh họa', 'Illustration'), value:old?.image2, caption:old?.caption2, photosList, shared })}
+          ${extraBody ? `<div class="field"><label for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4">${esc(extraBody)}</textarea></div>` : `
+            <details class="news-editor-extra">
+              <summary>${tr('Thêm nội dung sau ảnh minh họa', 'Add content after the illustration')}</summary>
+              <div class="field"><label class="sr-only" for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4"></textarea></div>
+            </details>
+          `}
+        <section class="news-editor-routing" aria-labelledby="news-editor-routing-title">
+          <h2 id="news-editor-routing-title">${tr('Thông tin đăng bài', 'Publishing details')}</h2>
           <div class="news-editor-grid news-editor-classification">
             <div class="field">
               <label for="news-kind">${tr('Loại bản tin', 'Post type')}</label>
@@ -236,28 +284,6 @@
               </select>
             </div>
           </div>
-          <div class="field">
-            <label for="news-lead">${tr('Tóm tắt', 'Summary')} <span aria-hidden="true">*</span></label>
-            <textarea id="news-lead" name="lead" rows="2" maxlength="1200" required>${esc(old?.lead || old?.summary || '')}</textarea>
-          </div>
-          <div class="field">
-            <label for="news-body1">${tr('Nội dung', 'Content')} <span aria-hidden="true">*</span></label>
-            <textarea id="news-body1" name="body1" rows="7" required>${esc(paragraphValue(old?.body1 || old?.body))}</textarea>
-          </div>
-        </div>
-        <section class="news-editor-section" aria-labelledby="news-editor-media-title">
-          <h2 id="news-editor-media-title">${tr('Hình ảnh', 'Images')}</h2>
-          ${shared ? `<p class="news-editor-note">${tr('Bản demo dùng chung chỉ hỗ trợ ảnh mẫu.', 'The shared demo only supports sample images.')}</p>` : ''}
-          <div class="news-editor-grid news-editor-images">
-            ${renderNewsEditorImage({ slot:'cover', title:tr('Ảnh bìa', 'Cover image'), value:old ? old.image : shared ? 'factory' : '', caption:old?.caption, photosList, shared })}
-            ${renderNewsEditorImage({ slot:'inline', title:tr('Ảnh minh họa', 'Illustration'), value:old?.image2, caption:old?.caption2, photosList, shared })}
-          </div>
-          ${extraBody ? `<div class="field"><label for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4">${esc(extraBody)}</textarea></div>` : `
-            <details class="news-editor-extra">
-              <summary>${tr('Thêm nội dung sau ảnh minh họa', 'Add content after the illustration')}</summary>
-              <div class="field"><label class="sr-only" for="news-body2">${tr('Nội dung sau ảnh minh họa', 'Content after the illustration')}</label><textarea id="news-body2" name="body2" rows="4"></textarea></div>
-            </details>
-          `}
         </section>
         <details class="news-editor-section news-editor-options">
           <summary>${tr('Thời hạn và tùy chọn khác', 'Dates and options')}</summary>
@@ -283,21 +309,33 @@
               ${labelField('kicker', tr('Nhãn hiển thị', 'Display label'), old?.kicker, 120)}
               ${labelField('tags', tr('Từ khóa (cách nhau bằng dấu phẩy)', 'Keywords (comma separated)'), old?.tags?.join(', '), 600)}
               ${labelField('pull', tr('Trích dẫn nổi bật', 'Featured quote'), old?.pull || old?.quote, 500)}
-              ${shared ? '' : `${labelField('signedBy', tr('Người ký duyệt', 'Signatory'), old?.signedBy, 120)}${labelField('signedRole', tr('Chức vụ người ký', 'Signatory title'), old?.signedRole, 120)}`}
+              ${shared ? '' : `${labelField('signedBy', tr('Người ký duyệt nội bộ', 'Internal signatory'), old?.signedBy, 120)}${labelField('signedRole', tr('Chức vụ người ký duyệt nội bộ', 'Internal signatory title'), old?.signedRole, 120)}`}
             </div>
           </div>
         </details>
       </form>`;
 
-    const actions = `<div class="news-editor-actions">
-      <button type="button" class="btn ghost" data-action="back-to-news">${esc(S.common.cancel)}</button>
-      <button type="submit" form="compose-news-form" class="btn primary">${icon('send','sm')} ${old ? tr('Gửi duyệt lại', 'Resubmit') : tr('Gửi duyệt', 'Submit for approval')}</button>
+    const actions = `<div class="news-editor-action-bar">
+      <p class="news-editor-change-status" data-news-editor-dirty role="status" aria-atomic="true">${tr('Chưa có thay đổi', 'No changes yet')}</p>
+      <div class="news-editor-actions">
+        <button type="button" class="btn ghost" data-news-editor-cancel>${esc(S.common.cancel)}</button>
+        <button type="button" class="btn ghost news-editor-preview-button" data-news-editor-open-preview>${icon('eye','sm')} ${tr('Xem trước', 'Preview')}</button>
+        ${sendButtonMarkup(old ? tr('Gửi duyệt lại', 'Resubmit') : tr('Gửi duyệt', 'Submit for approval'), { formId:'compose-news-form' })}
+      </div>
     </div>`;
+    const preview = `<dialog class="news-editor-preview-dialog" aria-labelledby="news-editor-preview-title">
+      <header class="news-editor-preview-header">
+        <h2 id="news-editor-preview-title">${tr('Xem trước bản tin', 'Post preview')}</h2>
+        <button type="button" class="btn ghost" data-news-editor-close-preview autofocus>${icon('close','sm')} ${tr('Đóng', 'Close')}</button>
+      </header>
+      <div data-news-editor-preview-content></div>
+    </dialog>`;
 
     if (mobile) return `<div class="m-page m-has-sticky-footer news-editor-page">
       ${mSubpageHeader({ title:heading, fallback:'news' })}
       <div class="m-sub-body news-editor-mobile-body">${form}</div>
       ${mStickyFooter(actions)}
+      ${preview}
     </div>`;
 
     return `<div class="news-article-page-wrap news-editor-page">
@@ -305,8 +343,57 @@
         <button type="button" class="btn ghost" data-action="back-to-news">${icon('left','sm')} ${tr('Bản tin', 'News')}</button>
         <h1>${esc(heading)}</h1>
       </header>
-      <div class="news-editor-panel">${form}<footer class="news-editor-footer">${actions}</footer></div>
+      <div class="news-editor-panel">${form}</div>
+      <footer class="news-editor-footer">${actions}</footer>
+      ${preview}
     </div>`;
+  }
+
+  function updateNewsEditorStatus(form) {
+    const status = form?.closest('.news-editor-page')?.querySelector('[data-news-editor-dirty]');
+    if (!status) return;
+    const changed = Array.from(form.elements).some(field => {
+      if (!field.name || field.type === 'submit' || field.type === 'button') return false;
+      if (field.type === 'radio' || field.type === 'checkbox') return field.checked !== field.defaultChecked;
+      if (field.tagName === 'SELECT') {
+        const initial = Array.from(field.options).find(option => option.defaultSelected) || field.options[0];
+        return field.value !== (initial?.value || '');
+      }
+      // Programmatic changes on hidden inputs also change defaultValue.
+      return field.hasAttribute('data-news-editor-image')
+        ? field.value !== field.dataset.originalImage
+        : field.value !== field.defaultValue;
+    });
+    const label = changed ? tr('Có thay đổi chưa lưu', 'Unsaved changes') : tr('Chưa có thay đổi', 'No changes yet');
+    if (status.textContent !== label) status.textContent = label;
+    status.classList.toggle('is-dirty', changed);
+  }
+
+  function openNewsEditorPreview(page, dialog) {
+    const form = page.querySelector('#compose-news-form');
+    const values = new FormData(form);
+    const value = key => String(values.get(key) || '').trim();
+    const para = key => value(key).split(/\n\s*\n/).filter(Boolean).map(text => `<p>${esc(text)}</p>`).join('');
+    const photo = (key, caption, cover = false) => {
+      const src = newsImageSource(value(key));
+      return src ? `<figure class="news-editor-reading-photo${cover ? ' is-cover' : ''}">
+        <img src="${esc(src)}" alt="" onerror="this.onerror=null;this.src='ild.png';">
+        ${value(caption) ? `<figcaption class="news-article-caption">${esc(value(caption))}</figcaption>` : ''}
+      </figure>` : '';
+    };
+    const category = form.querySelector('#news-category').selectedOptions[0];
+    dialog.querySelector('[data-news-editor-preview-content]').innerHTML = `<article class="news-editor-reading">
+      ${category?.value ? `<p class="news-editor-reading-category">${esc(category.textContent)}</p>` : ''}
+      <h3 class="news-article-title news-article-headline">${esc(value('title') || tr('Chưa có tiêu đề', 'Untitled post'))}</h3>
+      ${photo('image', 'caption', true)}
+      ${value('lead') ? `<p class="news-editor-reading-lead">${esc(value('lead'))}</p>` : ''}
+      <div class="news-article-content">${para('body1')}</div>
+      ${value('pull') ? `<blockquote class="news-article-quote">${esc(value('pull'))}</blockquote>` : ''}
+      ${photo('image2', 'caption2')}
+      <div class="news-article-content">${para('body2')}</div>
+      ${newsDocumentReferenceMarkup(value('docCode'))}
+    </article>`;
+    dialog.showModal();
   }
 
   function openComposeNews(id = null) {
@@ -352,7 +439,9 @@
   for (const eventName of ['input', 'change']) {
     document.addEventListener(eventName, event => {
       const field = event.target;
-      if (field.matches?.('#compose-news-form [data-news-error-id]')) clearNewsFieldError(field);
+      if (!field.matches?.('#compose-news-form :is(input, textarea, select)')) return;
+      if (field.hasAttribute('data-news-error-id')) clearNewsFieldError(field);
+      updateNewsEditorStatus(field.form || field.closest('form'));
     });
   }
 
@@ -474,19 +563,22 @@
       reactions: old?.reactions || [[], [], [], []]
     };
 
+    const send = beginSendFeedback(form);
+    if (!send) return;
     if (shared) {
       form.dataset.sending = 'true';
-      const submit = document.querySelector('button[type="submit"][form="compose-news-form"]');
-      if (submit) submit.disabled = true;
-      const result = await runSharedNewsAction('submit', {
-        ...(old ? { articleId: old.id, expectedRevision: Number(form.dataset.revision) } : {}),
-        article: fields
-      });
-      delete form.dataset.sending;
-      if (submit) submit.disabled = false;
-      if (result?.id && form.isConnected) {
-        toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
-        go('news-article', result.id);
+      try {
+        const result = await runSharedNewsAction('submit', {
+          ...(old ? { articleId: old.id, expectedRevision: Number(form.dataset.revision) } : {}),
+          article: fields
+        });
+        if (result?.id && await send.success()) {
+          toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
+          go('news-article', result.id);
+        }
+      } finally {
+        delete form.dataset.sending;
+        send.release();
       }
       return;
     }
@@ -503,8 +595,12 @@
     if (!persist() && !state.kiosk) {
       db.news = previousNews;
       db.notifications = previousNotifications;
+      send.release();
       return formError(form, tr('Không lưu được bản tin trên trình duyệt.', 'Could not save this post in the browser.'));
     }
-    toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
-    go('news-article', targetId);
+    if (await send.success()) {
+      toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
+      go('news-article', targetId);
+    }
+    send.release();
   }

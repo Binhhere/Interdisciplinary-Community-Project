@@ -212,7 +212,6 @@ html[data-motion="reduce"] .crema-workspace .crema-answer-arriving { animation: 
   align-items: center;
   gap: 4px 8px;
   padding-block-start: 6px;
-  border-block-start: 1px solid var(--line);
 }
 .crema-workspace .crema-citation-actions p { flex-basis: 100%; }
 .crema-workspace .crema-citation-actions .btn {

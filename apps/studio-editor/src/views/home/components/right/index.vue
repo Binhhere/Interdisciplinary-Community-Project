@@ -1,6 +1,6 @@
 <template>
   <!-- Bảng Vị trí & Thuộc tính chuẩn Canva -->
-  <div class="right-bar" v-show="rightBarShow">
+  <div id="studio-position-layers" class="right-bar" v-show="rightBarShow">
     <div class="canva-panel-header">
       <div class="header-title-box">
         <h4 class="canva-header-title">Vị trí & Lớp</h4>

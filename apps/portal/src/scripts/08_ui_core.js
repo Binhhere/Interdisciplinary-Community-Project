@@ -184,6 +184,65 @@ function searchData(query,u=currentUser(),data=db) {
 
   function showLoadLine(duration=1000) {const el=document.createElement('div');el.className='load-line';el.setAttribute('aria-hidden','true');$('#device').prepend(el);requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.width='100%';}));later(()=>el.remove(),duration);}
   function isReducedMotion() { return (window.Settings && Settings.get('motion') === 'reduce') || (window.Settings && Settings.get('motion') !== 'full' && matchMedia('(prefers-reduced-motion:reduce)').matches); }
+  function sendButtonMarkup(label, { formId = '', labelId = '', grow = false } = {}) {
+    return `<button type="submit" class="btn primary send-motion-btn${grow ? ' grow' : ''}" data-send-state="idle"${formId ? ` form="${esc(formId)}"` : ''}>
+      <span class="send-motion-icons" aria-hidden="true">
+        <span data-send-icon="idle">${icon('send','sm')}</span>
+        <span data-send-icon="file">${icon('file','sm')}</span>
+        <span data-send-icon="check">${icon('check','sm')}</span>
+      </span>
+      <span class="send-motion-labels">
+        <span data-send-label="idle"${labelId ? ` id="${esc(labelId)}"` : ''}>${esc(label)}</span>
+        <span data-send-label="pending" aria-hidden="true">${tr('Đang gửi…', 'Sending…')}</span>
+        <span data-send-label="success" aria-hidden="true">${tr('Đã gửi', 'Sent')}</span>
+      </span>
+    </button><span class="sr-only" data-send-announcement role="status" aria-atomic="true"></span>`;
+  }
+  function beginSendFeedback(form) {
+    const button = Array.from(form.elements).find(control => control.type === 'submit');
+    if (!form.isConnected || button?.disabled) return null;
+    const route = state.route, param = state.routeParam, hash = location.hash, identity = state.userId, guard = epoch;
+    const isCurrent = () => form.isConnected && epoch === guard && state.userId === identity &&
+      state.route === route && state.routeParam === param && location.hash === hash;
+    const decorated = button?.hasAttribute('data-send-state');
+    const announcement = decorated ? button.nextElementSibling : null;
+    let confirmed = false;
+    const show = stage => {
+      if (!decorated) return;
+      button.dataset.sendState = stage;
+      if (stage === 'idle') {
+        button.removeAttribute('aria-label');
+        button.removeAttribute('aria-busy');
+        if (announcement) announcement.textContent = '';
+        return;
+      }
+      const label = button.querySelector(`[data-send-label="${stage}"]`)?.textContent || '';
+      button.setAttribute('aria-label', label);
+      if (stage === 'pending') button.setAttribute('aria-busy', 'true');
+      else button.removeAttribute('aria-busy');
+      if (announcement) announcement.textContent = label;
+    };
+    if (button) button.disabled = true;
+    show('pending');
+    return {
+      isCurrent,
+      async success() {
+        if (!isCurrent()) return false;
+        show('success');
+        if (decorated && !isReducedMotion() && !matchMedia('(prefers-reduced-motion:reduce)').matches && !document.hidden) {
+          await new Promise(resolve => setTimeout(resolve, 280));
+        }
+        confirmed = isCurrent();
+        return confirmed;
+      },
+      release() {
+        if (!confirmed && button?.isConnected) {
+          show('idle');
+          button.disabled = false;
+        }
+      }
+    };
+  }
   function showRouteBrew() {if(!currentUser()||isReducedMotion())return;const page=$('#page');showLoadLine(300);if(page)page.classList.add('entering');}
   const applyTheme = () => Settings.applyTheme();
 

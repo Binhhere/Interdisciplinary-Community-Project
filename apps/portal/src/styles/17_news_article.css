@@ -39,12 +39,6 @@
   margin: 6px 0; padding: 10px 14px; background: var(--soft);
   border-inline-start: 3px solid var(--st-amber-bd); border-radius: 6px;
 }
-.news-article-signoff-label {
-  color: var(--muted); font-size: var(--fs-caption); line-height: var(--lh-normal);
-  letter-spacing: var(--ls-wide); text-transform: uppercase;
-}
-.news-article-signoff-role { margin-top: 4px; font-size: var(--fs-body-lg); font-weight: var(--fw-bold); line-height: var(--lh-normal); }
-.news-article-signoff-name { color: var(--muted); font-size: var(--fs-body); line-height: var(--lh-normal); font-style: italic; }
 @media (max-width: 768px) {
   .news-article-title { font-size: clamp(var(--fs-h2), 5.5vw, var(--fs-display)); }
 }
@@ -62,9 +56,16 @@
 .news-article-banner.is-rejected { color: var(--st-red-fg); background: var(--st-red-bg); border-color: var(--st-red-bd); }
 .news-article-read-state { color: var(--st-amber-fg); }
 .news-article-read-state[data-is-read="true"] { color: var(--st-green-fg); }
+/* Separate end-of-article controls with space, not stacked rules. */
 .news-document-reference {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-  margin: 16px 0; padding: 10px 0; border-block-start: 1px solid var(--line);
-  color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal); overflow-wrap: anywhere;
+  margin: 18px 0 0; color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-normal);
+  overflow-wrap: anywhere;
 }
-.news-document-reference strong { color: var(--ink); }
+.news-document-reference strong { min-inline-size: 0; color: var(--ink); }
+.news-internal-review-note { margin: 6px 0 0; font-size: var(--fs-label); }
+.news-reaction-bar { margin-block-start: 24px; }
+.news-article-reader .m-sticky-footer {
+  border-top: 0;
+  box-shadow: 0 -8px 20px -16px var(--muted);
+}

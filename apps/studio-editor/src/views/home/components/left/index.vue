@@ -111,7 +111,7 @@ onMounted(() => {
 <style lang="less" scoped>
 // 左侧容器
 .left-bar {
-  width: 65px;
+  width: var(--studio-tool-rail-width);
   height: 100%;
   background: #fff;
   display: flex;
@@ -120,8 +120,12 @@ onMounted(() => {
   box-shadow: 1px 0 4px rgba(0, 0, 0, 0.04);
   z-index: 20;
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   &.show-tools-bar {
-    width: 380px;
+    width: var(--studio-tools-open-width);
   }
 }
 .ivu-menu-vertical .menu-item {

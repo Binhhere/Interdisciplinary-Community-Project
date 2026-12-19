@@ -50,8 +50,13 @@ function parseRoute(hash = location.hash) {
     const navDir = resolveNavDirection(prevRoute, route, dirHint);
     state._navDir = navDir;
     const hash = param ? `#${route}/${param}` : `#${route}`;
+    // Preserve an explicit lookup/submission token only for its own ticket.
+    const ticketToken = route === 'ticket' && param &&
+      db?.tickets.some(t => t.id === param && t.anonymous && t.code === state.ticketToken)
+      ? state.ticketToken : null;
     if (typeof closeBottomSheet === 'function' && state.bottomSheet) closeBottomSheet(true);
     closeModal(true, true, true, true);
+    state.ticketToken = ticketToken;
     state.drawer = false;
     state.popover = false;
     state.searchOpen = false;

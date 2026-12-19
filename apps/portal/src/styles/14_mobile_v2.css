@@ -435,8 +435,6 @@ html[data-shell="mobile-landscape"] .login-form-wrap {
 .m-section-gap {
   height: 8px;
   background: var(--page);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
 }
 .m-section-head {
   display: flex;

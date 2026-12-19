@@ -211,7 +211,7 @@
           </div>
           ${mStickyFooter(`
             <button type="button" class="btn ghost" data-action="back-to-recruitment">${esc(S.common.cancel)}</button>
-            <button type="submit" form="talent-pool-form" class="btn primary grow">${icon('check', 'sm')} ${existing ? esc(S.common.save) : esc(S.recruitment.send)}</button>
+            ${existing ? `<button type="submit" form="talent-pool-form" class="btn primary grow">${icon('check', 'sm')} ${esc(S.common.save)}</button>` : sendButtonMarkup(S.recruitment.send, { formId: 'talent-pool-form', grow: true })}
           `)}
         </div>
       `;
@@ -228,7 +228,7 @@
           ${fieldsHtml}
           <div class="row gap12 mt24" style="justify-content:flex-end">
             ${btn(S.common.cancel, 'back-to-recruitment')}
-            <button type="submit" form="talent-pool-form" class="btn primary">${icon('check', 'sm')} ${existing ? esc(S.common.save) : esc(S.recruitment.send)}</button>
+            ${existing ? `<button type="submit" form="talent-pool-form" class="btn primary">${icon('check', 'sm')} ${esc(S.common.save)}</button>` : sendButtonMarkup(S.recruitment.send, { formId: 'talent-pool-form' })}
           </div>
         </div>
       </div>
@@ -270,13 +270,11 @@
     }
     if (kind === 'referral' && !requireReferralConsent(form, fd)) return;
 
-    const guard = epoch;
-    const submit = [...form.elements].find(control => control.type === 'submit');
-    if (submit?.disabled) return;
-    if (submit) submit.disabled = true;
+    const send = beginSendFeedback(form);
+    if (!send) return;
     try {
       const cv = file ? await readFile(file) : existing.cv;
-      if (guard !== epoch) return;
+      if (!send.isCurrent()) return;
       const now = ENV.businessDate;
       if (existing) {
         const before = { ...existing };
@@ -293,7 +291,6 @@
           Object.assign(existing, before);
           return formError(form, S.common.notStored);
         }
-        toast(S.recruitment.talentPoolUpdated);
       } else {
         pool.unshift({
           id: uid('TP'),
@@ -314,12 +311,13 @@
           pool.shift();
           return formError(form, S.common.notStored);
         }
-        toast(S.recruitment.talentPoolCreated);
       }
+      if (!await send.success()) return;
+      toast(existing ? S.recruitment.talentPoolUpdated : S.recruitment.talentPoolCreated);
       go('recruitment');
     } catch {
-      formError(form, S.common.fileError);
+      if (send.isCurrent()) formError(form, S.common.fileError);
     } finally {
-      if (submit) submit.disabled = false;
+      send.release();
     }
   }

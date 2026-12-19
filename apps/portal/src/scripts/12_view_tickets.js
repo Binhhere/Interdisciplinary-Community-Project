@@ -1715,7 +1715,7 @@ function renderTicketFormPage() {
             </div>
             ${mStickyFooter(`
               <button type="button" class="btn ghost" data-action="back-to-tickets">${esc(S.common.cancel)}</button>
-              <button type="submit" class="btn primary grow" ${state.sendingTicket ? 'disabled' : ''}>${icon('send', 'sm')}<span id="ticket-submit-label">${submitText}</span></button>
+              ${sendButtonMarkup(submitText, { labelId: 'ticket-submit-label', grow: true })}
             `)}
           </form>
         </div>
@@ -1784,7 +1784,7 @@ function renderTicketFormPage() {
             <p class="caption muted" id="draft-status">${state.kiosk?S.tickets.kioskDraft:S.tickets.draft}</p>
             <div class="row gap12 wrap">
               ${btn(S.common.cancel,'back-to-tickets')}
-              <button type="submit" class="btn primary" ${state.sendingTicket?'disabled':''}>${icon('send')}<span id="ticket-submit-label">${submitText}</span></button>
+              ${sendButtonMarkup(submitText, { labelId: 'ticket-submit-label' })}
             </div>
           </div>
         </form>
@@ -1836,7 +1836,7 @@ function renderTicketFormPage() {
   function renderTicketFiles() {const root=$('#ticket-file-list');if(root)root.innerHTML=state.ticketFiles.map((f,i)=>`<div class="file-item"><span>${icon('file','sm')}</span><span class="grow">${esc(f.name)}<span class="muted num">${S.common.dot}${fmt(S.files.size,{n:(f.size/1024/1024).toFixed(2)})}</span></span>${ibtn(S.common.delete,'remove-ticket-file','close','',`data-index="${i}"`)}</div>`).join('');}
   const allowedFileType = type => ['image/jpeg','image/png','image/webp','image/gif','application/pdf'].includes(type);
   async function addTicketFiles(input) {const files=[...input.files],all=[...state.ticketFiles,...files],guard=epoch;input.value='';if(all.length>3||all.some(f=>!allowedFileType(f.type)||f.size>1.5*1024*1024))return toast(S.tickets.fileLimit,true);try{const read=await Promise.all(files.map(readFile));if(epoch!==guard||(state.route!=='ticket-new'&&state.modal?.type!=='ticket-form'))return;state.ticketFiles.push(...read);renderTicketFiles();saveTicketDraft();}catch{toast(S.common.fileError,true);}}
-  function submitTicket(form) {
+  async function submitTicket(form) {
     if(!currentUser()||state.sendingTicket)return;
     clearError(form);
     const fields=collectTicketForm(form);
@@ -1846,16 +1846,29 @@ function renderTicketFormPage() {
       return;
     }if(!validText(fields.title,3,160)||!validText(fields.body,8,4000))return formError(form,S.common.required);
     if(state.ticketFiles.length>3||state.ticketFiles.some(f=>!allowedFileType(f.type)||f.size>1.5*1024*1024))return formError(form,S.tickets.fileLimit);
-    const sender=state.userId,guard=epoch,files=clone(state.ticketFiles);state.sendingTicket=true;showLoadLine(1000);
-    later(()=>{if(guard!==epoch||!currentUser())return;state.sendingTicket=false;
+    const send = beginSendFeedback(form);
+    if (!send) return;
+    const sender=state.userId,guard=epoch,files=clone(state.ticketFiles);
+    state.sendingTicket=true;
+    try {
       const isAnon=fields.anonymous;
       const anonRec=isAnon?(fields.anonymousRecipient==='HR_MANAGER'?'HR_MANAGER':'HR_POOL'):null;
       const initialAssignee = isAnon ? 'ILD-003' : null;
       const t={...fields,id:uid('T'),code:ticketCode(),title:fields.title.trim(),body:fields.body.trim(),creator:isAnon?null:sender,anonymous:isAnon,anonymousRecipient:anonRec,primaryDept:'HR',supportingDepts:[],received:false,receivedAt:null,receivedBy:null,deptReceived:false,deptReceivedAt:null,deptReceivedBy:null,created:ENV.businessDate,status:'new',assignee:initialAssignee,pauses:[],csat:null,csatComment:'',lockedAt:null,pendingClosure:false,closureRequestedAt:null,autoClosed:false,attachments:files,messages:[],internalNotes:[],history:[{date:ENV.businessDate,event:'eventCreated',actor:isAnon?null:sender}]};
       db.tickets.push(t);
+      const beforeNotices = db.notifications.length;
       if (isAnon) notify('ILD-003', fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket');
       else ['ILD-002', 'ILD-003'].forEach(hid => notify(hid, fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket'));
-      clearTicketDraft();persist();renderSidebar();
+      clearTicketDraft();
+      if (canPersist(state) && !persist()) {
+        db.tickets.pop();
+        db.notifications.splice(0, db.notifications.length - beforeNotices);
+        state.ticketFiles = files;
+        saveTicketDraft();
+        return formError(form, S.common.notStored);
+      }
+      renderSidebar();
+      if (!await send.success()) return;
       state.justCreatedTicket=t.id;
       state.ticketToken=isAnon?t.code:null;
       state.ticketDetailTab='public';
@@ -1863,7 +1876,10 @@ function renderTicketFormPage() {
       playSound();
       toast(fmt(S.tickets.sent,{code:t.code}));
       go('ticket', t.id);
-    },1000);
+    } finally {
+      if (guard === epoch) state.sendingTicket = false;
+      send.release();
+    }
   }
   function openLookup() { go('ticket-lookup'); }
   function lookupTicket(code,form=null) {const normalized=String(code).trim().toUpperCase();const t=/^HR-\d{4}$/.test(normalized)?db?.tickets.find(t=>t.code===normalized):null;if(!t||!canReadTicket(t,currentUser(),normalized)){if(form)formError(form,S.tickets.invalidCode);else toast(S.tickets.invalidCode,true);return false;}openTicket(t.id,normalized);return true;}
