@@ -8,7 +8,7 @@ all_routes = [
     'hr', 'birthday', 'job-new', 'job-detail',
     'ticket-new', 'application-new', 'news-compose', 'card-new', 'birthday-new', 'provision-new', 'recognition-report',
     'ticket', 'ticket-lookup', 'scan', 'application', 'news-article', 'doc', 'library', 'crema-admin', 'sla-report',
-    'help', 'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'birthday-secret', 'plant-telemetry'
+    'help', 'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'birthday-secret'
 ]
 
 file_contents = {}

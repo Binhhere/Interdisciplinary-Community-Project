@@ -3,10 +3,15 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createNewsDemoHandler } from "./news-demo.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname);
 const PORT = Number(process.env.PORT || 3000);
+const NEWS_DEMO_ENABLED = process.env.NEWS_DEMO_SYNC === "1" &&
+  process.env.NODE_ENV !== "production" &&
+  !process.env.RAILWAY_ENVIRONMENT_ID && !process.env.RAILWAY_PROJECT_ID;
+const newsDemo = NEWS_DEMO_ENABLED ? createNewsDemoHandler() : null;
 
 const SESSION_COOKIE_NAME = "ild_portal_session";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
@@ -337,6 +342,7 @@ async function serveStatic(req, res, pathname) {
   if (
     segments.some((s) => s.startsWith(".") || s === "node_modules") ||
     segments[0] === "server.mjs" ||
+    segments[0] === "news-demo.mjs" ||
     segments[0] === "package.json" ||
     segments[0] === "package-lock.json" ||
     segments[0] === "railway.json" ||
@@ -388,7 +394,13 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/portal-auth" || p.startsWith("/api/portal-auth/")) {
       return await handlePortalAuth(req, res, p);
     }
+    if (p === "/api/news-demo" || p.startsWith("/api/news-demo/")) {
+      if (!newsDemo) return sendJson(res, 404, { code: "not_found", error: "Not found." });
+      const result = await newsDemo(req, p, getSessionFromNodeReq(req));
+      return sendJson(res, result.status, result.body);
+    }
     if (p === "/api/crema" || p.startsWith("/api/crema/")) {
+      if (newsDemo) return sendJson(res, 404, { detail: "Crema is not available in the local news demo." });
       return await handleCremaProxy(req, res, urlObj);
     }
     return await serveStatic(req, res, p);
@@ -400,6 +412,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`iLD Together Portal listening on http://0.0.0.0:${PORT}`);
+const bindHost = NEWS_DEMO_ENABLED ? "127.0.0.1" : "0.0.0.0";
+server.listen(PORT, bindHost, () => {
+  console.log(`iLD Together Portal listening on http://${bindHost}:${server.address().port}`);
 });

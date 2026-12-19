@@ -314,7 +314,6 @@
   min-height: 0;
   padding: 11px 12px;
   line-height: 20px;
-  appearance: auto;
   background-image: none;
 }
 
@@ -399,7 +398,6 @@
     outline: 1px solid var(--line);
     outline-offset: -1px;
     line-height: 22px;
-    appearance: auto;
   }
 
   .staff-ticket-page .filter-select-wrap .ticket-filter-select:focus-visible {

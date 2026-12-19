@@ -127,72 +127,16 @@ function rewardLabel(a) {
     return Array.from(set);
   }
 
-  function renderDeptFilterSelect(jobs, currentDept) {
-    const depts = Array.from(new Set(jobs.map(j => j.department).filter(Boolean)));
+  function renderRecruitDeptOptions(options, currentDept) {
     return `<select id="recruit-dept-filter" class="jb-filter-select" aria-label="${esc(tr('Lọc theo phòng ban', 'Filter by department'))}">
       <option value="all" ${currentDept === 'all' ? 'selected' : ''}>${esc(S.recruitment.deptFilterAll)}</option>
-      ${depts.map(d => `<option value="${esc(d)}" ${currentDept === d ? 'selected' : ''}>${esc(tx(d))}</option>`).join('')}
+      ${options.map(({ value, label }) => `<option value="${esc(value)}" ${currentDept === value ? 'selected' : ''}>${esc(label)}</option>`).join('')}
     </select>`;
   }
 
-  function renderJobCriteriaMeta(job) {
-    const parts = [job?.field, job?.workLocation, job?.educationReq].filter(Boolean);
-    if (!parts.length) return '';
-    return `<div class="job-criteria-chips">
-      ${job.field ? `<span class="job-criteria-chip">${icon('briefcase', 'xs')}<span>${esc(tx(job.field))}</span></span>` : ''}
-      ${job.workLocation ? `<span class="job-criteria-chip">${icon('pin', 'xs')}<span>${esc(tx(job.workLocation))}</span></span>` : ''}
-      ${job.educationReq ? `<span class="job-criteria-chip">${icon('book', 'xs')}<span>${esc(tx(job.educationReq))}</span></span>` : ''}
-    </div>`;
-  }
-
-  function talentPoolQuotaStatus(userId, data = db) {
-    const own = (data?.talentPool || []).filter(tp => tp.owner === userId);
-    const selfCount = own.filter(tp => tp.kind === 'self').length;
-    const refCount = own.filter(tp => tp.kind === 'referral').length;
-    return { selfCount, refCount, canSelf: selfCount < 1, canRef: refCount < 3 };
-  }
-
-  function canDeleteTalentPool(tp, u = currentUser()) {
-    return !!(u && tp && (tp.owner === u.id || hrStaff(u)));
-  }
-
-  function downloadTalentPoolCv(id) {
-    const u = currentUser();
-    const tp = (db?.talentPool || []).find(x => x.id === id);
-    if (!tp || !u || (!hrStaff(u) && tp.owner !== u.id)) return toast(S.common.denied, true);
-    if (tp.cv?.data) return downloadDataFile(tp.cv);
-    const name = tp.cv?.name || fmt(S.files.cvName, { name: normalize(tp.candidate).replace(/ /g, '-') });
-    downloadBlob(makeTextPdf([{ title: S.recruitment.talentPool, lines: [tp.candidate, tp.phone, tp.desiredDept || '', tp.specialty || '', tp.note || ''] }]), name);
-  }
-
-  function deleteTalentPoolEntry(id) {
-    const u = currentUser();
-    const tp = (db?.talentPool || []).find(x => x.id === id);
-    if (!canDeleteTalentPool(tp, u)) return toast(S.common.denied, true);
-    confirmDialog({
-      title: tr('Xóa hồ sơ', 'Delete Candidate'),
-      message: `${S.recruitment.talentPoolDeleteConfirm} (${tx(tp.candidate)} · ${tp.phone})`,
-      confirmLabel: tr('Xóa hồ sơ', 'Delete'),
-      danger: true,
-      onConfirm: () => {
-        db.talentPool = (db.talentPool || []).filter(x => x.id !== id);
-        persist();
-        renderPage(true);
-        toast(S.recruitment.talentPoolDeleted);
-      }
-    });
-  }
-
-  function openTalentPoolForm(editId = null) {
-    const u = currentUser();
-    if (!u) return;
-    if (!editId) {
-      const q = talentPoolQuotaStatus(u.id);
-      if (!q.canSelf && !q.canRef) {
-        return toast(S.recruitment.talentPoolQuota, true);
-      }
-    }
-    go('talent-pool-new', editId || null);
+  function renderDeptFilterSelect(jobs, currentDept) {
+    const depts = [...new Set(jobs.map(job => job.department).filter(Boolean))];
+    return renderRecruitDeptOptions(depts.map(value => ({ value, label: tx(value) })), currentDept);
   }
 
   function exportRecruitmentCsv() {
@@ -272,86 +216,6 @@ function rewardLabel(a) {
     toast(S.recruitment.exported);
   }
 
-  function renderTalentPoolSection(u, isMobile, deptFilter = 'all') {
-    const allPool = db?.talentPool || [];
-    const isHr = hrStaff(u);
-    const jobs = getJobs();
-    let items = isHr ? allPool.slice() : allPool.filter(tp => tp.owner === u?.id);
-    if (isHr && deptFilter !== 'all') {
-      items = items.filter(tp => !tp.desiredDept || tp.desiredDept === deptFilter);
-    }
-
-    if (isMobile) {
-      return `
-        ${isHr ? `
-          <div class="m-pad" style="background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <strong style="font-size:13px">${tr(`${items.length} hồ sơ`, `${items.length} profiles`)}</strong>
-            ${renderDeptFilterSelect(jobs, deptFilter)}
-          </div>
-        ` : ''}
-        <div class="m-pad stack gap10">
-          ${items.length ? items.map(tp => `
-            <article class="panel panel-pad stack gap8">
-              <div class="between items-center gap8">
-                <strong style="font-size:15px">${esc(tx(tp.candidate))}</strong>
-                <span class="badge ${tp.kind === 'self' ? 'st-blue' : 'st-violet'} nowrap">${tp.kind === 'self' ? esc(S.recruitment.talentPoolSelf) : esc(S.recruitment.talentPoolReferral)}</span>
-              </div>
-              <div class="small muted">${esc(tx(tp.specialty || ''))}${tp.desiredDept ? ` · ${esc(tx(tp.desiredDept))}` : ''}</div>
-              <div class="caption muted num">${tr('SĐT:', 'Tel:')} ${esc(tp.phone)} · ${esc(personName(tp.owner))} · ${dateLabel(tp.updatedAt || tp.createdAt)}</div>
-              ${tp.note ? `<div class="caption muted">${esc(tx(tp.note))}</div>` : ''}
-              <div class="row gap8 wrap mt4">
-                <button type="button" class="btn ghost sm" data-action="download-talent-pool-cv" data-id="${esc(tp.id)}">${icon('download', 'xs')} ${tr('Tải CV', 'CV')}</button>
-                <button type="button" class="btn ghost sm" data-action="copy-text" data-text="${esc(tp.phone)}">${icon('copy', 'xs')} ${tr('Chép SĐT', 'Copy Tel')}</button>
-                ${!isHr && tp.owner === u?.id ? `<button type="button" class="btn ghost sm" data-action="edit-talent-pool" data-id="${esc(tp.id)}">${icon('edit', 'xs')} ${tr('Sửa', 'Edit')}</button>` : ''}
-                ${canDeleteTalentPool(tp, u) ? `<button type="button" class="btn danger ghost sm" data-action="delete-talent-pool" data-id="${esc(tp.id)}">${icon('close', 'xs')} ${S.common.delete}</button>` : ''}
-              </div>
-            </article>
-          `).join('') : mEmptyState({ iconName: 'inbox', title: S.recruitment.talentPoolEmpty })}
-        </div>
-      `;
-    }
-
-    return `
-      <section class="talent-pool-section" id="talent-pool-section">
-        ${items.length ? `
-          <div class="jb-table-wrap">
-            <table class="jb-table">
-              <thead>
-                <tr>
-                  <th>${tr('Ứng viên', 'Candidate')}</th>
-                  <th>${S.recruitment.phone}</th>
-                  <th>${tr('Bộ phận / Chuyên môn', 'Dept / Specialty')}</th>
-                  <th>${tr('Loại / Người gửi', 'Type / Submitter')}</th>
-                  <th>${tr('Cập nhật', 'Updated')}</th>
-                  <th>${tr('Thao tác', 'Actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${items.map(tp => `
-                  <tr>
-                    <td data-label="${tr('Ứng viên', 'Candidate')}"><strong>${esc(tx(tp.candidate))}</strong>${tp.note ? `<div class="caption muted">${esc(tx(tp.note))}</div>` : ''}</td>
-                    <td data-label="${tr('SĐT', 'Phone')}" class="num">${esc(tp.phone)}</td>
-                    <td data-label="${tr('Chuyên môn', 'Specialty')}"><div>${esc(tx(tp.desiredDept || tr('Tất cả', 'All')))}</div><div class="caption muted">${esc(tx(tp.specialty || ''))}</div></td>
-                    <td data-label="${tr('Loại', 'Type')}"><span class="badge ${tp.kind === 'self' ? 'st-blue' : 'st-violet'}">${tp.kind === 'self' ? esc(S.recruitment.talentPoolSelf) : esc(S.recruitment.talentPoolReferral)}</span><div class="caption muted mt4">${esc(personName(tp.owner))}</div></td>
-                    <td data-label="${tr('Cập nhật', 'Updated')}" class="num small muted">${shortDate(tp.updatedAt || tp.createdAt)}</td>
-                    <td data-label="${tr('Thao tác', 'Actions')}">
-                      <div class="row gap8" style="flex-wrap:nowrap;white-space:nowrap">
-                        <button type="button" class="btn ghost sm" data-action="download-talent-pool-cv" data-id="${esc(tp.id)}">${icon('download', 'xs')} CV</button>
-                        <button type="button" class="btn ghost sm" data-action="copy-text" data-text="${esc(tp.phone)}">${icon('copy', 'xs')} ${tr('SĐT', 'Tel')}</button>
-                        ${!isHr && tp.owner === u?.id ? `<button type="button" class="btn ghost sm" data-action="edit-talent-pool" data-id="${esc(tp.id)}">${icon('edit', 'xs')} ${tr('Sửa', 'Edit')}</button>` : ''}
-                        ${canDeleteTalentPool(tp, u) ? `<button type="button" class="btn danger ghost sm" data-action="delete-talent-pool" data-id="${esc(tp.id)}">${icon('close', 'xs')} ${S.common.delete}</button>` : ''}
-                      </div>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        ` : empty(S.recruitment.talentPoolEmpty)}
-      </section>
-    `;
-  }
-
   const recruitIsOpen = app => !!app && !['hired', 'rejected'].includes(getRecruitStatus(app).id);
   const RECRUIT_NEXT_STAGE = { received: 'screening', waiting: 'screening', screening: 'interview', interview: 'probation', probation: 'hired' };
 
@@ -401,7 +265,7 @@ function rewardLabel(a) {
     } else if (activeTab === 'pool') {
       const isHr = hrStaff(u);
       const countText = isHr && typeof opts.poolCount === 'number' ? `<span class="small muted num">${tr(`${opts.poolCount} hồ sơ`, `${opts.poolCount} profiles`)}</span>` : '';
-      const deptSel = isHr ? renderDeptFilterSelect(jobs, deptFilter) : '';
+      const deptSel = isHr ? renderRecruitDeptOptions(opts.poolDeptOptions || [], deptFilter) : '';
       rightActions = `${countText}${deptSel}${btn(S.recruitment.talentPoolNew, 'open-talent-pool-new', 'plus', 'primary')}`;
     } else if (activeTab === 'manage') {
       rightActions = `${hrStaff(u) ? btn(S.recruitment.exportAll, 'export-recruitment-csv', 'download', 'ghost') : ''}${canPostJob ? btn(tr('Đăng vị trí mới', 'Post Opening'), 'open-new-job', 'plus', 'primary') : ''}`;
@@ -425,36 +289,40 @@ function rewardLabel(a) {
     const activeTab = validTabs.includes(state.recruitSubTab) ? state.recruitSubTab : defaultTab;
     const jobs = getJobs();
     const allApps = visibleApplications();
-    const deptFilter = state.recruitDeptFilter || 'all';
+    const requestedDept = state.recruitDeptFilter || 'all';
     const isMob = typeof isMobileShell === 'function' && isMobileShell();
 
     // 1. TAB KHO HỒ SƠ (Chung cho tất cả: nhân viên xem hồ sơ của mình, HR xem kho chung & xóa)
     if (activeTab === 'pool') {
+      const allPool = db?.talentPool || [];
+      const isHr = hrStaff(u);
+      const poolDeptOptions = isHr ? talentPoolDeptOptions(allPool) : [];
+      const deptFilter = poolDeptOptions.some(option => option.value === requestedDept) ? requestedDept : 'all';
+      const items = isHr
+        ? allPool.filter(profile => deptFilter === 'all' || talentPoolDeptValue(profile) === deptFilter)
+        : allPool.filter(profile => profile.owner === u?.id);
       if (isMob) {
         return `
           <div class="m-page m-has-fab">
             ${mTopbar({
               title: S.nav.recruitment,
-              actionsHtml: `<button type="button" class="m-icon-btn" data-action="open-talent-pool-new" aria-label="${esc(S.recruitment.talentPoolNew)}">${icon('plus', 'sm')}</button>`,
               subRowHtml: renderRecruitSubnav(u, isManager, activeTab, true)
             })}
-            ${renderTalentPoolSection(u, true, deptFilter)}
+            ${renderTalentPoolSection(u, true, items, deptFilter, poolDeptOptions)}
             ${mFab({ label: S.recruitment.talentPoolNew, iconName: 'plus', action: 'open-talent-pool-new' })}
           </div>
         `;
       }
-      const allPool = db?.talentPool || [];
-      const isHr = hrStaff(u);
-      const poolCount = isHr
-        ? allPool.filter(tp => deptFilter === 'all' || !tp.desiredDept || tp.desiredDept === deptFilter).length
-        : allPool.filter(tp => tp.owner === u?.id).length;
       return `
         <div class="tickets-page-container">
-          ${renderRecruitSubnav(u, isManager, activeTab, false, { jobs, deptFilter, poolCount })}
-          ${renderTalentPoolSection(u, false, deptFilter)}
+          ${renderRecruitSubnav(u, isManager, activeTab, false, { deptFilter, poolDeptOptions, poolCount: items.length })}
+          ${renderTalentPoolSection(u, false, items, deptFilter, poolDeptOptions)}
         </div>
       `;
     }
+
+    // A department selected in Candidate Pool may not have a job posting.
+    const deptFilter = jobs.some(job => job.department === requestedDept) ? requestedDept : 'all';
 
     // 2. TAB TUYỂN DỤNG (POV áp dụng cho TẤT CẢ role, kể cả A-B-C-D: xem vị trí mở, tự ứng tuyển / giới thiệu & hồ sơ của tôi)
     if (activeTab === 'jobs' || !isManager) {
@@ -511,14 +379,14 @@ function rewardLabel(a) {
             </div>
             <div class="m-pad stack gap10">
               ${openJobs.length ? openJobs.map(({ j, i }) => `
-                <article class="panel panel-pad stack gap8">
+                <article class="panel panel-pad stack gap8 recruit-overview-open-job">
+                  <h3>${esc(tx(j.title))}</h3>
                   <div class="between items-center gap8">
                     <span class="caption muted">${esc(tx(j.department))}</span>
                     <span class="badge st-green nowrap">${j.openings ? tr(j.openings + ' chỉ tiêu', j.openings + (j.openings > 1 ? ' openings' : ' opening')) : S.recruitment.openings}</span>
                   </div>
-                  <strong style="font-size:16px">${esc(tx(j.title))}</strong>
                   <p class="small muted m0">${esc(tx(j.description))}</p>
-                  ${renderJobCriteriaMeta(j)}
+                  ${renderRecruitOverviewCriteria(j)}
                   ${j.deadline ? `<span class="caption muted num">${tr('Hạn nộp:', 'Deadline:')} ${esc(j.deadline)}</span>` : ''}
                   <div class="row gap8 mt4">
                     <button type="button" class="btn primary grow" data-action="apply-job" data-index="${i}">${tr('Tự ứng tuyển', 'Self-Apply')}</button>
@@ -549,7 +417,7 @@ function rewardLabel(a) {
       return `
         <div class="tickets-page-container">
           ${renderRecruitSubnav(u, isManager, activeTab, false, { jobs, deptFilter, jobsCount: openJobs.length })}
-          ${openJobs.length ? `<div class="job-list">${openJobs.map(({ j, i }) => `<article class="job"><div class="between"><span class="job-icon">${icon(['factory','tools','flask','coffee','clipboard'][i%5],'lg')}</span><span class="badge success">${icon('check','sm')}${j.openings ? tr(j.openings + ' chỉ tiêu', j.openings + (j.openings > 1 ? ' openings' : ' opening')) : S.recruitment.openings}</span></div><span class="caption muted">${esc(tx(j.department)+S.common.dot+tx(j.schedule))}</span><h3>${esc(tx(j.title))}</h3><p>${esc(tx(j.description))}</p>${renderJobCriteriaMeta(j)}${j.deadline ? `<div class="caption muted mt8 inline-icon-text">${icon('clock','xs')}<span>${tr('Hạn nộp:', 'Deadline:')} <strong class="num">${esc(j.deadline)}</strong></span></div>` : ''}<div class="job-actions">${btn(tr('Tự ứng tuyển', 'Self-Apply'),'apply-job','user','primary',`data-index="${i}"`)}${btn(tr('Giới thiệu đồng nghiệp', 'Refer a Peer'),'refer-job','users','btn-referral',`data-index="${i}"`)}</div></article>`).join('')}</div>` : empty(tr('Không có vị trí đang mở thuộc phòng ban đã chọn.', 'No open positions in the selected department.'))}
+          ${openJobs.length ? `<div class="job-list">${openJobs.map(({ j, i }) => `<article class="job recruit-overview-open-job"><div class="between"><span class="job-icon">${icon(['factory','tools','flask','coffee','clipboard'][i%5],'lg')}</span><span class="badge success">${icon('check','sm')}${j.openings ? tr(j.openings + ' chỉ tiêu', j.openings + (j.openings > 1 ? ' openings' : ' opening')) : S.recruitment.openings}</span></div><span class="caption muted">${esc(tx(j.department)+S.common.dot+tx(j.schedule))}</span><h3>${esc(tx(j.title))}</h3><p>${esc(tx(j.description))}</p>${renderRecruitOverviewCriteria(j)}${j.deadline ? `<div class="caption muted mt8 inline-icon-text">${icon('clock','xs')}<span>${tr('Hạn nộp:', 'Deadline:')} <strong class="num">${esc(j.deadline)}</strong></span></div>` : ''}<div class="job-actions">${btn(tr('Tự ứng tuyển', 'Self-Apply'),'apply-job','user','primary',`data-index="${i}"`)}${btn(tr('Giới thiệu đồng nghiệp', 'Refer a Peer'),'refer-job','users','btn-referral',`data-index="${i}"`)}</div></article>`).join('')}</div>` : empty(tr('Không có vị trí đang mở thuộc phòng ban đã chọn.', 'No open positions in the selected department.'))}
           <section class="mt48">
             <div class="section-heading"><h2>${tr('Hồ sơ đã nộp &amp; giới thiệu của tôi', 'My Applications &amp; Referrals')}</h2><span class="caption muted">${tr(`${myApps.length} hồ sơ`, `${myApps.length} records`)}</span></div>
             ${employeeTable}
@@ -583,10 +451,10 @@ function rewardLabel(a) {
         { key: 'closed', label: tr('Đã đóng', 'Closed'), count: jobs.length - openCount }
       ];
       return `
-        <div class="m-page ${canPostJob ? 'm-has-fab' : ''}">
+        <div class="m-page recruit-overview-manage">
           ${mTopbar({
             title: S.nav.recruitment,
-            actionsHtml: `${hrStaff(u) ? `<button type="button" class="m-icon-btn" data-action="export-recruitment-csv" aria-label="${esc(S.recruitment.exportAll)}">${icon('download', 'sm')}</button>` : ''}${canPostJob ? `<button type="button" class="m-icon-btn" data-action="open-new-job" aria-label="${esc(tr('Đăng tin tuyển dụng', 'Post Opening'))}">${icon('plus', 'sm')}</button>` : ''}`,
+            actionsHtml: `${hrStaff(u) ? `<button type="button" class="m-icon-btn" data-action="export-recruitment-csv" aria-label="${esc(S.recruitment.exportAll)}">${icon('download', 'sm')}</button>` : ''}`,
             subRowHtml: renderRecruitSubnav(u, isManager, activeTab, true)
           })}
           <div class="m-kpi-strip">
@@ -594,14 +462,14 @@ function rewardLabel(a) {
             <div class="m-kpi-cell"><span class="m-kpi-val num">${allApps.length}</span><span class="m-kpi-lbl">${tr('Tổng hồ sơ', 'Applicants')}</span></div>
             <div class="m-kpi-cell"><span class="m-kpi-val num">${totalHired}/${totalOpenings}</span><span class="m-kpi-lbl">${tr('Chỉ tiêu', 'Fill')} (${fillPct}%)</span></div>
           </div>
-          ${mChipStrip(filterChips, jobFilter, 'set-job-status-filter', 'data-status')}
-          <div class="m-pad" style="background:var(--surface);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px">
-            <div class="m-search-box" style="margin-bottom:0">
-              <span class="m-search-ico">${icon('search', 'sm')}</span>
-              <input id="recruit-search" type="search" inputmode="search" placeholder="${esc(tr('Tìm vị trí hoặc phân xưởng...', 'Search position or department...'))}" value="${esc(state.recruitFilter?.search || '')}" aria-label="${esc(tr('Tìm vị trí tuyển dụng', 'Search job openings'))}">
+          <div class="m-pad recruit-overview-tools">
+            <div class="m-search-box">
+              <span class="m-search-ico" aria-hidden="true">${icon('search', 'sm')}</span>
+              <input id="recruit-search" type="search" inputmode="search" placeholder="${esc(tr('Tìm vị trí…', 'Search positions…'))}" value="${esc(state.recruitFilter?.search || '')}" aria-label="${esc(tr('Tìm theo vị trí hoặc phòng ban', 'Search by position or department'))}">
             </div>
-            <div class="row between items-center gap8 wrap">
-              <span class="caption muted">${tr('Phòng ban:', 'Department:')}</span>
+            ${mChipStrip(filterChips, jobFilter, 'set-job-status-filter', 'data-status', 'recruit-overview-status-filters')}
+            <div class="recruit-overview-dept">
+              <label for="recruit-dept-filter">${tr('Phòng ban', 'Department')}</label>
               ${renderDeptFilterSelect(jobs, deptFilter)}
             </div>
           </div>
@@ -612,32 +480,29 @@ function rewardLabel(a) {
                 code: `#${a.id} · ${tr('Thử việc', 'Probation')}`,
                 title: `${tx(a.candidate)} · ${tx(jobs[a.job]?.title || '')}`,
                 badgeHtml: `<span class="badge st-amber nowrap">${tr('Chờ xác nhận', 'Pending')}</span>`,
-                metaLeft: `${tr('GT:', 'Ref:')} ${personName(a.owner)}`,
+                metaLeft: `${tr('Người gửi:', 'Submitted by:')} ${personName(a.owner)}`,
                 action: 'open-application',
                 id: a.id
               })).join('')}
             </div>
             <div class="m-section-gap"></div>
           ` : ''}
-          <div class="m-section-head"><h3>${tr(`Danh sách vị trí (${filteredJobs.length})`, `Positions (${filteredJobs.length})`)}</h3></div>
-          <div class="m-flat-list">
-            ${filteredJobs.length ? filteredJobs.map(({ j, i }) => {
-              const jApps = allApps.filter(a => a.job === i);
-              const jHired = jApps.filter(a => getRecruitStatus(a).id === 'hired' || a.trialConfirmed).length;
-              const isClosed = isJobExpired(j);
-              const closedLbl = j.status === 'closed' ? tr('Đã đóng', 'Closed') : S.recruitment.expired;
-              return mFlatRow({
-                code: tx(j.department),
-                title: tx(j.title),
-                badgeHtml: `<span class="badge ${isClosed ? 'st-slate' : 'st-green'} nowrap">${isClosed ? closedLbl : tr('Đang mở', 'Open')}</span>`,
-                metaLeft: `${tr('Tuyển', 'Hired')} ${jHired}/${j.openings || 1} · ${tr('Hạn', 'Due')} ${j.deadline || '31/12/2026'}`,
-                metaRight: `${jApps.length} ${tr('hồ sơ', 'apps')}`,
-                action: 'open-job-detail',
-                extraAttr: `data-index="${i}"`
-              });
-            }).join('') : mEmptyState({ iconName: 'briefcase', title: tr('Không tìm thấy vị trí phù hợp', 'No matching positions found') })}
-          </div>
-          ${canPostJob ? mFab({ label: tr('Đăng tin', 'Post Job'), iconName: 'plus', action: 'open-new-job' }) : ''}
+          <section class="m-pad recruit-overview-position-list" aria-labelledby="recruit-overview-positions">
+            <div class="recruit-overview-list-heading">
+              <div class="recruit-overview-list-title">
+                <h2 id="recruit-overview-positions">${tr('Vị trí tuyển dụng', 'Positions')}</h2>
+                <span class="num">${filteredJobs.length}</span>
+              </div>
+              ${canPostJob ? btn(tr('Đăng tin', 'Post Job'), 'open-new-job', 'plus', 'primary recruit-overview-post') : ''}
+            </div>
+            <ul>
+              ${filteredJobs.length ? filteredJobs.map(({ j, i }) => {
+                const jApps = allApps.filter(a => a.job === i);
+                const jHired = jApps.filter(a => getRecruitStatus(a).id === 'hired' || a.trialConfirmed).length;
+                return `<li>${renderRecruitOverviewPosition(j, i, jApps.length, jHired)}</li>`;
+              }).join('') : `<li>${mEmptyState({ iconName: 'briefcase', title: tr('Không tìm thấy vị trí phù hợp', 'No matching positions found') })}</li>`}
+            </ul>
+          </section>
         </div>
       `;
     }
@@ -651,8 +516,20 @@ function rewardLabel(a) {
       { id: 'hired', label: tr('Đã tuyển', 'Hired'), color: '#22C55E' }
     ];
 
+    // One stable scale across positions, including when the list is filtered.
+    const pipelineByJob = jobs.map(() => Object.create(null));
+    const visibleStages = new Set(miniStages.map(({ id }) => id));
+    let maxStageCount = 1;
+    for (const application of allApps) {
+      const counts = pipelineByJob[application.job];
+      const stage = getRecruitStatus(application).id;
+      if (!counts || !visibleStages.has(stage)) continue;
+      counts[stage] = (counts[stage] || 0) + 1;
+      maxStageCount = Math.max(maxStageCount, counts[stage]);
+    }
+
     return `
-      <div class="tickets-page-container">
+      <div class="tickets-page-container recruit-overview-manage">
         ${renderRecruitSubnav(u, isManager, activeTab, false)}
 
         <div class="jobin-kpi-grid mb20">
@@ -672,7 +549,7 @@ function rewardLabel(a) {
             <small class="muted">${tr('Ứng viên đang đánh giá tay nghề tại xưởng', 'Candidates under on-site evaluation')}</small>
           </div>
           <div class="jobin-kpi-card">
-            <span class="jobin-kpi-label">${tr('Tỷ lệ lấp đầy chỉ tiêu', 'Quota Fill Rate')}</span>
+            <span class="jobin-kpi-label">${tr('Tiến độ tuyển', 'Hiring Progress')}</span>
             <strong class="jobin-kpi-val num" style="color:var(--success)">${fillPct}%</strong>
             <div class="jobin-kpi-bar"><span style="width:${fillPct}%"></span></div>
             <small class="muted">${tr(`${totalHired}/${totalOpenings} chỉ tiêu đã tuyển`, `${totalHired}/${totalOpenings} positions filled`)}</small>
@@ -702,7 +579,7 @@ function rewardLabel(a) {
           ${filteredJobs.length ? filteredJobs.map(({ j, i }) => {
             const jobApps = allApps.filter(a => a.job === i);
             const hiredInJob = jobApps.filter(a => getRecruitStatus(a).id === 'hired' || a.trialConfirmed).length;
-            const maxStageCount = Math.max(1, ...miniStages.map(st => jobApps.filter(a => getRecruitStatus(a).id === st.id).length));
+            const stageCounts = pipelineByJob[i];
             const isClosed = isJobExpired(j);
             const closedLbl = j.status === 'closed' ? tr('Đã đóng', 'Closed') : S.recruitment.expired;
             const dispTitle = tx(j.title);
@@ -718,22 +595,21 @@ function rewardLabel(a) {
                       <span class="badge ${isClosed ? 'st-slate' : 'st-green'} jobin-state-pill">${isClosed ? closedLbl : tr('Đang tuyển', 'Hiring')}</span>
                     </div>
                     <div class="jobin-dept-line" title="${esc(dispDept)} · ${esc(dispSched)}">${esc(dispDept)} · ${esc(dispSched)}</div>
-                    ${renderJobCriteriaMeta(j)}
+                    ${renderRecruitOverviewCriteria(j)}
                     <div class="jobin-meta-bar">
-                      <span class="jobin-meta-chip">${icon('clock','xs')}<span>${tr('Hạn:', 'Due:')} <strong class="num">${esc(j.deadline || '31/12/2026')}</strong></span></span>
-                      <span class="jobin-meta-sep" aria-hidden="true">·</span>
+                      ${j.deadline ? `<span class="jobin-meta-chip">${icon('clock','xs')}<span>${tr('Hạn:', 'Due:')} <strong class="num">${esc(j.deadline)}</strong></span></span><span class="jobin-meta-sep" aria-hidden="true">·</span>` : ''}
                       <span class="jobin-meta-chip">${icon('users','xs')}<span>${tr('Chỉ tiêu:', 'Filled:')} <strong class="num">${hiredInJob}/${j.openings || 1}</strong></span></span>
                     </div>
                   </div>
                 </div>
                 <div class="jobin-mini-bars" aria-label="${esc(tr('Biểu đồ ứng viên theo giai đoạn', 'Candidates by stage'))}">
                   ${miniStages.map(st => {
-                    const cnt = jobApps.filter(a => getRecruitStatus(a).id === st.id).length;
-                    const barH = cnt > 0 ? Math.max(10, Math.round((cnt / maxStageCount) * 34)) : 4;
+                    const cnt = stageCounts[st.id] || 0;
+                    const barHeight = cnt > 0 ? `max(2px, ${(cnt / maxStageCount) * 100}%)` : '3px';
                     return `
                       <button type="button" class="jobin-bar-col ${cnt > 0 ? 'has-val' : ''}" data-action="open-job-stage" data-index="${i}" data-stage="${st.id}" title="${esc(tr(`Xem ${cnt} ứng viên ở giai đoạn ${st.label}`, `View ${cnt} candidates in ${st.label}`))}">
                         <span class="jobin-bar-num num">${cnt}</span>
-                        <span class="jobin-bar-track"><span class="jobin-bar-fill" style="height:${barH}px;background:${cnt > 0 ? st.color : 'var(--line)'}"></span></span>
+                        <span class="jobin-bar-track"><span class="jobin-bar-fill" style="height:${barHeight};background:${cnt > 0 ? st.color : 'var(--line)'}"></span></span>
                         <span class="jobin-bar-lbl">${st.label}</span>
                       </button>
                     `;
@@ -1949,72 +1825,7 @@ async function submitApplication(form) {
     }
   }
 
-  function openApplication(id) { go("application", id); return; 
-    const a=visibleApplications().find(a=>a.id===id);if(!a)return toast(S.common.notFound,true);
-    const u=currentUser(), isRecruiter=recruiter(u), st=getRecruitStatus(a);
-    const isFinished = st.type === 'success' || st.type === 'fail';
-
-    let actionButtons = btn(S.common.close, 'close-modal');
-    if (isRecruiter) {
-      if (!isFinished) {
-        actionButtons += `
-          ${btn('Yêu cầu bổ sung', 'recruit-req-info', 'clock', '', `data-id="${a.id}"`)}
-          ${btn('Từ chối', 'recruit-reject-modal', 'close', 'danger', `data-id="${a.id}"`)}
-          ${btn('Chuyển trạng thái', 'recruit-change-status-modal', 'arrow', '', `data-id="${a.id}"`)}
-          ${btn('Hoàn tất', 'recruit-confirm-success', 'checkCircle', 'primary', `data-id="${a.id}"`)}
-        `;
-      }
-    }
-
-    let timelineMarkup = '';
-    if (isRecruiter) {
-      timelineMarkup = `
-        <div class="recruit-timeline mt24">
-          <h4>Lịch sử trạng thái</h4>
-          <div class="timeline-list">
-            ${(a.history||[]).map(h=>{
-              const toSt=getRecruitStatus(h.to||h.step);
-              const fromSt=h.from?getRecruitStatus(h.from):null;
-              const actor=person(h.by);
-              return `
-                <div class="timeline-item">
-                  <div class="timeline-dot ${toSt.cls}"></div>
-                  <div class="timeline-body">
-                    <div class="between">
-                      <span class="timeline-title"><strong>${toSt.label}</strong> ${fromSt?`<span class="muted small">(từ ${fromSt.label})</span>`:''}</span>
-                      <span class="caption muted">${shortDate(h.at||h.date)}</span>
-                    </div>
-                    <div class="timeline-meta caption muted">${actor?esc(actor.name):'Hệ thống'} · ${actionLabel(h.action)}</div>
-                    ${h.note?`<p class="timeline-note">${esc(h.note)}</p>`:''}
-                  </div>
-                </div>
-              `;
-            }).reverse().join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    setModal(S.recruitment.applicationTitle, `
-      <h3>${esc(a.candidate)}</h3>
-      <div class="row gap8 mt8 wrap">
-        ${applicationStatusBadge(a)}
-        <span class="small muted">${esc(S.jobs[a.job].title+S.common.dot+(a.type==='internal'?S.recruitment.internal:S.recruitment.external))}</span>
-        ${isFinished?`<span class="badge neutral" style="font-size:11px">Đã kết thúc quy trình</span>`:''}
-      </div>
-      <dl class="detail-facts mt16">
-        <dt>${S.recruitment.referrer}</dt><dd>${esc(personName(a.owner))}</dd>
-        <dt>${S.common.date}</dt><dd>${dateLabel(a.date)}</dd>
-        ${a.type==='external'?`
-          <dt>${S.recruitment.phone}</dt><dd>${esc(a.phone||S.common.none)}</dd>
-          <dt>${S.recruitment.cv}</dt><dd>${a.cv?btn(S.common.download,'download-cv','download','ghost',`data-id="${a.id}"`):`<span class="badge st-slate">${icon('alert','sm')}${S.recruitment.missingDoc}</span>`}</dd>
-        `:''}
-      </dl>
-      ${timelineMarkup}
-      <div class="qr-wrap mt16">${qrSvg('APP:'+a.id,110)}<span class="caption muted">Mã QR hồ sơ (APP:${esc(a.id)})</span></div>
-      <div class="modal-actions">${actionButtons}</div>
-    `, { type:'application', id:a.id, wide:true });
-  }
+  function openApplication(id) { go("application", id); }
 
   function openRecruitChangeStatusModal(id) {
     const a=db.applications.find(x=>x.id===id);if(!a||!recruiter(currentUser()))return toast(S.common.denied,true);
@@ -2491,182 +2302,3 @@ async function submitApplication(form) {
     renderPage(true);
     toast(S.recruitment.fitSaved);
   }
-
-  function renderTalentPoolFormPage(editId) {
-    const u = currentUser();
-    if (!u) return empty();
-    const pool = db?.talentPool || [];
-    const existing = editId ? pool.find(x => x.id === editId) : null;
-    if (editId && (!existing || existing.owner !== u.id)) {
-      return empty(S.common.denied, btn(S.common.back, 'back-to-recruitment', 'left'));
-    }
-    const quota = talentPoolQuotaStatus(u.id);
-    const defaultKind = existing ? existing.kind : (quota.canSelf ? 'self' : 'referral');
-    const depts = getRecruitmentDepts();
-    const isMob = typeof isMobileShell === 'function' && isMobileShell();
-    const fieldsHtml = `
-      <form id="talent-pool-form" data-id="${esc(existing?.id || '')}" class="stack gap14" novalidate>
-        ${!existing ? `
-          <div class="field">
-            <label for="tp-kind">${tr('Loại hồ sơ', 'Profile Type')}</label>
-            <select name="kind" id="tp-kind">
-              <option value="self" ${defaultKind==='self'?'selected':''}>${esc(S.recruitment.talentPoolSelf)}</option>
-              <option value="referral" ${defaultKind==='referral'?'selected':''}>${esc(S.recruitment.talentPoolReferral)}</option>
-            </select>
-          </div>
-        ` : `<input type="hidden" name="kind" value="${esc(existing.kind)}">`}
-        <div class="field">
-          <label for="tp-name">${esc(S.recruitment.name)} *</label>
-          <input name="candidate" id="tp-name" maxlength="100" value="${esc(existing ? tx(existing.candidate) : (defaultKind === 'self' ? tx(u.name) : ''))}" placeholder="${esc(tr('Nhập họ tên ứng viên', 'Enter candidate full name'))}" required>
-        </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="tp-phone">${esc(S.recruitment.phone)} *</label>
-            <input name="phone" id="tp-phone" type="tel" inputmode="tel" maxlength="14" value="${esc(existing?.phone || '')}" placeholder="${esc(S.recruitment.phonePlaceholder)}" required>
-          </div>
-          <div class="field">
-            <label for="tp-dept">${tr('Bộ phận quan tâm', 'Preferred Department')}</label>
-            <select name="desiredDept" id="tp-dept">
-              ${depts.map(d => `<option value="${esc(d)}" ${existing?.desiredDept===d?'selected':''}>${esc(tx(d))}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        <div class="field">
-          <label for="tp-specialty">${tr('Chuyên môn / Kinh nghiệm chính *', 'Specialty / Core Experience *')}</label>
-          <input name="specialty" id="tp-specialty" maxlength="140" value="${esc(tx(existing?.specialty || ''))}" placeholder="${esc(tr('VD: 3 năm vận hành sấy công nghiệp / bảo trì PLC', 'e.g. 3 yrs industrial drying / PLC maintenance'))}" required>
-        </div>
-        <div class="field">
-          <label for="tp-note">${tr('Ghi chú thêm', 'Additional Notes')}</label>
-          <textarea name="note" id="tp-note" rows="3" maxlength="400" placeholder="${esc(tr('Thời gian có thể nhận việc hoặc thông tin bổ sung...', 'Availability or extra notes...'))}">${esc(tx(existing?.note || ''))}</textarea>
-        </div>
-        <div class="field">
-          <label for="talent-pool-cv">${esc(S.recruitment.cv)} ${existing ? tr('(để trống nếu giữ nguyên tệp cũ)', '(leave blank to keep existing file)') : '*'}</label>
-          <input id="talent-pool-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="sr-only">
-          <button class="file-zone" type="button" data-action="choose-talent-cv">${icon('upload')}<span><span id="talent-pool-cv-name">${esc(existing?.cv?.name || S.recruitment.cv)}</span><small class="muted" style="display:block">${esc(tr('PDF, JPG, PNG hoặc WebP, tối đa 1,5 MB.', 'PDF, JPG, PNG, or WebP, up to 1.5 MB.'))}</small></span></button>
-        </div>
-        <label class="check"><input name="consent" type="checkbox" ${existing?.kind === 'referral' && existing.consent ? 'checked' : ''}><span>${esc(S.recruitment.consent)}</span></label>
-      </form>
-    `;
-    if (isMob) {
-      return `
-        <div class="m-page m-has-sticky-footer">
-          ${mSubpageHeader({ title: existing ? tr('Cập nhật hồ sơ', 'Update Profile') : S.recruitment.talentPoolNew, fallback: 'recruitment' })}
-          <div class="m-sub-body">
-            ${fieldsHtml}
-          </div>
-          ${mStickyFooter(`
-            <button type="button" class="btn ghost" data-action="back-to-recruitment">${esc(S.common.cancel)}</button>
-            <button type="submit" form="talent-pool-form" class="btn primary grow">${icon('check', 'sm')} ${existing ? esc(S.common.save) : esc(S.recruitment.send)}</button>
-          `)}
-        </div>
-      `;
-    }
-    return `
-      <div class="form-page-wrap">
-        <div class="nav-back-row">
-          <div>
-            <h1>${esc(existing ? tr('Cập nhật hồ sơ', 'Update Profile') : S.recruitment.talentPoolNew)}</h1>
-          </div>
-          ${btn(S.common.back, 'back-to-recruitment', 'left')}
-        </div>
-        <div class="form-page-panel">
-          ${fieldsHtml}
-          <div class="row gap12 mt24" style="justify-content:flex-end">
-            ${btn(S.common.cancel, 'back-to-recruitment')}
-            <button type="submit" form="talent-pool-form" class="btn primary">${icon('check', 'sm')} ${existing ? esc(S.common.save) : esc(S.recruitment.send)}</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  async function submitTalentPool(form) {
-    const u = currentUser();
-    if (!u) return toast(S.common.denied, true);
-    clearError(form);
-    const editId = form.dataset.id || '';
-    const pool = db.talentPool = db.talentPool || [];
-    const existing = editId ? pool.find(x => x.id === editId) : null;
-    if (editId && (!existing || existing.owner !== u.id)) return toast(S.common.denied, true);
-
-    const fd = new FormData(form);
-    const kind = String(fd.get('kind') || existing?.kind || 'referral') === 'self' ? 'self' : 'referral';
-    const candidate = String(fd.get('candidate') || '').trim();
-    const phoneRaw = String(fd.get('phone') || '').trim();
-    const phoneKey = normalizePhoneKey(phoneRaw);
-    const desiredDept = String(fd.get('desiredDept') || '').trim();
-    const specialty = String(fd.get('specialty') || '').trim();
-    const note = String(fd.get('note') || '').trim();
-    const file = $('#talent-pool-cv')?.files[0];
-
-    if (!validText(candidate, 2, 100) || !validText(specialty, 2, 140)) return formError(form, S.common.required);
-    if (!phoneKey) return formError(form, S.recruitment.phoneInvalid);
-    if (pool.some(x => x.phoneKey === phoneKey && x.id !== editId)) return formError(form, S.recruitment.talentPoolPhoneDup);
-
-    if (!existing) {
-      const q = talentPoolQuotaStatus(u.id);
-      if (kind === 'self' && !q.canSelf) return formError(form, S.recruitment.talentPoolQuota);
-      if (kind === 'referral' && !q.canRef) return formError(form, S.recruitment.talentPoolQuota);
-    }
-
-    if (file || !existing?.cv) {
-      const error = validateRecruitmentCv(file);
-      if (error) return formError(form, error);
-    }
-    if (kind === 'referral' && !requireReferralConsent(form, fd)) return;
-
-    const guard = epoch;
-    const submit = [...form.elements].find(control => control.type === 'submit');
-    if (submit?.disabled) return;
-    if (submit) submit.disabled = true;
-    try {
-      const cv = file ? await readFile(file) : existing.cv;
-      if (guard !== epoch) return;
-      const now = ENV.businessDate;
-      if (existing) {
-        const before = { ...existing };
-        existing.candidate = candidate;
-        existing.phone = phoneKey;
-        existing.phoneKey = phoneKey;
-        existing.desiredDept = desiredDept;
-        existing.specialty = specialty;
-        existing.note = note;
-        existing.cv = cv;
-        existing.consent = true;
-        existing.updatedAt = now;
-        if (!persist()) {
-          Object.assign(existing, before);
-          return formError(form, S.common.notStored);
-        }
-        toast(S.recruitment.talentPoolUpdated);
-      } else {
-        pool.unshift({
-          id: uid('TP'),
-          kind,
-          owner: u.id,
-          candidate,
-          phone: phoneKey,
-          phoneKey,
-          desiredDept,
-          specialty,
-          note,
-          consent: true,
-          cv,
-          createdAt: now,
-          updatedAt: now
-        });
-        if (!persist()) {
-          pool.shift();
-          return formError(form, S.common.notStored);
-        }
-        toast(S.recruitment.talentPoolCreated);
-      }
-      go('recruitment');
-    } catch {
-      formError(form, S.common.fileError);
-    } finally {
-      if (submit) submit.disabled = false;
-    }
-  }
-
-  /* === NEWS DETAIL PAGE WITH INLINE REJECT FORM === */

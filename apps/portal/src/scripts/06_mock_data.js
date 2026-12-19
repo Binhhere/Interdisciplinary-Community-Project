@@ -570,6 +570,7 @@ function addOverviewSamples(data) {
     } catch { return false; }
   }
   function clearSession() {
+    if (typeof document.dispatchEvent === 'function') document.dispatchEvent(new Event('ild-session-clear'));
     try { sessionStorage.removeItem(STORAGE.session); } catch {}
     try { localStorage.removeItem(STORAGE.session); } catch {}
   }
@@ -590,7 +591,16 @@ function addOverviewSamples(data) {
   function later(fn,ms) {const id=setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);return id;}
   const canPersist = mode => !mode.kiosk;
   function writeStored(key,value,mode=state,storage=null) {if(!canPersist(mode))return false;try{(storage||localStorage).setItem(key,JSON.stringify(value));return true;}catch{toast(S.common.notStored,true);return false;}}
-  function persist() {return db ? writeStored(STORAGE.data,db) : false;}
+  function persist() {
+    if (!db) return false;
+    const articles = db.news;
+    const sharedPrefix = 'demo-news-';
+    const isShared = article => typeof article?.id === 'string' && article.id.startsWith(sharedPrefix);
+    const localDb = Array.isArray(articles) && articles.some(isShared)
+      ? { ...db, news: articles.filter(article => !isShared(article)) }
+      : db;
+    return writeStored(STORAGE.data, localDb);
+  }
   const currentUser = () => db?.people.find(p=>p.id===state.userId)||null;
   const person = (id,data=db) => data?.people.find(p=>p.id===id)||null;
   const personName = (id,data=db) => person(id,data)?.name||S.tickets.anonymousSender;

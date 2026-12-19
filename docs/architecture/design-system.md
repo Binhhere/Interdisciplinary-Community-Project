@@ -21,7 +21,7 @@ Tài liệu này xác lập hệ thống thị giác, **11 Quy tắc tuyệt đ�
     - Trước `12:00`: Nền trắng `#FFFFFF` + ảnh `version-white.png`.
     - Từ `12:00` trở đi: Nền kraft ấm `#F8F4EB` + ảnh `version-yellow.png` (cho phép chuyển tay Sáng/Chiều).
     - Màn hình dọc di động: Dùng tranh nhà máy tỉ lệ `1:1` (`ild.png`).
-- **Số liệu nghiệp vụ dạng đồng hồ đo:** Mọi mã phiếu (`HR-####`), bộ đếm ngày SLA, ngày an toàn (`842 ngày Zero LTI`) phải dùng `tabular-nums` (`.num`) đi kèm đơn vị rõ ràng.
+- **Số liệu nghiệp vụ dạng đồng hồ đo:** Mọi mã phiếu (`HR-####`), bộ đếm ngày SLA phải dùng `tabular-nums` (`.num`) đi kèm đơn vị rõ ràng.
 
 ---
 

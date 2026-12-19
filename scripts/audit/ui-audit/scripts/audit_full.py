@@ -46,7 +46,6 @@ SEC_SCREENS = [
     ('settings', 'account', 'account', None),
     ('settings', 'password', 'password', None),
     ('settings', 'provision', 'provision-new', None),
-    ('home', 'telemetry', 'plant-telemetry', None),
     ('shell', 'privacy', 'privacy', None),
     ('shell', 'forgot', 'forgot', None),
 ]

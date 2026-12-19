@@ -3,7 +3,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'hr', 'birthday', 'job-new', 'job-detail', 'talent-pool-new',
     'ticket-new', 'application-new', 'news-compose', 'card-new', 'birthday-new', 'provision-new', 'recognition-report',
     'ticket', 'ticket-lookup', 'scan', 'application', 'news-article', 'doc', 'library', 'crema-admin', 'sla-report',
-    'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'birthday-secret', 'plant-telemetry'
+    'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'birthday-secret'
   ];
   const ALL_ROUTES = [...MAIN_ROUTES, ...PSEUDO_ROUTES];
   const ROUTES = MAIN_ROUTES;
@@ -36,11 +36,9 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'settings': 'settings',
     'more': 'home',
     'privacy': 'home',
-    'forgot': 'home',
-    'plant-telemetry': 'home'
+    'forgot': 'home'
   };
   const ROUTE_TITLES = {
-    'plant-telemetry': 'Giám sát Phân xưởng & Kỷ lục An toàn',
     'job-new': 'Đăng thông báo tuyển dụng',
     'job-detail': 'Quản lý vị trí tuyển dụng',
     'ticket-new': 'Gửi phiếu liên hệ',
@@ -70,7 +68,6 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'forgot': 'Hỗ trợ đăng nhập IT'
   };
   const ROUTE_TITLES_EN = {
-    'plant-telemetry': 'Workshop Telemetry & Safety Milestone',
     'job-new': 'Post New Position',
     'job-detail': 'Manage Job Position',
     'ticket-new': 'Submit HR Case',

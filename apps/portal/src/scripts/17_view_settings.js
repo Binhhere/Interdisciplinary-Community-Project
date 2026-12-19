@@ -183,6 +183,7 @@ function switchDemo(id) {
     later(()=>{el.remove();finishLogout();},680);
   }
   function finishLogout() {
+    cremaUiRequest = null; cremaArrivalId = null;
     const kiosk=state.kiosk;epoch++;timers.forEach(clearTimeout);timers.clear();frostTimers.forEach(clearTimeout);frostTimers.clear();blobUrls.forEach(url=>URL.revokeObjectURL(url));blobUrls.clear();clearTimeout(kioskTimer);clearTimeout(restLockTimer);isRestLocked=false;$('#rest-lock-curtain')?.remove();stopCamera();cancelAnimationFrame(particleFrame);state.sendingTicket=false;
     if(typeof clearSession==='function')clearSession();else try{sessionStorage.removeItem(STORAGE.session);localStorage.removeItem(STORAGE.session);}catch{}
     clearPortalAuthSession();
@@ -522,7 +523,7 @@ function openAccount() { go("account"); return;
 function renderSettingsPage(tabParam) {
     const u = currentUser();
     const isGuest = !u;
-    const tabAliases = { appearance:'account-set', device:'account-set' };
+    const tabAliases = { appearance:'account-set', device:'account-set', 'birthday-privacy':'privacy-set' };
     const requestedTab = tabParam || state.settingsTab || 'account-set';
     const tab = tabAliases[requestedTab] || requestedTab;
     state.settingsTab = tab;
@@ -610,10 +611,11 @@ function renderSettingsPage(tabParam) {
                 <button type="button" class="btn ghost danger" data-action="reset-settings-group" data-group="sound">${icon('close','sm')}<span>${tr('Khôi phục âm thanh mặc định','Reset audio defaults')}</span></button>
               </div>
             </div>
+            ${u ? renderGroupContent('notification-preferences') : ''}
           `;
         }
 
-        case 'privacy-set': {
+        case 'notification-preferences': {
           const userSet = u?.settings?.notify || { ticket:true, news:true, social:true, recruit:true, approval:true };
           return `
             <div class="settings-group">
@@ -632,7 +634,7 @@ function renderSettingsPage(tabParam) {
 
               <div class="setting-row">
                 <div>
-                  <div class="setting-label">${tr('Bản tin nội bộ & An toàn lao động','Internal News & Workplace Safety')}</div>
+                  <div class="setting-label">${tr('Tin tức & An toàn lao động','News & Workplace Safety')}</div>
                   <div class="setting-desc">${tr('Tin tức công ty, quyết định và hướng dẫn mới từ ban giám đốc.','Company announcements, policies, and directives.')}</div>
                 </div>
                 <div class="setting-control">
@@ -667,44 +669,48 @@ function renderSettingsPage(tabParam) {
           `;
         }
 
-        case 'birthday-privacy': {
+        case 'privacy-set': {
+          if (!u) return `<div class="settings-group">
+            <p class="settings-group-desc">${tr('Đăng nhập để chỉnh quyền riêng tư ngày sinh nhật.', 'Sign in to change birthday privacy.')}</p>
+            <button type="button" class="btn ghost" data-action="privacy">${icon('file','sm')}<span>${tr('Xem chính sách quyền riêng tư', 'View privacy policy')}</span></button>
+          </div>`;
           const vis = u?.birthdayVisibility || 'public';
           return `
             <div class="settings-group">
-              <div class="settings-group-title">${icon('lock','sm')}<span>Quyền riêng tư & Ngày sinh nhật</span></div>
-              <p class="settings-group-desc">Kiểm soát phạm vi hiển thị thông tin ngày sinh nhật của bạn trên lịch chung.</p>
+              <div class="settings-group-title">${icon('lock','sm')}<span>${tr('Quyền riêng tư ngày sinh nhật', 'Birthday privacy')}</span></div>
+              <p class="settings-group-desc">${tr('Kiểm soát phạm vi hiển thị thông tin ngày sinh nhật của bạn trên lịch chung.', 'Choose how your birthday appears on the shared calendar.')}</p>
 
               <div class="stack gap12 mb20">
                 <label class="theme-preview-card ${vis==='public'?'active':''}" style="display:flex;align-items:flex-start;gap:12px;text-align:left;cursor:pointer">
                   <input type="radio" name="bvis" value="public" ${vis==='public'?'checked':''} data-action="set-birthday-visibility" style="margin-top:4px">
                   <div>
-                    <strong>Công khai (Khuyến khích)</strong>
-                    <p class="small muted mt4">Hiển thị tên và ngày/tháng sinh trên lịch công ty để đồng nghiệp cùng chúc mừng.</p>
+                    <strong>${tr('Công khai', 'Public')}</strong>
+                    <p class="small muted mt4">${tr('Hiển thị tên và ngày/tháng sinh trên lịch công ty để đồng nghiệp cùng chúc mừng.', 'Your name and birthday appear on the company calendar so colleagues can send wishes.')}</p>
                   </div>
                 </label>
 
                 <label class="theme-preview-card ${vis==='secret'?'active':''}" style="display:flex;align-items:flex-start;gap:12px;text-align:left;cursor:pointer">
                   <input type="radio" name="bvis" value="secret" ${vis==='secret'?'checked':''} data-action="set-birthday-visibility" style="margin-top:4px">
                   <div>
-                    <strong>Bí mật (Giấu ngày sinh nhưng vẫn nhận lời chúc)</strong>
-                    <p class="small muted mt4">Không hiện tên, ngày sinh, phòng ban hay tuổi ở bất kỳ đâu. Đúng ngày sinh, lịch chỉ hiển thị biểu tượng bánh sinh nhật ẩn danh; đồng nghiệp có thể gửi lời chúc ẩn danh tới bạn.</p>
+                    <strong>${tr('Bí mật, vẫn nhận lời chúc', 'Private, with anonymous wishes')}</strong>
+                    <p class="small muted mt4">${tr('Đúng ngày sinh, lịch hiển thị biểu tượng bánh sinh nhật ẩn danh để đồng nghiệp gửi lời chúc mà không thấy thông tin của bạn.', 'On your birthday, the calendar shows an anonymous cake icon so colleagues can send wishes without seeing your details.')}</p>
                   </div>
                 </label>
 
                 <label class="theme-preview-card ${vis==='hidden'?'active':''}" style="display:flex;align-items:flex-start;gap:12px;text-align:left;cursor:pointer">
                   <input type="radio" name="bvis" value="hidden" ${vis==='hidden'?'checked':''} data-action="set-birthday-visibility" style="margin-top:4px">
                   <div>
-                    <strong>Ẩn hoàn toàn</strong>
-                    <p class="small muted mt4">Không hiển thị trên lịch và không nhận thiệp chúc mừng sinh nhật từ hệ thống.</p>
+                    <strong>${tr('Ẩn hoàn toàn', 'Hidden')}</strong>
+                    <p class="small muted mt4">${tr('Không hiển thị trên lịch và không nhận thiệp chúc mừng sinh nhật từ hệ thống.', 'Your birthday does not appear on the calendar, and the portal does not accept wishes for it.')}</p>
                   </div>
                 </label>
               </div>
 
               <div class="notice">
-                ${icon('shield','sm')} <span>Phiếu sự vụ ẩn danh tuân thủ quy chế bảo mật riêng biệt của Hội đồng Đạo đức và không bị ảnh hưởng bởi cài đặt này.</span>
+                ${icon('shield','sm')} <span>${tr('Cài đặt này không thay đổi quyền riêng tư của phiếu HR ẩn danh.', 'This setting does not change the privacy rules for anonymous HR cases.')}</span>
               </div>
               <div class="mt16">
-                <button type="button" class="btn ghost" data-action="privacy">${icon('file','sm')}<span>Xem toàn văn Chính sách Quyền riêng tư</span></button>
+                <button type="button" class="btn ghost" data-action="privacy">${icon('file','sm')}<span>${tr('Xem chính sách quyền riêng tư', 'View privacy policy')}</span></button>
               </div>
             </div>
           `;
@@ -714,8 +720,10 @@ function renderSettingsPage(tabParam) {
           if (!u) return `<p class="muted">${esc(tr('Vui lòng đăng nhập để xem thông tin tài khoản.', 'Please sign in to view account details.'))}</p>`;
           return `
             <div class="settings-group">
-              <div class="settings-group-title">${icon('user','sm')}<span>${tr('Tài khoản và bảo mật', 'Account & Security')}</span></div>
-              <p class="settings-group-desc">${tr('Thông tin định danh và quản lý phiên làm việc hiện tại.', 'Identity profile and active session controls.')}</p>
+              ${isMob ? '' : `
+                <div class="settings-group-title">${icon('user','sm')}<span>${tr('Tài khoản và bảo mật', 'Account & Security')}</span></div>
+                <p class="settings-group-desc">${tr('Thông tin định danh và quản lý phiên làm việc hiện tại.', 'Identity profile and active session controls.')}</p>
+              `}
 
               <section class="settings-subsection">
                 <div class="setting-label">${tr('Chế độ hiển thị', 'Appearance')}</div>

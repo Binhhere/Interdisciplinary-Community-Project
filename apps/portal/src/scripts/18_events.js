@@ -391,6 +391,7 @@ function resetKioskTimer() {
   let state_lastPointer='';
   async function handleClick(event) {
     state_lastPointer=state.lastPointerType||state_lastPointer;
+    dismissNewsReactionPicker(event.target);
     // Auto-close Crema attach popover menu when clicking outside
     if (state.cremaAttachMenuOpen && !event.target.closest('.crema-attach-wrap')) {
       if (typeof toggleCremaAttachInPlace === 'function') toggleCremaAttachInPlace(false);
@@ -436,7 +437,6 @@ function resetKioskTimer() {
         break;
       }
       case 'demo-role':switchDemo(id);break;
-      case 'open-plant-telemetry':go('plant-telemetry');break;
       case 'settings': {
         const tab = control.dataset.tab || 'appearance';
         go('settings', tab);
@@ -973,10 +973,7 @@ function resetKioskTimer() {
       case 'request-close':case 'request-close-ticket':requestClose(id);break;
       case 'select-rating':{const form=$('#rating-form'),rating=Number(control.dataset.rating);if(form){$('[name="rating"]',form).value=rating;$$('.star',form).forEach(b=>{const active=Number(b.dataset.rating)<=rating;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(Number(b.dataset.rating)===rating));});}break;}
       case 'ticket-attachment':downloadTicketAttachment(id,index);break;
-      case 'sla-report':
-        if(!confidential(currentUser()))return toast(S.common.denied,true);
-        go('sla-report');
-        break;
+      case 'sla-report': openReport(); break;
       case 'open-library':go('library');break;
       case 'open-crema-admin':
         if (typeof window !== 'undefined' && window.innerWidth <= 1024) state.cremaSidebarCollapsed = true;
@@ -989,18 +986,7 @@ function resetKioskTimer() {
         else { toast(tr('Đã làm mới danh sách FAQ Backlog (đã khử PII)', 'FAQ Backlog refreshed (PII scrubbed)')); renderPage(true); }
         break;
       case 'ingest-preset-doc':if(typeof ingestPresetDoc==='function')ingestPresetDoc();break;
-      case 'toggle-crema-citation': {
-        const msgId = control.dataset.msgId;
-        const citIdx = Number(control.dataset.idx);
-        const cur = state.openCremaCitation;
-        if (cur && cur.msgId === msgId && Number(cur.idx) === citIdx) {
-          state.openCremaCitation = null;
-        } else {
-          state.openCremaCitation = { msgId, idx: citIdx };
-        }
-        renderPage(true);
-        break;
-      }
+      case 'toggle-crema-citation': toggleCremaCitation(control); break;
       case 'crema-followup': {
         const fq = control.dataset.query || '';
         if (fq) askCrema(fq);
@@ -1017,6 +1003,22 @@ function resetKioskTimer() {
       case 'download-talent-pool-cv':downloadTalentPoolCv(id);break;
       case 'choose-talent-cv':$('#talent-pool-cv')?.click();break;
       
+      case 'select-ticket-desk': {
+        const t = visibleTickets(currentUser()).find(ticket => ticket.id === id);
+        if (!t || !isTicketDeskUser() || state.route !== 'tickets') break;
+        state.ticketDeskSelected = id;
+        state.ticketDeskTriage = null;
+        rerenderTicketDesk(id);
+        break;
+      }
+      case 'open-ticket-desk-triage': {
+        const t = visibleTickets(currentUser()).find(ticket => ticket.id === id);
+        if (!t || !isTicketDeskUser() || !canProcessTicket(t) || t.pendingClosure || state.ticketDeskSelected !== id) break;
+        state.ticketDeskTriage = id;
+        rerenderTicketDesk();
+        $('#triage-assignee')?.focus();
+        break;
+      }
       case 'set-ticket-stage': {
         state.ticketFilter = control.dataset.stage || 'all';
         renderPage(true);
@@ -1056,7 +1058,7 @@ function resetKioskTimer() {
         persist();
         renderHeader();
         toast(tr(`Đã tiếp nhận & phân loại phiếu ${t.code}`, `Acknowledged & triaged case ${t.code}`));
-        go('ticket', t.id);
+        if (!updateTicketDesk(t)) go('ticket', t.id);
         break;
       }
       case 'receive-ticket': {
@@ -1181,12 +1183,18 @@ function resetKioskTimer() {
         break;
       }
       case 'reset-ticket-filters': {
+        const fromDesk = Boolean(control.closest('.ticket-desk'));
+        state.ticketDeskQuery = '';
+        state.ticketDeskScroll = 0;
         state.ticketFilter = 'all';
         state.ticketTypeFilter = 'all';
         state.ticketPriorityFilter = 'all';
         state.ticketMine = false;
         if (state.bottomSheet && typeof closeBottomSheet === 'function') closeBottomSheet();
-        renderPage(true);
+        if (fromDesk) {
+          rerenderTicketDesk('', { resetList: true, resetDetail: true });
+          $('#ticket-desk-search')?.focus({ preventScroll: true });
+        } else renderPage(true);
         break;
       }
       case 'm-open-ticket-timeline': {
@@ -1559,6 +1567,10 @@ function resetKioskTimer() {
         showBrew(tr('Đang lọc bản tin', 'Filtering news'), '1013 → 0,5 mbar');
         setTimeout(() => { hideBrew(); renderPage(); }, 180);
         break;
+      case 'toggle-news-categories': toggleNewsCategories(); break;
+      case 'edit-news-category': setNewsCategoryEdit(id); break;
+      case 'archive-news-category': archiveNewsCategory(id); break;
+      case 'restore-news-category': restoreNewsCategory(id); break;
       case 'news-filter-kind':
         state.newsKind = control.dataset.kind || 'ALL';
         showBrew(tr('Đang lọc thể loại', 'Filtering category'), '1013 → 0,5 mbar');
@@ -1575,6 +1587,16 @@ function resetKioskTimer() {
         renderPage(true);
         break;
       }
+      case 'overview-admin-news': {
+        if (!hasRole(currentUser(), 'DIGITAL_ADMIN') || !newsWriter(currentUser())) break;
+        state.newsView = control.dataset.view === 'pending' ? 'pending' : 'active';
+        state.newsDept = 'ALL';
+        state.newsKind = 'ALL';
+        state.newsCategoryFilter = '';
+        state.newsSearch = '';
+        go('news');
+        break;
+      }
       case 'set-news-view':
         state.newsView = ['active', 'pending', 'archive'].includes(control.dataset.view) ? control.dataset.view : 'active';
         renderPage();
@@ -1589,10 +1611,10 @@ function resetKioskTimer() {
       case 'edit-news':go('news-compose', id);break;
       case 'open-news':go('news-article', id);break;
       case 'back-to-news':go('news');break;
-      case 'toggle-reaction-picker':state.reactionPickerOpen = (state.reactionPickerOpen === id ? null : id); renderPage(true); break;
-      case 'pick-reaction':toggleArticleReaction(id, control.dataset.key);break;
+      case 'toggle-reaction-picker':toggleNewsReactionPicker(control);break;
+      case 'pick-reaction':toggleArticleReaction(id, control.dataset.key, control);break;
       case 'toggle-read-news':toggleReadNews(id);break;
-      case 'approve-news':approveNews(id);break;
+      case 'approve-news':approveNews(id, control.dataset.revision);break;
       case 'reject-news':openRejectNews(id);break;
       case 'react-news':reactNews(id,index);break;
       case 'read-news':toggleReadNews(id);break;
@@ -1606,7 +1628,9 @@ function resetKioskTimer() {
         if(['wall','mine','sent','pending'].includes(control.dataset.tab)){
           state.recognitionTab=control.dataset.tab;
           renderPage(true);
-          document.getElementById(`wall-tab-${state.recognitionTab}`)?.focus({ preventScroll: true });
+          const activeTab = document.getElementById(`wall-tab-${state.recognitionTab}`) ||
+            document.querySelector('#page .m-chip[data-action="recognition-tab"][aria-pressed="true"]');
+          activeTab?.focus({ preventScroll: true });
         }
         break;
       case 'open-recognition-pending':state.recognitionTab='pending';go('recognition');break;
@@ -1702,7 +1726,7 @@ function resetKioskTimer() {
     }
   }
   document.addEventListener('click',handleClick);
-  document.addEventListener('submit',event=>{const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();if(DEMO_LOCK&&DEMO_BLOCKED_FORMS.has(form.id)){closeModal();toast(S.common.denied);return;}const handlers={'login-form':authenticate,'compose-news-form':submitNews,'password-form':submitPassword,'provision-form':submitProvision,'ticket-form':submitTicket,'ticket-reply-form':submitReply,'internal-note-form':submitInternalNote,'assign-dept-form':f=>submitAssignDept(f,f.dataset.id),'rating-form':submitRating,'application-form':submitApplication,'talent-pool-form':submitTalentPool,'app-fit-score-form':submitFitScore,'birthday-secret-form':submitBirthdaySecretWish,'recruit-change-status-form':submitRecruitChangeStatus,'recruit-req-info-form':submitRecruitRequestInfo,'recruit-reject-form':submitRecruitReject,'bulk-recruit-form':submitBulkRecruit,'news-form':submitNews,'reject-news-form':submitRejectNews,'birthday-form':submitBirthdayWish,'new-job-form':submitNewJob,'card-form':submitCard,'crema-ingest-form':submitCremaIngest};if(handlers[form.id])handlers[form.id](form);else if(form.id==='lookup-form')lookupTicket(new FormData(form).get('code'),form);else if(form.id==='qr-form')useQrValue(new FormData(form).get('code'),form.dataset.scope,form);else if(form.id==='crema-form')askCrema(new FormData(form).get('question'));});
+  document.addEventListener('submit',event=>{const form=event.target;if(!(form instanceof HTMLFormElement))return;event.preventDefault();if(DEMO_LOCK&&DEMO_BLOCKED_FORMS.has(form.id)){closeModal();toast(S.common.denied);return;}const handlers={'login-form':authenticate,'compose-news-form':submitNews,'password-form':submitPassword,'provision-form':submitProvision,'ticket-form':submitTicket,'ticket-reply-form':submitReply,'internal-note-form':submitInternalNote,'assign-dept-form':f=>submitAssignDept(f,f.dataset.id),'rating-form':submitRating,'application-form':submitApplication,'talent-pool-form':submitTalentPool,'app-fit-score-form':submitFitScore,'birthday-secret-form':submitBirthdaySecretWish,'recruit-change-status-form':submitRecruitChangeStatus,'recruit-req-info-form':submitRecruitRequestInfo,'recruit-reject-form':submitRecruitReject,'bulk-recruit-form':submitBulkRecruit,'news-form':submitNews,'reject-news-form':submitRejectNews,'birthday-form':submitBirthdayWish,'new-job-form':submitNewJob,'card-form':submitCard,'crema-ingest-form':submitCremaIngest};if(form.matches('[data-news-category-form]'))return submitNewsCategory(form);if(handlers[form.id])handlers[form.id](form);else if(form.id==='lookup-form')lookupTicket(new FormData(form).get('code'),form);else if(form.id==='qr-form')useQrValue(new FormData(form).get('code'),form.dataset.scope,form);else if(form.id==='crema-form')askCrema(new FormData(form).get('question'));});
   document.addEventListener('input',event=>{
     const id=event.target.id;
     if(id==='global-search')updateSearch(event.target.value);
@@ -1715,6 +1739,13 @@ function resetKioskTimer() {
         inp.focus({ preventScroll: true });
         if (typeof pos === 'number') { try { inp.setSelectionRange(pos, pos); } catch {} }
       }
+    }
+    if(id==='ticket-desk-search'){
+      if (event.isComposing) return;
+      state.ticketDeskQuery=event.target.value;
+      state.ticketDeskSelected=null;
+      state.ticketDeskTriage=null;
+      rerenderTicketDesk('', { resetList: true, resetDetail: true });
     }
     if(id==='news-search'){
       const pos = event.target.selectionStart;
@@ -1812,21 +1843,28 @@ function resetKioskTimer() {
       }
     }
     if(el.id==='login-username'){state.loginAccount=el.value;const hint=$('#login-hint span');if(hint)hint.textContent=S.login.hint;}
-    if(el.id==='ticket-type-filter'){state.ticketTypeFilter=el.value;renderPage(true);}
+    if(el.id==='ticket-type-filter'){state.ticketTypeFilter=el.value;if ($('#ticket-desk-list')) { state.ticketDeskSelected=null; state.ticketDeskTriage=null; rerenderTicketDesk(); $('#ticket-type-filter')?.focus({preventScroll:true}); } else renderPage(true);}
     if(el.id==='ticket-filter'){state.ticketFilter=el.value;renderPage(true);}
-    if(el.id==='ticket-priority-filter'){state.ticketPriorityFilter=el.value;renderPage(true);}
-    if(el.id==='ticket-sort'){state.ticketSort=el.value;renderPage(true);}
+    if(el.id==='ticket-desk-stage-filter'){
+      state.ticketFilter=el.value;
+      state.ticketDeskSelected=null;
+      state.ticketDeskTriage=null;
+      rerenderTicketDesk('', { resetList: true, resetDetail: true });
+    }
+    if(el.id==='ticket-priority-filter'){state.ticketPriorityFilter=el.value;if ($('#ticket-desk-list')) { state.ticketDeskSelected=null; state.ticketDeskTriage=null; rerenderTicketDesk(); $('#ticket-priority-filter')?.focus({preventScroll:true}); } else renderPage(true);}
+    if(el.id==='ticket-sort'){state.ticketSort=el.value;if ($('#ticket-desk-list')) { state.ticketDeskSelected=null; state.ticketDeskTriage=null; rerenderTicketDesk(); $('#ticket-sort')?.focus({preventScroll:true}); } else renderPage(true);}
     if(el.id==='ticket-detail-priority'){updateTicketPriority(el.dataset.id,el.value);}
     if(el.id==='ticket-service'){
       const extra=$('#service-extra-fields');
       if(extra) extra.innerHTML=renderServiceExtraFields(el.value);
       saveTicketDraft();
     }
-    if(el.id==='ticket-mine'){state.ticketMine=el.checked;renderPage(true);}
+    if(el.id==='ticket-mine'){state.ticketMine=el.checked;if ($('#ticket-desk-list')) { state.ticketDeskSelected=null; state.ticketDeskTriage=null; rerenderTicketDesk(); $('#ticket-mine')?.focus({preventScroll:true}); } else renderPage(true);}
     if(el.id==='ticket-files')addTicketFiles(el);
     if(el.id==='application-cv'){const label=$('#application-cv-name');if(label)label.textContent=el.files[0]?.name||S.recruitment.cv;}
     if(el.id==='talent-pool-cv'){const label=$('#talent-pool-cv-name');if(label)label.textContent=el.files[0]?.name||S.recruitment.cv;}
     if(el.id==='tp-kind'){const nameInp=$('#tp-name');const cur=currentUser();if(nameInp&&cur&&el.value==='self'&&!nameInp.value.trim())nameInp.value=tx(cur.name);}
+    if(el.id==='news-category-filter')setNewsCategoryFilter(el.value);
     if(el.id==='recruit-dept-filter'){state.recruitDeptFilter=el.value;renderPage(true);}
     if(el.id==='recruit-filter-job'){state.recruitFilter.job=el.value;renderPage(true);}
     if(el.id==='recruit-filter-type'){state.recruitFilter.type=el.value;renderPage(true);}
@@ -1870,6 +1908,7 @@ function resetKioskTimer() {
     }
     if(el.closest('#ticket-form')&&el.type!=='file')saveTicketDraft();
   });
+  document.addEventListener('focusin', event => dismissNewsReactionPicker(event.target));
   document.addEventListener('keydown',event=>{
     const wallTab = event.target.closest?.('.wall-tabs [role="tab"]');
     if (wallTab && ['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) {
@@ -1883,6 +1922,10 @@ function resetKioskTimer() {
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();if(currentUser())openSearch();else $('#login-username')?.focus();return;}
     if((event.ctrlKey||event.metaKey)&&event.key===','){event.preventDefault();go('settings');return;}
     if(event.key==='Escape'){
+      if(dismissNewsReactionPicker(null, true)){
+        event.preventDefault();
+        return;
+      }
       if(state.recognitionSendMenuOpen){
         state.recognitionSendMenuOpen = false;
         renderPage(true);
@@ -2155,7 +2198,8 @@ function resetKioskTimer() {
   window.addEventListener('hashchange',()=>{
     if (state.bottomSheet && typeof closeBottomSheet === 'function') closeBottomSheet(true);
     if (state.modal) closeModal(true, true, true);
-    const p = parseRoute(location.hash);
+    const parsed = parseRoute(location.hash);
+    const p = ALL_ROUTES.includes(parsed.route) ? parsed : { route: 'home', param: null };
     const guestAllowed = ['settings','privacy','forgot'].includes(p.route);
     if (!currentUser() && !guestAllowed) {
       state.standby ? renderStandby() : renderLogin();

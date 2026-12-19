@@ -191,8 +191,7 @@ function renderPage(keepScroll=false) {
       wish: renderWishDetailPage,
       more: renderMorePage,
       settings: renderSettingsPage,
-      'birthday-secret': renderBirthdaySecretPage,
-      'plant-telemetry': renderPlantTelemetryPage
+      'birthday-secret': renderBirthdaySecretPage
     };
     const prevRoute = state.lastRenderedRoute;
     const snap = state._leavingRouteSnapshot;

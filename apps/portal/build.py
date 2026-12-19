@@ -6,6 +6,9 @@ Compiles modular styles and scripts into a single standalone HTML file.
 
 import os
 import shutil
+import stat
+import tempfile
+import time
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(BASE_DIR))
@@ -15,9 +18,46 @@ SCRIPTS_DIR = os.path.join(SRC_DIR, "scripts")
 TEMPLATE_PATH = os.path.join(SRC_DIR, "template.html")
 OUTPUT_PATH = os.path.join(BASE_DIR, "index.demo.html")
 
+def write_html_atomically(path, html):
+    """Publish complete HTML to the local server, even during a rebuild."""
+    fd, temporary = tempfile.mkstemp(prefix=".portal-build-", suffix=".tmp", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as output:
+            output.write(html)
+        if os.name != "nt":
+            try:
+                mode = stat.S_IMODE(os.stat(path).st_mode)
+            except FileNotFoundError:
+                mode = 0o644
+            os.chmod(temporary, mode)
+        for attempt in range(20):
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError:
+                # On Windows the local static server may still be reading the file.
+                # Leave the old complete document available while waiting for release.
+                if os.name != "nt" or attempt == 19:
+                    raise
+                time.sleep(0.1)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def distribution_path(repo_root):
+    """Return only the actual repository output folder, never a redirected target."""
+    root = os.path.realpath(repo_root)
+    expected = os.path.join(root, "dist_netlify")
+    resolved = os.path.realpath(expected)
+    if os.path.normcase(resolved) != os.path.normcase(expected):
+        raise ValueError("Refusing to rebuild a redirected dist_netlify directory.")
+    return expected
+
+
 def build():
     print("==================================================")
-    print("  iLD Together — Modular Prototype Build System   ")
+    print("  iLD Together - Modular Prototype Build System   ")
     print("==================================================")
     
     # 1. Read template
@@ -35,7 +75,7 @@ def build():
             total_css_bytes += len(content)
             css_parts.append(f"/* === STYLESHEET: {fname} === */\n" + content)
     combined_css = "\n\n".join(css_parts)
-    print(f"✓ Combined {len(css_files)} CSS stylesheets ({total_css_bytes:,} bytes)")
+    print(f"[OK] Combined {len(css_files)} CSS stylesheets ({total_css_bytes:,} bytes)")
     
     # 3. Combine JS in sorted order
     js_files = sorted([f for f in os.listdir(SCRIPTS_DIR) if f.endswith(".js")])
@@ -48,20 +88,23 @@ def build():
             total_js_bytes += len(content)
             js_parts.append(f"// === MODULE: {fname} ===\n" + content)
     combined_js = "\n\n".join(js_parts)
-    print(f"✓ Combined {len(js_files)} JS modules ({total_js_bytes:,} bytes)")
+    print(f"[OK] Combined {len(js_files)} JS modules ({total_js_bytes:,} bytes)")
     
     # 4. Inject
-    result = template.replace("/* <!-- INJECT_STYLES --> */", combined_css)
-    result = result.replace("/* <!-- INJECT_SCRIPTS --> */", combined_js)
+    styles_marker = "/* <!-- INJECT_STYLES --> */"
+    scripts_marker = "/* <!-- INJECT_SCRIPTS --> */"
+    if template.count(styles_marker) != 1 or template.count(scripts_marker) != 1:
+        raise ValueError("Expected one styles marker and one scripts marker in the portal template.")
+    result = template.replace(styles_marker, combined_css, 1)
+    result = result.replace(scripts_marker, combined_js, 1)
     
     # 5. Output
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        f.write(result)
-    print(f"✓ Standalone output: {OUTPUT_PATH} ({len(result):,} bytes)")
+    write_html_atomically(OUTPUT_PATH, result)
+    print(f"[OK] Standalone output: {OUTPUT_PATH} ({len(result):,} bytes)")
 
     index_output_path = os.path.join(BASE_DIR, "index.html")
-    shutil.copyfile(OUTPUT_PATH, index_output_path)
-    print(f"✓ Local server entry: {index_output_path}")
+    write_html_atomically(index_output_path, result)
+    print(f"[OK] Local server entry: {index_output_path}")
 
     # 6. Ensure brand wallpaper assets are synchronized to portal folder
     assets_dir = os.path.join(REPO_ROOT, "assets", "brand")
@@ -71,12 +114,12 @@ def build():
             src_img = os.path.join(assets_dir, img)
             if os.path.exists(src_img):
                 shutil.copy2(src_img, os.path.join(BASE_DIR, img))
-        print("✓ Synchronized 3 wallpaper assets to apps/portal")
+        print("[OK] Synchronized 3 wallpaper assets to apps/portal")
 
     # 7. Create production distribution bundle for Netlify (dist_netlify)
     src_cards = os.path.join(BASE_DIR, "cards")
     src_editor = os.path.join(BASE_DIR, "editor")
-    dist_netlify = os.path.join(REPO_ROOT, "dist_netlify")
+    dist_netlify = distribution_path(REPO_ROOT)
     if os.path.exists(dist_netlify):
         shutil.rmtree(dist_netlify)
     os.makedirs(dist_netlify, exist_ok=True)
@@ -99,6 +142,11 @@ def build():
         shutil.copytree(src_editor, os.path.join(dist_netlify, "editor"))
         shutil.copytree(src_editor, os.path.join(dist_ild_code, "editor"))
 
+    # Fonts are referenced relatively by both entry-point variants.
+    src_fonts = os.path.join(BASE_DIR, "fonts")
+    for target in (dist_netlify, dist_ild_code):
+        shutil.copytree(src_fonts, os.path.join(target, "fonts"))
+
     # Copy images to dist_netlify
     for img in ["ild.png", "version-white.png", "version-yellow.png"]:
         src_img = os.path.join(BASE_DIR, img)
@@ -110,7 +158,7 @@ def build():
     with open(os.path.join(dist_netlify, "_redirects"), "w", encoding="utf-8") as rf:
         rf.write("/ild-code/index.demo.html /index.html 200\n")
 
-    print(f"✓ Built complete Netlify production bundle: {dist_netlify}")
+    print(f"[OK] Built complete Netlify production bundle: {dist_netlify}")
 
     # 9. Asset Validation Audit
     required_assets = [
@@ -133,10 +181,15 @@ def build():
         os.path.join(dist_netlify, "version-white.png"),
         os.path.join(dist_netlify, "version-yellow.png"),
     ]
+    required_assets.extend(
+        os.path.join(target, "fonts", filename)
+        for target in (dist_netlify, dist_ild_code)
+        for filename in os.listdir(src_fonts)
+    )
     missing = [p for p in required_assets if not os.path.exists(p) or os.path.getsize(p) == 0]
     if missing:
         raise RuntimeError(f"Audit FAILED! Missing or empty assets:\n" + "\n".join(missing))
-    print(f"✓ All {len(required_assets)} critical assets verified (Canva, 9 PNG templates, 4 Cards, Wallpapers)")
+    print(f"[OK] All {len(required_assets)} critical assets verified (Canva, 9 PNG templates, 4 Cards, Wallpapers, Fonts)")
         
     print("==================================================")
     print("Build SUCCESS! 100% standalone, ready to run.")

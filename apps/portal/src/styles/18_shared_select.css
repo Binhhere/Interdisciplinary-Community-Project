@@ -1,0 +1,115 @@
+/* Shared single-value select. Native fallback in browsers without customizable select.
+   Content forms, compact filters and dialogs retain their local trigger width.
+   Multi-select/listboxes, action menus, radio groups, and date pickers are not this control. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])),
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker]))::picker(select) { appearance: base-select; }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) {
+    gap: 8px;
+    min-inline-size: 0;
+    background-image: none;
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])):is(:hover, :open) {
+    border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])):hover:disabled { border-color: var(--line); }
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])):disabled { cursor: not-allowed; opacity: .65; }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) > button,
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) selectedcontent { min-inline-size: 0; }
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) selectedcontent {
+    display: block;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker]))::picker-icon {
+    content: "";
+    flex: 0 0 11px;
+    inline-size: 11px;
+    block-size: 11px;
+    align-self: center;
+    margin-inline: auto 2px;
+    color: var(--muted);
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])):open::picker-icon { rotate: 180deg; }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker]))::picker(select) {
+    box-sizing: border-box;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    min-inline-size: min(max(208px, anchor-size(width)), calc(100dvw - 24px));
+    max-inline-size: calc(100dvw - 24px);
+    max-block-size: min(312px, 48dvh);
+    margin-block: 5px;
+    padding: 4px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 42%, var(--line)) transparent;
+    border: 1px solid color-mix(in srgb, var(--ink) 18%, var(--line));
+    border-radius: var(--r-input);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: border-box;
+    min-block-size: 44px;
+    padding: 8px 10px;
+    border-radius: 5px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option:checked {
+    background: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option:is(:hover, :focus-visible):not(:disabled) {
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option::checkmark {
+    content: "";
+    display: block;
+    order: 1;
+    flex: 0 0 11px;
+    block-size: 6px;
+    border-inline-start: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    rotate: -45deg;
+    visibility: hidden;
+  }
+
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option:checked::checkmark { visibility: visible; }
+  select:where(:not([multiple], [size]:not([size="1"]), [data-native-picker])) option:disabled { color: var(--muted); }
+}

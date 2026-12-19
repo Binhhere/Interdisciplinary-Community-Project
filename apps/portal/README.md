@@ -9,19 +9,20 @@ Interactive web prototype and Node.js server for **iLD Coffee Vietnam** (~110 em
 ```text
 apps/portal/
 ├── server.mjs           # Zero-dependency Node.js server: static hosting, HMAC session cookies, Crema proxy
-├── build.py             # Compiles 8 CSS + 19 JS modules + template.html into standalone index.html / index.demo.html
+├── build.py             # Combines sorted CSS/JS source and template.html into standalone index.html / index.demo.html
 ├── railway.json         # Railway deployment config (startCommand: node server.mjs, /healthz)
 ├── package.json         # Node >= 20 runtime config
 ├── cards/               # Interactive HTML kudos & birthday cards
 ├── editor/              # Built iLD Studio graphic editor (vue-fabric-editor iframe bundle)
 └── src/
     ├── template.html    # Base HTML shell
-    ├── styles/          # 8 modular stylesheets (01_variables.css → 08_responsive.css)
-    └── scripts/         # 19 modular JS files (01_config.js → 19_boot.js)
+    ├── styles/          # Shared and feature-scoped CSS in filename order
+    └── scripts/         # Shared JS and feature modules in filename order
 ```
 
 Detailed module map and architectural decisions:
 - [Portal Code Map](../../docs/architecture/portal-code-map.md)
+- [UI Review Checklist](../../docs/architecture/portal-ui-review.md)
 - [Architecture Decisions](../../docs/architecture/architecture-decisions.md)
 - [Responsive Design System (`1280px / 1024px / 768px / 390px`)](../../docs/architecture/design-system.md)
 
@@ -38,11 +39,24 @@ python apps/portal/build.py
 # 2. Start local server (http://127.0.0.1:3000)
 node apps/portal/server.mjs
 
+# For browser-only visual checks without a live chatbot:
+# python -m http.server 3180 --bind 127.0.0.1 --directory apps/portal
+
 # 3. Run automated logic & compliance checks
 node scripts/audit/verify_prototype.js
 node scripts/audit/verify_overview_samples.js
 python scripts/audit/audit_forbidden_terms.py
+
+# 4. Browser smoke tests (Playwright with Chrome/Chromium)
+python scripts/audit/verify_portal_surfaces.py
+
+# Or build and run all browser and logic suites
+python scripts/audit/run_portal_checks.py --browser
 ```
+
+## Typography
+
+The portal uses bundled Be Vietnam Pro for interface text; identifiers and the login wordmark are deliberate exceptions. Use the existing role tokens in `01_variables.css` instead of new pixel sizes or intermediate weights. News reading and card artwork can keep intentionally distinct roles. `verify_portal_typography.py` checks the actual fonts Chromium uses for Vietnamese, without external font requests.
 
 ## Live Production
 

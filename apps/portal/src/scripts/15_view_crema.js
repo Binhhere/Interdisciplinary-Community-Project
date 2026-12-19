@@ -1,38 +1,55 @@
 // === CREMA AI CHATBOT & REGULATORY LIBRARY ===
-function coffeeBeanInlineOrbit() {
+// Original Bọt Crema character: the coffee meniscus stays still while the foam changes pose.
+const CREMA_MASCOT_POSES = {
+  idle: ['M9.4 44.7c1.6-7.6 7.2-12.1 15.6-13.5 5.2-.9 10-7.4 9.7-14.3 5.8 1.6 9.8 4.9 10.1 10.7.2 3.4 2.6 5.2 6.9 7.4 4.7 2.6 6.8 6.8 5.6 10.6-1.9 6.2-15.2 8.2-28.8 7C16 51.5 8.5 49 9.4 44.7Z', 'M23 40v2.4', 'M39 39v2.4'],
+  received: ['M9 45.8c1.4-7 7-11.5 16-13 5.1-.9 11-5.4 12.1-11.1 5.8 2.1 7.4 4.8 8.3 8.2.8 2.7 3.2 5.1 6.9 7.2 4.3 2.9 6.2 6.2 5 9.3-2.4 5.5-15 7.3-28.9 6.1C16 51.5 8.4 49.6 9 45.8Z', 'M21.8 41.5q1.2 1.4 2.4 0', 'M37.8 40.5q1.2 1.4 2.4 0'],
+  answer: ['M10.1 44.1c1.6-7.3 7.4-12.2 14.9-14 5.7-1.3 9.3-9.9 8.8-17.2 6.9 2.2 11.4 5.9 11.9 12.8.3 3.9 2.5 6.5 6 8.7 4.1 2.6 6.6 6.4 5.7 10.5-1.7 6.3-14.8 8.8-28.2 7.6-12.3-1.1-20-3.4-19.1-8.4Z', 'M21.6 41q1.4-3 2.8 0', 'M37.6 40q1.4-3 2.8 0'],
+  error: ['M9.7 45.8c1.6-7 7.7-12 15.2-13.8 7.4-1.8 11.2-5.2 13.6-11.4 4.7 2.3 5.6 5.7 4.9 9.3-.6 2.9 4 4.2 8.4 6.9 4.2 2.5 6.8 6.4 5.5 10.4-2.1 5.5-15 6.4-28.8 5.4-12.2-.9-19.5-2.8-18.8-6.8Z', 'M22 40.8l2 1.3', 'M38 41.7l2-1.6'],
+};
+
+function cremaMascotMarkup(place, pose = 'idle', { motion = '', playMotion = false, index } = {}) {
+  const id = 'crema-mascot-' + place + (Number.isInteger(index) ? '-' + index : '');
+  const [contour, left, right] = CREMA_MASCOT_POSES[pose];
   return `
-    <div class="crema-inline-orbit-hero" aria-hidden="true">
-      <div class="inline-orbit-system">
-        <div class="inline-orbit orbit-1">
-          <svg class="orbit-svg" viewBox="0 0 100 100">
-            <ellipse cx="50" cy="50" rx="46" ry="20" class="orbit-path"/>
-          </svg>
-          <span class="orbit-dot dot-1"></span>
-          <span class="orbit-dot dot-2"></span>
-        </div>
-        <div class="inline-orbit orbit-2">
-          <svg class="orbit-svg" viewBox="0 0 100 100">
-            <ellipse cx="50" cy="50" rx="42" ry="22" class="orbit-path"/>
-          </svg>
-          <span class="orbit-dot dot-1"></span>
-          <span class="orbit-dot dot-2"></span>
-          <span class="orbit-dot dot-3"></span>
-        </div>
-        <div class="inline-orbit orbit-3">
-          <svg class="orbit-svg" viewBox="0 0 100 100">
-            <ellipse cx="50" cy="50" rx="38" ry="18" class="orbit-path"/>
-          </svg>
-          <span class="orbit-dot dot-1"></span>
-          <span class="orbit-dot dot-2"></span>
-        </div>
-        <div class="inline-core-bean">
-          <div class="core-bean-disc">
-            ${icon('bean', 'md')}
-          </div>
-        </div>
-      </div>
-    </div>
+    <span class="crema-mascot crema-mascot--${place}${playMotion ? ' is-moving' : ''}" data-crema-pose="${pose}"${motion ? ` data-crema-motion="${motion}"` : ''} aria-hidden="true">
+      <svg viewBox="0 0 64 64" focusable="false">
+        <defs>
+          <linearGradient id="${id}-foam" x2=".34" y2="1">
+            <stop stop-color="#fff7df"/><stop offset=".58" stop-color="#ffd992"/><stop offset="1" stop-color="#edaa60"/>
+          </linearGradient>
+          <linearGradient id="${id}-coffee" x2="0" y2="1">
+            <stop stop-color="#ba672d"/><stop offset="1" stop-color="#703615"/>
+          </linearGradient>
+        </defs>
+        <path d="M9 47c6.9-4.1 39.3-6.7 46.2-2.4 5.9 3.7-2.2 10.9-19.9 12C19 57.5 4.8 52 9 47Z" fill="url(#${id}-coffee)"/>
+        <path d="M12 51c6.6 3.8 20.5 5.6 30 2.4" fill="none" stroke="#e99653" stroke-width="1.3" stroke-linecap="round"/>
+        <g class="crema-mascot-foam">
+          <path d="${contour}" fill="url(#${id}-foam)" stroke="#965421" stroke-width="1.45" stroke-linejoin="round"/>
+          <path d="M13.4 40c2.5-5 8.2-7.4 14.4-8.5" fill="none" stroke="#fff7de" stroke-opacity=".95" stroke-width="2.2" stroke-linecap="round"/>
+          <g fill="none" stroke="#543016" stroke-width="2.6" stroke-linecap="round"><path d="${left}"/><path d="${right}"/></g>
+        </g>
+      </svg>
+    </span>
   `;
+}
+
+function cremaHasLiveCitation(message) {
+  return Array.isArray(message.citations) && message.citations.some(c =>
+    c && [c.doc_id, c.doc_title, c.source, c.title, c.display_label]
+      .some(name => typeof name === 'string' && name.trim()));
+}
+
+function cremaHasCitedAnswer(message) {
+  if (message?.role !== 'assistant' || message.kind !== 'answer' ||
+      message.offlineFallback || !String(message.text ?? '').trim() || message.text === S.crema.unknown) return false;
+  if (message.isRag) return message.ragStatus === 'ANSWERED' && cremaHasLiveCitation(message);
+  return Boolean(message.doc && message.clause && activeDocuments(db)
+    .some(doc => doc.id === message.doc && doc.clauses?.some(clause => clause.id === message.clause)));
+}
+
+function cremaMessagePose(message) {
+  if (message?.offlineFallback || message?.ragStatus === 'RATE_LIMITED') return 'error';
+  return cremaHasCitedAnswer(message) ? 'answer' : 'idle';
 }
 
 function renderCremaComposerForm({ isMobile = false, isDock = false } = {}) {
@@ -73,8 +90,8 @@ function renderCremaComposerForm({ isMobile = false, isDock = false } = {}) {
             rows="1"
             maxlength="500"
             enterkeyhint="send"
-            placeholder="${esc(S.crema.input)}"
-            aria-label="${S.crema.input}"
+            placeholder="${esc(tr('Hỏi Crema', 'Ask Crema'))}"
+            aria-label="${esc(S.crema.input)}"
             autocomplete="off"
             ${state.chatBusy ? 'disabled' : ''}
           ></textarea>
@@ -143,6 +160,39 @@ function renderCremaComposerForm({ isMobile = false, isDock = false } = {}) {
   `;
 }
 
+// Ephemeral request presentation; never add retry payloads to stored history.
+let cremaUiRequest = null;
+let cremaArrivalId = null;
+const CREMA_WAITING_MOTIONS = ['roll', 'bounce', 'peek'];
+let cremaWaitingMotionIndex = 0;
+
+function nextCremaWaitingMotion() {
+  const motion = CREMA_WAITING_MOTIONS[cremaWaitingMotionIndex];
+  cremaWaitingMotionIndex = (cremaWaitingMotionIndex + 1) % CREMA_WAITING_MOTIONS.length;
+  return motion;
+}
+
+function cremaActiveRequest(convId) {
+  const req = cremaUiRequest;
+  return req && req.convId === convId && req.userId === state.userId && req.guard === epoch ? req : null;
+}
+
+function retryCremaRequest() {
+  const req = cremaActiveRequest(state.cremaActiveConvId);
+  if (!req || req.phase !== 'offline' || state.chatBusy || !req.run) return;
+  req.phase = 'pending';
+  req.mascotMotion = nextCremaWaitingMotion();
+  req.mascotMotionPlayed = false;
+  state.chatBusy = true;
+  renderPage(true);
+  scrollChat();
+  req.run();
+}
+
+document.addEventListener('click', event => {
+  if (event.target.closest?.('.crema-retry-btn')) retryCremaRequest();
+});
+
 function renderCrema(convIdParam) {
   const u = currentUser();
   if (!u) return '';
@@ -170,7 +220,13 @@ function renderCrema(convIdParam) {
 
   const activeConv = activeId ? userConvs.find(c => c.id === activeId) : null;
   const messages = activeConv ? getCremaMessages(activeConv.id) : [];
+  const feedback = cremaActiveRequest(activeId);
+  const arrivingId = cremaArrivalId;
+  cremaArrivalId = null;
   const hasMessages = activeConv && messages.length > 0;
+  const pendingTurn = state.chatBusy && feedback?.phase === 'pending';
+  const playMotion = pendingTurn && !feedback.mascotMotionPlayed;
+  if (playMotion) feedback.mascotMotionPlayed = true;
   const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 1024;
   const isSidebarCollapsed = state.cremaSidebarCollapsed == null ? isNarrow : !!state.cremaSidebarCollapsed;
 
@@ -272,10 +328,12 @@ function renderCrema(convIdParam) {
             <button type="button" class="icon-btn sm canvas-sidebar-toggle" data-action="toggle-crema-sidebar" title="${esc(tr('Thanh bên lịch sử', 'Toggle history sidebar'))}" aria-label="${esc(tr('Thanh bên lịch sử', 'History sidebar'))}">
               ${icon('menu', 'sm')}
             </button>
-            <div class="canvas-title-group row gap8 items-center">
-              <span class="canvas-bean text-crema" aria-hidden="true">${icon('bean', 'sm')}</span>
-              <strong class="canvas-app-name">${S.nav.chatbot}</strong>
-            </div>
+            ${hasMessages ? `
+              <div class="canvas-title-group row gap8 items-center">
+                ${cremaMascotMarkup('header')}
+                <strong class="canvas-app-name">${S.nav.chatbot}</strong>
+              </div>
+            ` : ''}
           </div>
           <button type="button" class="icon-btn sm canvas-new-chat-btn" data-action="new-crema-chat" title="${esc(tr('Cuộc trò chuyện mới', 'New chat'))}" aria-label="${esc(tr('Cuộc trò chuyện mới', 'New chat'))}">
             ${icon('compose', 'sm')}
@@ -287,12 +345,8 @@ function renderCrema(convIdParam) {
           <div class="crema-canvas-body empty-canvas-state m-crema-empty">
             <div class="crema-hero-stage m-crema-hero-claude">
               <div class="crema-hero-brand-stack">
-                <div class="crema-hero-orbit-box">
-                  ${coffeeBeanInlineOrbit()}
-                </div>
-                <div class="crema-hero-greeting-copy text-center">
-                  <h1 class="crema-greeting-main">${tr(`Chào ${esc(userName)}`, `Hi ${esc(userName)}`)}</h1>
-                </div>
+                ${cremaMascotMarkup('hero')}
+                <h1 class="crema-greeting-main">${S.nav.chatbot}</h1>
               </div>
             </div>
 
@@ -321,13 +375,8 @@ function renderCrema(convIdParam) {
           <div class="crema-canvas-body empty-canvas-state">
             <div class="crema-hero-stage">
               <div class="crema-hero-brand-stack">
-                <div class="crema-hero-orbit-box">
-                  ${coffeeBeanInlineOrbit()}
-                </div>
-                <div class="crema-hero-greeting-copy text-center">
-                  <h1 class="crema-greeting-main">${tr(`Chào ${esc(userName)}`, `Hi ${esc(userName)}`)}</h1>
-                  <p class="crema-greeting-sub">${tr('Bạn cần tra cứu quy định gì?', 'What policy would you like to check?')}</p>
-                </div>
+                ${cremaMascotMarkup('hero')}
+                <h1 class="crema-greeting-main">${S.nav.chatbot}</h1>
               </div>
 
               <div class="crema-hero-input-wrap">
@@ -352,19 +401,20 @@ function renderCrema(convIdParam) {
           <div class="crema-canvas-body conversation-canvas-state">
             <div id="chat-messages" class="crema-messages-scrollport" aria-live="polite">
               <div class="crema-messages-column">
-                ${messages.map((m, idx) => chatMessageMarkup(m, idx === messages.length - 1)).join('')}
-                ${state.chatBusy ? `
-                  <div class="chat-msg assistant-msg brewing-msg" role="status" aria-live="polite">
-                    <div class="assistant-author-row row gap8 items-center mb6">
-                      <div class="crema-avatar-tiny brewing-spin text-crema" aria-hidden="true">
-                        ${icon('bean', 'sm')}
-                      </div>
-                      <strong class="crema-author-name">${S.nav.chatbot}</strong>
-                      <span class="caption muted">${S.crema.brewing}</span>
-                    </div>
-                    <div class="brewing-dots-wave">
-                      <span></span><span></span><span></span>
-                    </div>
+                ${messages.map((m, idx) => chatMessageMarkup(m, idx === messages.length - 1, m.id === arrivingId, idx)).join('')}
+                ${pendingTurn ? `
+                  <div class="chat-msg crema-turn-feedback" role="status">
+                    <span class="crema-waiting-pill" aria-hidden="true">
+                      ${cremaMascotMarkup('status', 'received', { motion: feedback.mascotMotion, playMotion })}
+                      <span class="crema-waiting-dots"><i></i><i></i><i></i></span>
+                    </span>
+                    <span>${tr('Đã nhận câu hỏi. Đang chờ trả lời…', 'Question received. Waiting for an answer…')}</span>
+                  </div>
+                ` : ''}
+                ${feedback?.phase === 'offline' ? `
+                  <div class="chat-msg crema-turn-feedback is-offline">
+                    <div role="status">${cremaMascotMarkup('status', 'error')} <span>${tr('Không kết nối được với Crema. Có thể thử lại câu hỏi này.', "Couldn't connect to Crema. You can retry this question.")}</span></div>
+                    <button type="button" class="btn ghost sm crema-retry-btn">${tr('Thử lại', 'Retry')}</button>
                   </div>
                 ` : ''}
               </div>
@@ -467,7 +517,7 @@ function renderConvRow(conv, activeId) {
   `;
 }
 
-function chatMessageMarkup(m, isLastMsg = false) {
+function chatMessageMarkup(m, isLastMsg = false, isArriving = false, index = 0) {
   if (m.role === 'user') {
     const sessionImgs = (typeof cremaSessionImages !== 'undefined' && cremaSessionImages[m.id]) ? cremaSessionImages[m.id] : [];
     const hasSessionImgs = sessionImgs.length > 0;
@@ -504,7 +554,9 @@ function chatMessageMarkup(m, isLastMsg = false) {
   if (!m.isRag && m.kind === 'answer' && !c && !isDocExpired) text = S.crema.notCurrent;
 
   let badgeHtml = '';
-  if (m.ragStatus === 'RATE_LIMITED') {
+  if (m.ragStatus === 'ANSWERED' && m.kind === 'answer' && !cremaHasLiveCitation(m)) {
+    badgeHtml = `<span class="badge neutral sm">${icon('help','xs')} ${tr('Không có nguồn trích dẫn', 'No Source Cited')}</span>`;
+  } else if (m.ragStatus === 'RATE_LIMITED') {
     badgeHtml = `<span class="badge st-amber sm">${icon('alert','xs')} ${tr('Tạm giới hạn tốc độ', 'Rate Limited')}</span>`;
   } else if (m.ragStatus === 'OUT_OF_SCOPE' || (!m.ragStatus && m.kind === 'unknown')) {
     badgeHtml = `<span class="badge neutral sm">${icon('help','xs')} ${tr('Chưa có quy định', 'No Policy Match')}</span>`;
@@ -520,25 +572,23 @@ function chatMessageMarkup(m, isLastMsg = false) {
     badgeHtml = `<span class="badge st-slate sm">${icon('lock','xs')} ${tr('Khiếu nại bảo mật', 'Confidential Report')}</span>`;
   }
 
-  const ragCites = Array.isArray(m.citations) ? m.citations : [];
   const showFollowUps = isLastMsg && !state.chatBusy && Array.isArray(m.followUpSuggestions) && m.followUpSuggestions.length > 0;
   const showNamedTicket = m.ragStatus ? ['OUT_OF_SCOPE', 'ABSTAINED_VERIFIER', 'NEEDS_HR_TICKET'].includes(m.ragStatus) : ['refusal', 'unknown'].includes(m.kind);
   const showAnonTicket = m.ragStatus === 'NEEDS_HR_TICKET' || m.kind === 'sensitive';
 
   return `
-    <div class="chat-msg assistant-msg kind-${m.kind || 'answer'}">
+    <div class="chat-msg assistant-msg kind-${m.kind || 'answer'}${isArriving ? ' crema-answer-arriving' : ''}">
       <div class="assistant-author-row row gap8 items-center mb6 wrap">
-        <div class="crema-avatar-tiny text-crema" aria-hidden="true">
-          ${icon('bean', 'sm')}
-        </div>
+        ${cremaMascotMarkup('author', cremaMessagePose(m), { index })}
         <strong class="crema-author-name">${S.nav.chatbot}</strong>
         ${badgeHtml}
         ${m.hasPartialExpiryWarning ? `<span class="badge st-amber sm">${icon('alert','xs')} ${tr('Lưu ý hiệu lực pháp lý', 'Policy validity notice')}</span>` : ''}
       </div>
+      ${m.offlineFallback ? `<p class="crema-offline-label">${tr('Tra cứu mẫu ngoại tuyến', 'Offline sample lookup')}</p>` : ''}
       <div class="assistant-body">
         <p class="msg-text">${esc(text)}</p>
       </div>
-      ${(m.isRag && ragCites.length > 0) ? ragCitationsMarkup(m, ragCites) : ((d && c) ? citationMarkup(d, c, isDocExpired) : '')}
+      ${cremaCitationMarkup(m)}
       ${showFollowUps ? `
         <div class="crema-followup-chips mt10" role="group" aria-label="${esc(tr('Gợi ý câu hỏi tiếp theo', 'Follow-up suggestions'))}">
           ${m.followUpSuggestions.map(sug => `
@@ -558,76 +608,190 @@ function chatMessageMarkup(m, isLastMsg = false) {
   `;
 }
 
-function ragCitationsMarkup(m, ragCites) {
-  const openInfo = state.openCremaCitation;
-  const activeIdx = (openInfo && openInfo.msgId === m.id) ? Number(openInfo.idx) : -1;
-  const activeCit = (activeIdx >= 0 && activeIdx < ragCites.length) ? ragCites[activeIdx] : null;
+function cremaCitationText(value) {
+  return typeof value === 'string' ? value : '';
+}
 
+function cremaCitationDate(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(cremaCitationText(value)) ? dateLabel(value) : '';
+}
+
+function cremaCitationPage(value) {
+  const page = Number(value);
+  return Number.isSafeInteger(page) && page > 0 ? fmt(S.common.page, { n: page }) : '';
+}
+
+function cremaCitationMatchText(value) {
+  return cremaCitationText(value).normalize('NFC').replace(/\s+/g, ' ').trim();
+}
+
+function cremaLocalCitationDoc(docId) {
+  // The library and its sample PDFs are available to signed-in portal users.
+  return currentUser() && typeof docId === 'string' && db?.documents?.find(d => d.id === docId);
+}
+
+function cremaCitationSources(message) {
+  if (!currentUser() || message?.role !== 'assistant') return [];
+  if (message.isRag) {
+    if (message.ragStatus !== 'ANSWERED' || !Array.isArray(message.citations)) return [];
+    return message.citations.flatMap((raw, index) => {
+      if (!raw || typeof raw !== 'object') return [];
+      const section = cremaCitationText(raw.section_code);
+      const page = cremaCitationPage(raw.page_number);
+      const title = cremaCitationText(raw.doc_title);
+      const doc = cremaLocalCitationDoc(raw.doc_id);
+      const quote = cremaCitationText(raw.verbatim_quote);
+      const comparableQuote = cremaCitationMatchText(quote);
+      // Live citations can point outside the sample library. Do not associate them
+      // with a sample PDF unless exact identity, location and quoted text agree.
+      const matchingClauses = section && comparableQuote && doc ? (doc.clauses || []).filter(clause =>
+        (clause.id === section || cremaCitationMatchText(clause.code) === cremaCitationMatchText(section)) &&
+        (raw.page_number == null || (page && Number(clause.page) === Number(raw.page_number))) &&
+        cremaCitationMatchText(clause.text || clause.body).includes(comparableQuote)
+      ) : [];
+      const matchingClause = matchingClauses.length === 1 ? matchingClauses[0] : null;
+      const label = cremaCitationText(raw.short_label) || section || title || cremaCitationText(raw.display_label);
+      if (!label) return [];
+      return [{
+        index, label, page,
+        title: title || cremaCitationText(raw.display_label) || label,
+        section, clauseTitle: cremaCitationText(raw.section_title),
+        date: cremaCitationDate(raw.effective_date),
+        quote, context: cremaCitationText(raw.source_excerpt),
+        doc: matchingClause ? doc : null, clause: matchingClause, live: true,
+        warning: raw.partial_expiry_warning ? tr('Lưu ý hiệu lực pháp lý', 'Policy validity notice') : ''
+      }];
+    });
+  }
+  const doc = cremaLocalCitationDoc(message.doc);
+  const clause = doc?.clauses?.find(c => c.id === message.clause);
+  if (!doc || !clause) return [];
+  const isExpired = doc.status === 'expired' || (doc.expires && doc.expires < ENV.businessDate);
+  return [{
+    index: 0, label: tx(clause.title || clause.code), title: tx(doc.title),
+    section: tx(clause.code), page: cremaCitationPage(clause.page),
+    date: cremaCitationDate(doc.effective), file: doc.name,
+    text: cremaCitationText(clause.text || clause.body), doc, clause, live: false,
+    warning: isExpired
+      ? tr('Văn bản hết hiệu lực, chỉ dùng để đối chiếu.', 'Expired policy, for reference only.')
+      : ''
+  }];
+}
+
+function cremaCitationPanelContent(source) {
+  const clauseHeading = source.live
+    ? [source.section, source.clauseTitle]
+      .filter((value, index, parts) => value && parts.indexOf(value) === index).join(' · ')
+    : source.label;
+  const hasEvidence = source.live ? Boolean(source.quote.trim() || source.context.trim()) : Boolean(source.text.trim());
   return `
-    <div class="citation-pills-wrap mt10">
-      <div class="citation-pills-row" role="group" aria-label="${esc(tr('Nguồn trích dẫn xác thực', 'Verified citations'))}">
-        ${ragCites.map((cit, idx) => {
-          const isOpen = idx === activeIdx;
-          const labelBase = cit.short_label || cit.display_label || cit.section_code || tr('Nguồn văn bản', 'Policy source');
-          const pageSuffix = (cit.page_number != null && !String(labelBase).includes('Trang')) ? (isEn() ? ` · p.${cit.page_number}` : ` · Tr.${cit.page_number}`) : '';
-          return `
-            <button
-              type="button"
-              class="citation-pill ${isOpen ? 'is-open' : ''} ${cit.partial_expiry_warning ? 'has-warning' : ''}"
-              data-action="toggle-crema-citation"
-              data-msg-id="${esc(m.id)}"
-              data-idx="${idx}"
-              aria-expanded="${isOpen ? 'true' : 'false'}"
-              title="${esc(cit.display_label || labelBase)}"
-            >
-              <span class="citation-pill-icon text-crema" aria-hidden="true">${icon('file', 'xs')}</span>
-              <span class="citation-pill-label">${esc(labelBase + pageSuffix)}</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-      ${activeCit ? `
-        <div class="citation-inline-drawer mt8" role="region" aria-label="${esc(tr('Chi tiết trích dẫn', 'Citation details'))}">
-          <div class="between wrap gap8 items-center mb6">
-            <strong class="citation-drawer-title">${esc(activeCit.display_label || activeCit.short_label)}</strong>
-            ${activeCit.effective_date ? `<span class="caption muted num">${tr('Hiệu lực:', 'Effective:')} ${esc(activeCit.effective_date)}</span>` : ''}
-          </div>
-          ${isEn() ? `<div class="caption muted mb4">${tr('', 'Original Vietnamese regulation excerpt (verbatim):')}</div>` : ''}
-          ${activeCit.verbatim_quote ? `
-            <blockquote class="citation-quote-box">“${esc(activeCit.verbatim_quote)}”</blockquote>
-          ` : ''}
-          ${(activeCit.source_excerpt && activeCit.source_excerpt !== activeCit.verbatim_quote) ? `
-            <p class="citation-excerpt-text mt6">${esc(activeCit.source_excerpt)}</p>
-          ` : ''}
-        </div>
+    <header class="crema-citation-paper-header">
+      <p class="crema-citation-kicker">${source.live
+        ? tr('Nguồn trích dẫn', 'Citation source')
+        : tr('Văn bản mẫu · Nguyên văn', 'Sample policy · Original text')}</p>
+      <strong class="crema-citation-doc-title">${esc(source.title)}</strong>
+      ${source.file ? `<p class="crema-citation-file">${esc(source.file)}</p>` : ''}
+      <p class="crema-citation-meta">
+        ${[!source.live ? source.section : '', source.page, source.date ? tr('Hiệu lực: ', 'Effective: ') + source.date : '']
+          .filter(Boolean).map(value => `<span>${esc(value)}</span>`).join('')}
+      </p>
+    </header>
+    ${source.warning ? `<p class="crema-citation-warning">${icon('alert', 'xs')} ${esc(source.warning)}</p>` : ''}
+    <div class="crema-citation-paper-body">
+      ${clauseHeading ? `<strong class="crema-citation-clause-title">${esc(clauseHeading)}</strong>` : ''}
+      ${!source.live && source.text.trim() ? `
+        <blockquote class="crema-citation-clause-text" lang="vi">${esc(source.text)}</blockquote>
       ` : ''}
+      ${source.live && source.quote.trim() ? `
+        <p class="crema-citation-caption">${tr('Trích dẫn nguyên văn', 'Verbatim quotation')}</p>
+        <blockquote class="crema-citation-clause-text citation-quote-box">${esc(source.quote)}</blockquote>
+      ` : ''}
+      ${source.live && source.context.trim() && source.context !== source.quote ? `
+        <p class="crema-citation-caption">${tr('Ngữ cảnh trong tài liệu', 'Excerpt from the source')}</p>
+        <p class="crema-citation-source-context">${esc(source.context)}</p>
+      ` : ''}
+      ${!hasEvidence ? `<p class="crema-citation-caption">${tr(
+        'Không có đoạn nguyên văn để hiển thị trong cuộc trò chuyện.',
+        'No original passage is available to show in this conversation.'
+      )}</p>` : ''}
+    </div>
+    <footer class="crema-citation-actions">
+      ${source.doc ? `
+        <button type="button" class="btn ghost sm crema-citation-source-link" data-action="read-document"
+          data-id="${esc(source.doc.id)}" data-clause="${esc(source.clause.id)}">
+          ${icon('file', 'sm')} ${source.live ? tr('Xem bản trong thư viện', 'View library copy') : tr('Xem toàn bộ văn bản', 'View full document')}
+        </button>
+        <button type="button" class="btn ghost sm crema-citation-pdf" data-action="download-document" data-id="${esc(source.doc.id)}">
+          ${icon('download', 'sm')} ${tr('Tải PDF mẫu', 'Download sample PDF')}
+        </button>
+      ` : `
+        <p class="crema-citation-caption">${tr('Không có bản PDF của nguồn này trong cổng thông tin.', 'This source PDF is not in the portal library.')}</p>
+        <button type="button" class="btn ghost sm crema-citation-source-link" data-action="open-library">
+          ${icon('file', 'sm')} ${tr('Mở thư viện quy chế', 'Open policy library')}
+        </button>
+      `}
+    </footer>
+  `;
+}
+
+function cremaCitationMarkup(message) {
+  const sources = cremaCitationSources(message);
+  if (!sources.length) return '';
+  const selected = state.openCremaCitation;
+  return `
+    <div class="crema-citations" role="group" aria-label="${esc(tr('Nguồn trích dẫn', 'Citation sources'))}">
+      ${sources.map(source => {
+        const panelId = `crema-citation-${message.id}-${source.index}`;
+        const isOpen = selected?.msgId === message.id && selected.idx === source.index;
+        const summaryMeta = [source.live ? source.page : source.section, !source.live ? source.page : '',
+          !source.live ? source.file : '', source.warning].filter(Boolean);
+        return `
+          <div class="crema-citation">
+            <button type="button" class="crema-citation-trigger" data-action="toggle-crema-citation"
+              id="${esc(panelId)}-toggle" aria-controls="${esc(panelId)}" aria-expanded="${isOpen}"
+              data-msg-id="${esc(message.id)}" data-idx="${source.index}">
+              <span class="crema-citation-file-icon" aria-hidden="true">${icon('file', 'sm')}</span>
+              <span class="crema-citation-summary">
+                <strong>${esc(source.label)}</strong>
+                ${summaryMeta.length ? `<small>${summaryMeta.map(esc).join(' · ')}</small>` : ''}
+              </span>
+              <span class="crema-citation-chevron" aria-hidden="true">${icon('chevron', 'sm')}</span>
+            </button>
+            <section class="crema-citation-panel" id="${esc(panelId)}" aria-labelledby="${esc(panelId)}-toggle"${isOpen ? '' : ' hidden'}>
+              ${isOpen ? cremaCitationPanelContent(source) : ''}
+            </section>
+          </div>
+        `;
+      }).join('')}
     </div>
   `;
 }
 
-function citationMarkup(d, c, isDocExpired = false) {
-  return `
-    <div class="citation-flat mt12 ${isDocExpired ? 'is-expired-source' : ''}">
-      <div class="citation-main">
-        <div class="citation-code-row row gap8 items-center mb4 wrap">
-          <span class="citation-icon text-crema" aria-hidden="true">${icon('file', 'xs')}</span>
-          <strong class="citation-code num">${fmt(S.crema.sourceLabel, { clause: tx(c.code), page: c.page })}</strong>
-          <span class="citation-filename text-truncate" title="${esc(d.name)}">${esc(d.name)}</span>
-          ${isDocExpired ? `
-            <span class="badge danger sm chip-doc-expired" title="${esc(tr('Văn bản quy định này đã hết hiệu lực theo thời gian', 'This regulation document has expired'))}">
-              ${icon('lock', 'xs')} ${tr('Văn bản này đã hết hiệu lực', 'Document expired')}
-            </span>
-          ` : ''}
-        </div>
-        <button type="button" class="citation-clause-link text-link" data-action="read-document" data-id="${d.id}" data-clause="${c.id}">
-          <span>${esc(tx(c.title))}</span>
-        </button>
-      </div>
-      <div class="citation-download">
-        ${ibtn(S.common.download, 'download-document', 'download', 'sm', `data-id="${d.id}" title="${esc(tr(`Tải tệp PDF ${d.name}`, `Download PDF ${d.name}`))}"`)}
-      </div>
-    </div>
-  `;
+function toggleCremaCitation(control) {
+  const u = currentUser();
+  const chat = document.getElementById('chat-messages');
+  const conversation = u && state.route === 'chatbot' && getCremaConversation(state.cremaActiveConvId, u.id);
+  if (!conversation || !chat?.contains(control)) return;
+  const msgId = control.dataset.msgId;
+  const idx = Number(control.dataset.idx);
+  if (!Number.isSafeInteger(idx) || idx < 0) return;
+  const message = getCremaMessages(conversation.id).find(m => m.id === msgId);
+  const source = cremaCitationSources(message).find(c => c.index === idx);
+  const panel = document.getElementById(control.getAttribute('aria-controls'));
+  if (!source || !panel || panel.parentElement !== control.parentElement) return;
+  const wasOpen = control.getAttribute('aria-expanded') === 'true';
+  chat.querySelectorAll('.crema-citation-trigger[aria-expanded="true"]').forEach(trigger => {
+    trigger.setAttribute('aria-expanded', 'false');
+    const openPanel = document.getElementById(trigger.getAttribute('aria-controls'));
+    if (openPanel?.parentElement !== trigger.parentElement) return;
+    openPanel.hidden = true;
+    openPanel.replaceChildren();
+  });
+  state.openCremaCitation = wasOpen ? null : { msgId, idx };
+  if (wasOpen) return;
+  panel.innerHTML = cremaCitationPanelContent(source);
+  panel.hidden = false;
+  control.setAttribute('aria-expanded', 'true');
 }
 
   /* === CONSTANTS FOR IMAGE ATTACHMENTS === */
@@ -1237,13 +1401,18 @@ function citationMarkup(d, c, isDocExpired = false) {
       }));
     }
 
+    const guard = epoch;
+    const convId = conv.id;
+    const req = {
+      convId, userId: u.id, guard, phase: 'pending', fallbackShown: false,
+      mascotMotion: nextCremaWaitingMotion(), mascotMotionPlayed: false
+    };
+    cremaUiRequest = req;
     state.chatBusy = true;
     persist();
     renderPage(true);
     scrollChat();
 
-    const guard = epoch;
-    const convId = conv.id;
     const useLiveBackend = typeof fetch === 'function' && ENV.cremaApiBase && (typeof location === 'undefined' || location.protocol !== 'file:');
 
     if (!useLiveBackend) {
@@ -1251,11 +1420,13 @@ function citationMarkup(d, c, isDocExpired = false) {
         if (guard !== epoch || state.userId !== u.id || !db) return;
         const result = classifyCrema(q, db, attached);
         if (result.kind === 'unknown') recordLocalFaqFallback(q);
-        saveCremaMessage(convId, 'assistant', result.text, {
+        const response = saveCremaMessage(convId, 'assistant', result.text, {
           doc: result.doc || null,
           clause: result.clause || null,
           kind: result.kind || 'answer'
         });
+        if (cremaHasCitedAnswer(response)) cremaArrivalId = response.id;
+        cremaUiRequest = null;
         state.chatBusy = false;
         persist();
         if (state.route === 'chatbot') {
@@ -1267,7 +1438,7 @@ function citationMarkup(d, c, isDocExpired = false) {
     }
 
     const queryText = q || (tr('Tra cứu quy định an toàn: ', 'Safety policy lookup: ') + attached.map(a => a.name).join(', '));
-    fetch(`${ENV.cremaApiBase}/chat`, {
+    req.run = () => fetch(`${ENV.cremaApiBase}/chat`, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -1290,7 +1461,7 @@ function citationMarkup(d, c, isDocExpired = false) {
         if (['OUT_OF_SCOPE', 'ABSTAINED_VERIFIER'].includes(data.status)) {
           recordLocalFaqFallback(q);
         }
-        saveCremaMessage(convId, 'assistant', data.answer || S.crema.unknown, {
+        const response = saveCremaMessage(convId, 'assistant', data.answer || S.crema.unknown, {
           isRag: true,
           ragStatus: data.status || 'ANSWERED',
           kind,
@@ -1299,13 +1470,17 @@ function citationMarkup(d, c, isDocExpired = false) {
           hasPartialExpiryWarning: !!data.has_partial_expiry_warning,
           modelUsed: data.model_used || ''
         });
+        if (typeof data.answer === 'string' && data.answer.trim() && cremaHasCitedAnswer(response)) {
+          cremaArrivalId = response.id;
+        }
+        cremaUiRequest = null;
       })
       .catch((err) => {
         if (guard !== epoch || state.userId !== u.id || !db) return;
         const isRateLimited = Number(err && err.status) === 429;
         if (isRateLimited) {
           const errMsg = (err && err.message) ? err.message : tr('Bạn đang gửi yêu cầu quá nhanh. Vui lòng đợi 1 phút rồi thử lại.', 'Rate limit reached. Please wait 1 minute before retrying.');
-          toast(errMsg, true);
+          cremaUiRequest = null;
           saveCremaMessage(convId, 'assistant', errMsg, {
             isRag: true,
             ragStatus: 'RATE_LIMITED',
@@ -1315,7 +1490,10 @@ function citationMarkup(d, c, isDocExpired = false) {
           });
           return;
         }
-        // Fallback seamlessly to local knowledge classifier when server/network is unavailable
+        req.phase = 'offline';
+        if (req.fallbackShown) return;
+        req.fallbackShown = true;
+        // Preserve the existing sample lookup, but label it honestly.
         const result = classifyCrema(q, db, attached);
         if (result.kind === 'unknown') recordLocalFaqFallback(q);
         saveCremaMessage(convId, 'assistant', result.text, {
@@ -1334,698 +1512,6 @@ function citationMarkup(d, c, isDocExpired = false) {
           scrollChat();
         }
       });
+    req.run();
   }
   function scrollChat() {const el=$('#chat-messages');if(el)el.scrollTop=el.scrollHeight;}
-  function loadCremaAdminData(showToast = false) {
-    const u = currentUser();
-    if (!isCremaAdmin(u)) return Promise.resolve(null);
-    if (typeof fetch !== 'function' || !ENV.cremaApiBase || (typeof location !== 'undefined' && location.protocol === 'file:')) {
-      if (showToast) toast(tr('Đang ở chế độ tĩnh cục bộ, dùng dữ liệu mẫu.', 'Running in static local mode using sample data.'), true);
-      return Promise.resolve(null);
-    }
-    return Promise.all([
-      fetch(`${ENV.cremaApiBase}/health`, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch(`${ENV.cremaApiBase}/backlog`, { credentials: 'same-origin' }).then(async r => {
-        if (r.ok) return { ok: true, data: await r.json() };
-        const err = await r.json().catch(() => ({}));
-        return { ok: false, status: r.status, detail: err?.detail || err?.error || '' };
-      }).catch(() => null)
-    ]).then(([health, backlogRes]) => {
-      if (health) state.cremaBackendHealth = health;
-      if (backlogRes && backlogRes.ok) {
-        state.cremaBackendBacklog = backlogRes.data;
-        state.cremaBacklogError = '';
-        if (showToast) toast(tr('Đã tải FAQ Backlog thực tế (đã khử PII, k >= 3)', 'Loaded live FAQ Backlog (PII-scrubbed, k >= 3)'));
-      } else if (backlogRes && !backlogRes.ok) {
-        state.cremaBacklogError = backlogRes.detail || tr(`Không thể tải FAQ Backlog (${backlogRes.status}).`, `Unable to load FAQ Backlog (${backlogRes.status}).`);
-        if (showToast) toast(state.cremaBacklogError, true);
-      }
-      if (state.route === 'crema-admin') renderPage(true);
-      return { health, backlogRes };
-    });
-  }
-
-  function resolveFaq(id) {
-    if(!isCremaAdmin(currentUser()))return toast(S.common.denied,true);
-    const f=db.faqs.find(f=>f.id===id);
-    if(!f)return;
-    f.resolved=true;
-    f.resolvedBy=state.userId;
-    f.resolvedOn=ENV.businessDate;
-    persist();
-    renderPage(true);
-    toast(S.crema.resolved);
-  }
-  function submitCremaIngest(form) {
-    const u = currentUser();
-    if (!isCremaAdmin(u)) return toast(S.common.denied, true);
-    const fd = new FormData(form);
-    const docCode = String(fd.get('docCode') || '').trim().toUpperCase();
-    const docTitle = String(fd.get('docTitle') || '').trim();
-    const dept = String(fd.get('dept') || 'HSE').trim();
-    const effective = String(fd.get('effective') || ENV.businessDate).trim();
-    const expires = String(fd.get('expires') || '2027-12-31').trim();
-    const clauseTitle = String(fd.get('clauseTitle') || 'Quy định chung').trim();
-    const clauseText = String(fd.get('clauseText') || '').trim();
-    const fileInput = $('#ingestFile');
-    const chosenFile = fileInput?.files?.[0];
-    const msgEl = $('#ingestMsg');
-
-    const hasRealFile = !!chosenFile;
-    if (!hasRealFile && (!docCode || !docTitle || !clauseText)) {
-      const err = tr('Vui lòng chọn tệp tài liệu (.pdf/.docx/.md/.txt) hoặc nhập Mã văn bản, Tiêu đề và Nội dung điều khoản.', 'Please attach a document (.pdf/.docx/.md/.txt) or fill in Doc Code, Title, and Clause content.');
-      if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = err; }
-      return toast(err, true);
-    }
-    if (!hasRealFile && expires < effective) {
-      const err = tr('Ngày hết hiệu lực phải lớn hơn hoặc bằng ngày bắt đầu hiệu lực.', 'Expiration date must be on or after the effective date.');
-      if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = err; }
-      return toast(err, true);
-    }
-
-    const useLiveBackend = typeof fetch === 'function' && ENV.cremaApiBase && (typeof location === 'undefined' || location.protocol !== 'file:');
-    if (useLiveBackend && typeof FormData === 'function') {
-      const uploadFd = new FormData();
-      if (hasRealFile) {
-        uploadFd.append('file', chosenFile, chosenFile.name);
-      } else {
-        const mdContent = `# ${docTitle} (${docCode})\n\nHiệu lực: ${effective} – ${expires} | Khối: ${dept}\n\n## 1.1 ${clauseTitle}\n\n${clauseText}\n`;
-        const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8' });
-        uploadFd.append('file', blob, `${docCode.toLowerCase().replace(/[^a-z0-9_-]+/g, '_')}.md`);
-      }
-      if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = tr('Đang lập chỉ mục vector và nạp tài liệu vào Crema AI…', 'Indexing vectors and ingesting document into Crema AI…'); }
-      fetch(`${ENV.cremaApiBase}/ingest`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: uploadFd
-      })
-        .then(async (resp) => {
-          const data = await resp.json().catch(() => ({}));
-          if (!resp.ok) throw new Error(data?.detail || data?.error || tr(`Lỗi nạp tài liệu (${resp.status}).`, `Document ingest failed (${resp.status}).`));
-          return data;
-        })
-        .then((data) => {
-          state.lastIngestFeedback = tr(`Thành công: Đã nạp "${data.doc_title}" (${data.doc_id}, +${data.chunks_added} chunks · tổng ${data.total_chunks} chunks) vào Crema AI.`, `Success: Ingested "${data.doc_title}" (${data.doc_id}, +${data.chunks_added} chunks · ${data.total_chunks} total) into Crema AI.`);
-          toast(tr(`Đã nạp nóng ${data.doc_id} vào kho tri thức Crema AI`, `Hot-ingested ${data.doc_id} into Crema AI`));
-          loadCremaAdminData(false);
-          renderPage(true);
-        })
-        .catch((err) => {
-          const errMsg = err?.message || tr('Không thể nạp tài liệu vào máy chủ Crema AI.', 'Unable to ingest document into Crema AI server.');
-          state.lastIngestFeedback = errMsg;
-          if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = errMsg; }
-          toast(errMsg, true);
-        });
-      return;
-    }
-
-    if ((db.documents || []).some(d => d.id === docCode)) {
-      const err = tr(`Mã văn bản ${docCode} đã tồn tại trong Kho tri thức.`, `Document code ${docCode} already exists in Knowledge Base.`);
-      if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = err; }
-      return toast(err, true);
-    }
-
-    const fileName = chosenFile ? chosenFile.name : `${docCode}_${normalize(docTitle).replace(/[^a-z0-9]+/g, '_')}.pdf`;
-    const newDoc = {
-      id: docCode,
-      title: docTitle,
-      name: fileName,
-      dept,
-      effective,
-      expires,
-      pages: 1,
-      simulatedUpload: true,
-      uploadedBy: u.id,
-      clauses: [{ id: '1.1', code: 'Điều 1.1', title: clauseTitle, page: 1, text: clauseText }]
-    };
-    db.documents.unshift(newDoc);
-    persist();
-    state.lastIngestFeedback = tr(`Thành công: Đã nạp "${docTitle}" (${docCode}, +1 đoạn quy chuẩn · ${fileName}) và kích hoạt trích dẫn cho Crema AI.`, `Success: Ingested "${docTitle}" (${docCode}, +1 clause · ${fileName}) and enabled citations.`);
-    toast(tr(`Đã nạp nóng ${docCode} vào kho tri thức Crema AI`, `Ingested ${docCode} into Crema AI`));
-    renderPage(true);
-  }
-  function ingestPresetDoc() {
-    const u = currentUser();
-    if (!isCremaAdmin(u)) return toast(S.common.denied, true);
-    const useLiveBackend = typeof fetch === 'function' && ENV.cremaApiBase && (typeof location === 'undefined' || location.protocol !== 'file:');
-    if (useLiveBackend) {
-      const msgEl = $('#ingestMsg');
-      if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = tr('Đang nạp tài liệu mẫu extra_05 vào Crema AI…', 'Loading sample document extra_05 into Crema AI…'); }
-      fetch(`${ENV.cremaApiBase}/ingest?preset=extra_05`, {
-        method: 'POST',
-        credentials: 'same-origin'
-      })
-        .then(async (resp) => {
-          const data = await resp.json().catch(() => ({}));
-          if (!resp.ok) throw new Error(data?.detail || data?.error || tr(`Lỗi nạp tài liệu mẫu (${resp.status}).`, `Preset ingest failed (${resp.status}).`));
-          return data;
-        })
-        .then((data) => {
-          state.lastIngestFeedback = tr(`Thành công: Đã nạp nhanh "${data.doc_title}" (+${data.chunks_added} chunks · tổng ${data.total_chunks} chunks) vào Crema AI.`, `Success: Quick-loaded "${data.doc_title}" (+${data.chunks_added} chunks · ${data.total_chunks} total).`);
-          toast(tr(`Đã nạp nóng ${data.doc_id} vào kho tri thức Crema AI`, `Hot-ingested ${data.doc_id} into Crema AI`));
-          loadCremaAdminData(false);
-          renderPage(true);
-        })
-        .catch((err) => {
-          const errMsg = err?.message || tr('Không thể nạp tài liệu mẫu vào máy chủ Crema AI.', 'Unable to ingest preset document.');
-          state.lastIngestFeedback = errMsg;
-          if (msgEl) { msgEl.style.display = 'block'; msgEl.textContent = errMsg; }
-          toast(errMsg, true);
-        });
-      return;
-    }
-    const presetId = 'NT-QD-05';
-    if ((db.documents || []).some(d => d.id === presetId)) {
-      state.lastIngestFeedback = tr(`Tài liệu mẫu ${presetId} (Sổ tay An toàn Nhà thầu Không gian kín) đã được nạp trước đó.`, `Preset document ${presetId} has already been ingested.`);
-      toast(tr(`Tài liệu ${presetId} đã có trong kho tri thức`, `Document ${presetId} is already in Knowledge Base`));
-      renderPage(true);
-      return;
-    }
-    db.documents.unshift({
-      id: presetId,
-      title: 'Sổ tay An toàn Nhà thầu — Không gian kín & Khí O2',
-      name: 'extra_05_So_tay_An_toan_Nha_thau_Khong_gian_kin.pdf',
-      dept: 'HSE',
-      effective: ENV.businessDate,
-      expires: '2027-12-31',
-      pages: 1,
-      simulatedUpload: true,
-      uploadedBy: u.id,
-      clauses: [
-        {
-          id: '2.1',
-          code: 'Điều 2.1',
-          title: 'Ngưỡng nồng độ khí Oxy (O2) an toàn trong không gian kín',
-          page: 1,
-          text: 'Trước khi nhà thầu bước vào bồn chứa hoặc khu vực không gian kín, đội HSE phải đo kiểm nồng độ khí Oxy (O2) đạt mức an toàn từ 19,5% đến 23,5% và duy trì thông gió liên tục.'
-        }
-      ]
-    });
-    persist();
-    state.lastIngestFeedback = tr(`Thành công: Đã nạp nhanh ${presetId} — Sổ tay An toàn Nhà thầu (+1 điều khoản chuẩn · sẵn sàng nhúng RAG).`, `Success: Quick-loaded ${presetId} — Contractor Safety Handbook (+1 clause ready for RAG).`);
-    toast(tr('Đã nạp nhanh tài liệu mẫu NT-QD-05 vào kho tri thức', 'Quick-loaded sample policy NT-QD-05'));
-    renderPage(true);
-  }
-  function renderCremaAdminPage() {
-    const u = currentUser();
-    if (!isCremaAdmin(u)) {
-      toast(S.common.denied, true);
-      go('chatbot');
-      return '';
-    }
-    const allDocs = db.documents || [];
-    const activeDocs = allDocs.filter(d => docStatus(d) === 'valid');
-    const expiredDocs = allDocs.filter(d => docStatus(d) === 'expired');
-    const totalClauses = allDocs.reduce((sum, d) => sum + (d.clauses?.length || 0), 0);
-    const health = state.cremaBackendHealth || null;
-    const liveBacklog = state.cremaBackendBacklog || null;
-    const allFaqs = liveBacklog && Array.isArray(liveBacklog.items)
-      ? liveBacklog.items.map((it, i) => ({
-          id: it.topic_key || `RAG-${i}`,
-          question: it.scrubbed_question,
-          count: it.hit_count,
-          date: it.asked_date,
-          resolved: false,
-          fromServer: true
-        }))
-      : (db.faqs || []);
-    const unresolvedFaqs = allFaqs.filter(f => !f.resolved);
-    const kAnonMin = liveBacklog?.k_anonymity_min_hits || health?.k_anonymity_min_hits || 3;
-    const kAnonFaqs = allFaqs.filter(f => f.count >= kAnonMin && !f.resolved);
-    const faqFilter = state.faqBacklogFilter || 'pending';
-    const shownFaqs = faqFilter === 'all' ? allFaqs : (faqFilter === 'kanon' ? kAnonFaqs : unresolvedFaqs);
-    const statusLine = health
-      ? tr(
-          `Máy chủ RAG sẵn sàng · ${health.total_documents} tài liệu (${health.total_chunks} chunks) · Model ${health.generation_model} · Ngưỡng cos ≥ ${health.tau_cosine_reject}`,
-          `RAG Server Ready · ${health.total_documents} docs (${health.total_chunks} chunks) · Model ${health.generation_model} · Cos ≥ ${health.tau_cosine_reject}`
-        )
-      : tr(
-          `Sẵn sàng · ${activeDocs.length} tài liệu hiệu lực (${totalClauses} điều khoản) · ${expiredDocs.length} lưu trữ · Ngưỡng cos ≥ 0.69`,
-          `Ready · ${activeDocs.length} active docs (${totalClauses} clauses) · ${expiredDocs.length} archived · Cos ≥ 0.69`
-        );
-
-    if (isMobileShell()) {
-      return `
-        <div class="m-page m-crema-admin">
-          ${mSubpageHeader({
-            title: tr('Quản trị tri thức', 'Knowledge Admin'),
-            fallback: 'chatbot',
-            rightHtml: `<button type="button" class="m-icon-btn" data-action="open-library" aria-label="${esc(tr('Thư viện quy chế', 'Policy Library'))}">${icon('book', 'sm')}</button>`
-          })}
-          <div class="m-sub-body">
-            <div class="m-kpi-strip">
-              <div class="m-kpi-cell">
-                <span class="m-kpi-val num is-success">${health ? health.total_documents : activeDocs.length}</span>
-                <span class="m-kpi-lbl">${tr('Văn bản bật', 'Active Docs')}</span>
-              </div>
-              <div class="m-kpi-cell">
-                <span class="m-kpi-val num">${health ? health.total_chunks : totalClauses}</span>
-                <span class="m-kpi-lbl">${health ? tr('Mục tri thức', 'Chunks') : tr('Điều khoản', 'Clauses')}</span>
-              </div>
-              <div class="m-kpi-cell">
-                <span class="m-kpi-val num">${unresolvedFaqs.length}</span>
-                <span class="m-kpi-lbl">${tr('FAQ chờ', 'Open FAQ')}</span>
-              </div>
-            </div>
-            <div class="m-pad"><div class="notice">
-              <strong>${tr('Kho tri thức:', 'Knowledge Base:')}</strong> ${health ? esc(statusLine) : tr(`Sẵn sàng · ${activeDocs.length} văn bản đang kích hoạt`, `Ready · ${activeDocs.length} active policies`)}
-            </div></div>
-            <div class="crema-admin-grid mb16">
-              <section class="panel panel-pad">
-                <h3 class="row gap8 items-center" style="margin:0 0 10px">${icon('upload','sm')}<span>${tr('Nạp tài liệu mới', 'Ingest Policy Document')}</span></h3>
-                <form id="crema-ingest-form" class="stack gap12" novalidate>
-                  <div class="field">
-                    <label for="ingest-doc-id">${tr('Mã tài liệu *', 'Document ID *')}</label>
-                    <input type="text" id="ingest-doc-id" name="doc_id" placeholder="ATLD-QD-09" required maxlength="32">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-doc-title">${tr('Tên văn bản *', 'Document Title *')}</label>
-                    <input type="text" id="ingest-doc-title" name="title" placeholder="${esc(tr('VD: Quy định An toàn Nồi hơi 2026', 'e.g. Boiler Safety Regulation 2026'))}" required maxlength="160">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-effective">${tr('Ngày hiệu lực', 'Effective Date')}</label>
-                    <input type="date" id="ingest-effective" name="effective_date" value="${ENV.businessDate}">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-expires">${tr('Ngày hết hạn', 'Expiration Date')}</label>
-                    <input type="date" id="ingest-expires" name="expires_date" value="2027-12-31">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-text">${tr('Nội dung văn bản *', 'Document Content *')}</label>
-                    <textarea id="ingest-text" name="text" rows="5" placeholder="${esc(tr('Dán toàn văn hoặc chọn tệp TXT/MD...', 'Paste text or choose TXT/MD file...'))}" required></textarea>
-                  </div>
-                  <div class="field">
-                    <label for="ingest-file">${tr('Hoặc chọn tệp (.txt, .md)', 'Or attach file (.txt, .md)')}</label>
-                    <input type="file" id="ingest-file" name="file" accept=".txt,.md,text/plain,text/markdown">
-                  </div>
-                  <button type="submit" class="btn primary wide" ${state.cremaIngestBusy ? 'disabled' : ''}>
-                    ${icon('upload','sm')} ${state.cremaIngestBusy ? tr('Đang lập chỉ mục...', 'Indexing...') : tr('Nạp vào Crema AI', 'Ingest into Crema AI')}
-                  </button>
-                </form>
-              </section>
-              <section class="panel panel-pad">
-                <h3 style="margin:0 0 12px">${icon('inbox','sm')} ${tr(`FAQ chưa giải quyết (${unresolvedFaqs.length})`, `Unresolved FAQs (${unresolvedFaqs.length})`)}</h3>
-                ${unresolvedFaqs.length ? `<div class="stack gap8">${unresolvedFaqs.map(f => `
-                  <div class="faq-backlog-item" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)">
-                    <div class="between gap8 items-center mb8">
-                      <span class="badge st-amber num">${f.count} ${tr('lượt', 'hits')}</span>
-                      <span class="caption muted num">${dateLabel(f.date)}</span>
-                    </div>
-                    <p class="small mb8" style="font-weight:600">${esc(tx(f.question))}</p>
-                    <button type="button" class="btn ghost sm" data-action="resolve-faq" data-id="${f.id}">${icon('checkCircle','xs')} ${tr('Đánh dấu đã xử lý', 'Mark Resolved')}</button>
-                  </div>
-                `).join('')}</div>` : mEmptyState({ iconName: 'checkCircle', title: tr('Không còn câu hỏi tồn đọng', 'No open FAQ backlog') })}
-              </section>
-            </div>
-            <section class="panel panel-pad">
-              <h3 style="margin:0 0 10px">${icon('book','sm')} ${tr(`Danh mục văn bản (${allDocs.length})`, `Policy Catalog (${allDocs.length})`)}</h3>
-              <div class="m-flat-list">
-                ${allDocs.map(d => {
-                  const isExp = docStatus(d) === 'expired';
-                  return mFlatRow({
-                    code: d.id,
-                    title: tx(d.title),
-                    metaLeft: `${tr('Hiệu lực:', 'Valid:')} ${dateLabel(d.effective)} – ${dateLabel(d.expires)}`,
-                    metaRight: `${d.clauses?.length || 0} ${tr('điều', 'clauses')}`,
-                    badgeHtml: `<span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Ngưng trích', 'Paused') : tr('Kích hoạt', 'Active')}</span>`,
-                    action: 'read-document',
-                    id: d.id
-                  });
-                }).join('')}
-              </div>
-            </section>
-          </div>
-        </div>
-      `;
-    }
-    return `
-      <div class="subpage-container">
-        ${backRow(tr('Quản trị Tri thức & Nạp tài liệu Crema AI', 'Crema AI Knowledge Base & Policy Ingestion'), 'chatbot', btn(tr('Thư viện quy chế', 'Policy Library'), 'open-library', 'book', 'ghost'))}
-
-        <div class="panel panel-pad mb20">
-          <div class="between wrap gap12 items-center mb16">
-            <div class="row gap8 items-center wrap">
-              <span class="badge st-green">${icon('bean','sm')} ${tr('Trạng thái Kho tri thức', 'Knowledge Base Status')}</span>
-              <span id="healthStatus" class="small muted num">${esc(statusLine)}</span>
-            </div>
-            <span class="badge st-slate">${icon('lock','xs')} ${tr(`Role C (Chị C) · Server-to-Server RBAC · k ≥ ${kAnonMin}`, `Role C (Ms. C) · Server-to-Server RBAC · k ≥ ${kAnonMin}`)}</span>
-          </div>
-          <div class="stats" style="margin-bottom:0">
-            <div class="stat"><div class="value num success">${health ? health.total_documents : activeDocs.length}</div><small>${tr('Văn bản đang kích hoạt', 'Active Policies')}</small></div>
-            <div class="stat"><div class="value num">${health ? health.total_chunks : totalClauses}</div><small>${health ? tr('Đoạn văn bản (Chunks)', 'Indexed Chunks') : tr('Điều khoản kích hoạt', 'Active Clauses')}</small></div>
-            <div class="stat"><div class="value num warning">${unresolvedFaqs.length}</div><small>${tr('Câu hỏi FAQ chờ bổ sung', 'Pending FAQ Items')}</small></div>
-            <div class="stat"><div class="value num">${kAnonFaqs.length}</div><small>${tr(`Chủ đề lặp ≥${kAnonMin} lượt (k-anon)`, `Repeated ≥${kAnonMin}x (k-anon)`)}</small></div>
-          </div>
-        </div>
-
-        <div class="crema-admin-grid mb20">
-          <!-- Left: Hot-Ingest Panel (Server-verified Role C Proxy, zero API key in browser) -->
-          <section class="panel panel-pad">
-            <div class="between wrap gap8 items-center mb12">
-              <h3 style="margin:0">${icon('upload','sm')} ${tr('Nạp nóng Tài liệu Chính sách', 'Hot-Ingest Policy Document')}</h3>
-              <span class="badge st-blue">${tr('Chỉ Trưởng phòng HR (Chị C)', 'HR Manager Only (Ms. C)')}</span>
-            </div>
-            <p class="small muted mb16">${tr('Tài liệu tải lên được xác thực quyền Role C trên máy chủ trung gian trước khi lập chỉ mục vào Crema AI.', 'Uploaded documents are authorized via Role C proxy before indexing into Crema AI.')}</p>
-
-            <form id="crema-ingest-form" class="stack gap12" novalidate>
-              <div class="field">
-                <label for="ingestFile">${tr('Chọn tệp tài liệu (.pdf, .docx, .md, .txt)', 'Choose document file (.pdf, .docx, .md, .txt)')}</label>
-                <input id="ingestFile" type="file" accept=".pdf,.docx,.md,.txt">
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="ingest-doc-code">${tr('Mã văn bản', 'Document Code')} <span style="color:#DC2626">*</span></label>
-                  <input id="ingest-doc-code" name="docCode" type="text" placeholder="ATLD-QD-04" value="ATLD-QD-04" required>
-                </div>
-                <div class="field">
-                  <label for="ingest-doc-dept">${tr('Khối ban hành', 'Issuing Department')}</label>
-                  <select id="ingest-doc-dept" name="dept">
-                    <option value="HSE">${tr('An toàn Lao động (HSE)', 'Occupational Safety (HSE)')}</option>
-                    <option value="HR">${tr('Nhân sự (HR)', 'Human Resources (HR)')}</option>
-                    <option value="PRODUCTION">${tr('Phân xưởng Sản xuất', 'Production Plant')}</option>
-                  </select>
-                </div>
-              </div>
-              <div class="field">
-                <label for="ingest-doc-title">${tr('Tiêu đề văn bản quy định', 'Policy Title')} <span style="color:#DC2626">*</span></label>
-                <input id="ingest-doc-title" name="docTitle" type="text" placeholder="${esc(tr('Ví dụ: Quy định kiểm soát an toàn kho lạnh -25°C', 'e.g. -25°C Cold Storage Safety Regulation'))}" required>
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="ingest-effective">${tr('Ngày hiệu lực', 'Effective Date')}</label>
-                  <input id="ingest-effective" name="effective" type="date" value="${ENV.businessDate}" required>
-                </div>
-                <div class="field">
-                  <label for="ingest-expires">${tr('Ngày hết hạn', 'Expiration Date')}</label>
-                  <input id="ingest-expires" name="expires" type="date" value="2027-12-31" required>
-                </div>
-              </div>
-              <div class="field">
-                <label for="ingest-clause-title">${tr('Tiêu đề điều khoản trọng tâm', 'Key Clause Title')}</label>
-                <input id="ingest-clause-title" name="clauseTitle" type="text" placeholder="${esc(tr('Ví dụ: Thời gian làm việc tối đa trong kho lạnh', 'e.g. Maximum exposure time in cold storage'))}" value="${esc(tr('Quy định bảo hộ & kiểm soát an toàn', 'PPE & Safety Control Rules'))}">
-              </div>
-              <div class="field">
-                <label for="ingest-clause-text">${tr('Nội dung tóm tắt điều khoản', 'Clause Text')} <span style="color:#DC2626">*</span></label>
-                <textarea id="ingest-clause-text" name="clauseText" rows="3" placeholder="${esc(tr('Nhập nội dung cốt lõi để Crema trích dẫn nguyên văn...', 'Enter core policy text for Crema verbatim citation...'))}" required></textarea>
-              </div>
-              <div class="row gap8 wrap mt4">
-                <button type="submit" id="uploadIngestBtn" class="btn primary">${icon('upload','sm')} ${tr('Nạp nóng vào Kho tri thức', 'Ingest into Knowledge Base')}</button>
-                <button type="button" id="presetIngestBtn" class="btn ghost" data-action="ingest-preset-doc">${icon('bean','sm')} ${tr('Nạp nhanh Sổ tay Nhà thầu', 'Quick-Load Contractor Handbook')}</button>
-              </div>
-              <div class="notice mt8" id="ingestMsg" style="display:${state.lastIngestFeedback ? 'block' : 'none'}">${esc(state.lastIngestFeedback || '')}</div>
-            </form>
-          </section>
-
-          <!-- Right: FAQ Backlog -->
-          <section class="panel panel-pad">
-            <div class="between wrap gap8 items-center mb12">
-              <h3 style="margin:0">${icon('help','sm')} ${tr('FAQ Backlog (Chưa có quy định)', 'FAQ Backlog (Uncovered Topics)')}</h3>
-              <button type="button" id="loadBacklogBtn" class="btn ghost sm" data-action="refresh-faq-backlog">${icon('refresh','xs')} ${tr('Tải Backlog', 'Refresh Backlog')}</button>
-            </div>
-            <p id="backlogMsg" class="small muted mb12">${esc(state.cremaBacklogError || tr('Các câu hỏi ngoài phạm vi/chưa đủ điều khoản được tự động xóa SĐT, email, mã nhân viên và chỉ hiển thị khi lặp ≥ 3 lượt.', 'Out-of-scope queries automatically strip phone, email, and employee IDs and appear once repeated ≥ 3 times.'))}</p>
-
-            <div class="mode-segmented mb16" role="tablist" aria-label="${esc(tr('Lọc FAQ Backlog', 'Filter FAQ Backlog'))}">
-              <button type="button" class="mode-tab ${faqFilter==='pending'?'active':''}" data-action="set-faq-filter" data-filter="pending">${tr('Chờ bổ sung', 'Pending')} (${unresolvedFaqs.length})</button>
-              <button type="button" class="mode-tab ${faqFilter==='kanon'?'active':''}" data-action="set-faq-filter" data-filter="kanon">${tr(`Lặp ≥ ${kAnonMin} lượt`, `Repeated ≥ ${kAnonMin}x`)} (${kAnonFaqs.length})</button>
-              <button type="button" class="mode-tab ${faqFilter==='all'?'active':''}" data-action="set-faq-filter" data-filter="all">${S.common.all} (${allFaqs.length})</button>
-            </div>
-
-            <div id="backlogBody" class="faq-backlog-list stack gap10">
-              ${shownFaqs.length ? shownFaqs.map(f => `
-                <div class="faq-backlog-item">
-                  <div class="faq-backlog-q">
-                    <strong>${esc(tx(f.question))}</strong>
-                  </div>
-                  <div class="between wrap gap8 items-center mt8">
-                    <div class="row gap8 items-center wrap">
-                      <span class="caption muted num">${shortDate(f.date)}</span>
-                      <span class="badge ${f.count >= 3 ? 'st-red' : 'st-amber'} num">${f.count} ${tr('lượt hỏi', 'queries')}</span>
-                      ${f.resolved ? `<span class="badge st-green">${tr('Đã bổ sung', 'Resolved')} (${dateLabel(f.resolvedOn || f.date)})</span>` : `<span class="badge neutral">${tr('Chờ bổ sung', 'Pending')}</span>`}
-                    </div>
-                    ${f.fromServer ? `<span class="small muted">k-anon SQLite</span>` : (f.resolved
-                      ? `<span class="small muted">${tr('Hoàn tất', 'Done')}</span>`
-                      : `<button type="button" class="btn ghost sm" data-action="resolve-faq" data-id="${f.id}">${icon('check','xs')} ${tr('Đã xử lý', 'Mark Resolved')}</button>`)}
-                  </div>
-                </div>
-              `).join('') : `<div class="p-4 text-center muted small" style="border:1px dashed var(--line);border-radius:8px">${tr(`Chưa có chủ đề nào đạt ngưỡng k-anonymity (≥ ${kAnonMin} lượt hỏi) hoặc mục lọc trống.`, `No topics meet the k-anonymity threshold (≥ ${kAnonMin} queries) in this view.`)}</div>`}
-            </div>
-          </section>
-        </div>
-
-        <!-- Bottom: Indexed Documents Catalog -->
-        <section class="panel panel-pad">
-          <div class="between wrap gap12 items-center mb16">
-            <h3 style="margin:0">${icon('file','sm')} ${tr('Danh mục Văn bản Nguồn của Crema AI', 'Crema AI Indexed Policy Documents')} (${health ? health.documents.length : allDocs.length})</h3>
-            <span class="caption muted">${tr('Văn bản hết hạn được giữ để tra cứu lịch sử nhưng tự động khóa trích dẫn trên AI.', 'Expired documents remain archived for reference and are excluded from AI citations.')}</span>
-          </div>
-          ${health && Array.isArray(health.documents) ? `
-            <div class="row gap8 wrap mb16">
-              ${health.documents.map(docId => `<span class="badge st-green">${icon('checkCircle','xs')} ${esc(docId)}</span>`).join('')}
-            </div>
-          ` : ''}
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>${tr('Mã VB', 'Code')}</th><th>${tr('Tên văn bản quy chế', 'Policy Document Title')}</th><th>${tr('Hiệu lực', 'Validity')}</th><th>${tr('Điều khoản', 'Clauses')}</th><th>${tr('Trạng thái AI', 'AI Status')}</th><th>${tr('Thao tác', 'Actions')}</th></tr></thead>
-              <tbody>
-                ${allDocs.map(d => {
-                  const st = docStatus(d);
-                  const isExp = st === 'expired';
-                  return `
-                    <tr>
-                      <td data-label="${tr('Mã VB', 'Code')}" class="num"><strong>${esc(d.id)}</strong></td>
-                      <td data-label="${tr('Tên văn bản', 'Title')}">${esc(tx(d.title))}${d.simulatedUpload ? ` <span class="badge st-blue">${tr('Vừa nạp', 'New')}</span>` : ''}</td>
-                      <td data-label="${tr('Hiệu lực', 'Validity')}" class="num">${dateLabel(d.effective)} – ${dateLabel(d.expires)}</td>
-                      <td data-label="${tr('Điều khoản', 'Clauses')}" class="num">${d.clauses?.length || 0}</td>
-                      <td data-label="${tr('Trạng thái AI', 'AI Status')}"><span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Ngưng trích dẫn', 'Excluded') : tr('Đang kích hoạt', 'Active')}</span></td>
-                      <td data-label="${tr('Thao tác', 'Actions')}">
-                        <div class="row gap8">
-                          <button type="button" class="btn ghost sm" data-action="read-document" data-id="${d.id}">${tr('Xem', 'View')}</button>
-                          <button type="button" class="btn ghost sm" data-action="download-document" data-id="${d.id}" aria-label="${esc(tr(`Tải ${d.id}`, `Download ${d.id}`))}">${icon('download','xs')}</button>
-                        </div>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    `;
-  }
-  function openDocument(id,clause=null) { go("doc", id); return; if(!currentUser())return;const d=db.documents.find(d=>d.id===id);if(!d)return toast(S.common.notFound,true);setModal(d.title,`<p class="small muted" style="overflow-wrap:anywhere">${esc(d.name)}</p><p class="caption muted mt8">${fmt(S.crema.effectiveDates,{from:dateLabel(d.effective),to:dateLabel(d.expires)})}</p>${d.expires<ENV.businessDate?`<div class="notice warning mt16">${S.common.expired}${S.common.dot}${S.crema.archive}</div>`:''}<div class="article-content">${d.clauses.map(c=>`<section class="section mt24" id="clause-${c.id.replace('.','-')}"><div class="between"><h3>${esc(c.code+S.common.dot+c.title)}</h3><span class="badge neutral">${fmt(S.common.page,{n:c.page})}</span></div><p>${esc(c.text)}</p></section>`).join('')}</div><div class="notice">${S.crema.mockPdf}</div><div class="modal-actions">${btn(S.common.download,'download-document','download','primary',`data-id="${d.id}"`)}</div>`,{wide:true,type:'document',id:d.id});if(clause)later(()=>$('#clause-'+clause.replace('.','-'))?.scrollIntoView({block:'start'}),80);}
-  function openDocumentArchive() {if(!currentUser())return;const docs=db.documents.filter(d=>d.expires<ENV.businessDate);setModal(S.news.archive,`<p class="modal-description">${S.crema.archive}</p>${docs.length?docs.map(d=>`<button class="source" data-action="read-document" data-id="${d.id}">${icon('file')}<span><strong>${esc(d.title)}</strong><small class="muted">${esc(d.name)}</small><small class="muted" style="display:block">${S.common.expired}${S.common.dot}${dateLabel(d.expires)}</small></span></button>`).join(''):empty()}`,{type:'document-archive'});}
-  function pdfAscii(value) {return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\x20-\x7E]/g,' ').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
-  function wrapPdf(value,width=82) {const words=String(value).split(/\s+/),lines=[];let line='';words.forEach(w=>{if((line+' '+w).length>width&&line){lines.push(line);line=w;}else line+=(line?' ':'')+w;});if(line)lines.push(line);return lines;}
-  function makeTextPdf(pages) {
-    const objects=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>(4+i*2)+' 0 R').join(' ')}] >>`,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
-    pages.forEach((page,i)=>{const lines=page.lines.flatMap(line=>wrapPdf(line));const stream=`BT\n/F1 16 Tf\n50 790 Td\n(${pdfAscii(page.title)}) Tj\n/F1 11 Tf\n0 -24 Td\n${lines.map(line=>`0 -18 Td\n(${pdfAscii(line)}) Tj`).join('\n')}\nET\nBT\n/F1 10 Tf\n50 35 Td\n(${pdfAscii(fmt(S.common.page,{n:i+1}))}) Tj\nET\nBT\n/F1 9 Tf\n280 35 Td\n(${pdfAscii('iLD Coffee Vietnam - Luu hanh noi bo')}) Tj\nET`;objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5+i*2} 0 R >>`,`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);});
-    let pdf='%PDF-1.4\n',offsets=[0];objects.forEach((o,i)=>{offsets.push(pdf.length);pdf+=`${i+1} 0 obj\n${o}\nendobj\n`;});const xref=pdf.length;pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n${offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n ').join('\n')}\ntrailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;return new Blob([pdf],{type:'application/pdf'});
-  }
-  function downloadDocument(id) {if(!currentUser())return;const d=db.documents.find(d=>d.id===id);if(!d)return toast(S.common.notFound,true);const pages=Array.from({length:d.pages},(_,i)=>({title:d.title,lines:[d.name,S.crema.mockPdf,'',...d.clauses.filter(c=>c.page===i+1).flatMap(c=>[c.code+S.common.dot+c.title,'',c.text])]}));downloadBlob(makeTextPdf(pages),d.name);}
-
-function renderLibraryPage() {
-    const activeTab = state.libraryTab || 'valid';
-    const q = (state.librarySearch || '').toLowerCase().trim();
-
-    const allDocs = db.documents || [];
-    const validDocs = allDocs.filter(d => docStatus(d) === 'valid');
-    const expiredDocs = allDocs.filter(d => docStatus(d) === 'expired');
-
-    let displayed = allDocs;
-    if (activeTab === 'valid') displayed = validDocs;
-    else if (activeTab === 'expired') displayed = expiredDocs;
-
-    if (q) {
-      displayed = displayed.filter(d => d.title.toLowerCase().includes(q) || tx(d.title).toLowerCase().includes(q) || d.id.toLowerCase().includes(q));
-    }
-
-    if (isMobileShell()) {
-      const chipItems = [
-        { key: 'all', label: S.common.all, count: allDocs.length },
-        { key: 'valid', label: tr('Còn hiệu lực', 'Active'), count: validDocs.length },
-        { key: 'expired', label: tr('Hết hiệu lực', 'Expired'), count: expiredDocs.length }
-      ];
-      return `
-        <div class="m-page">
-          ${mSubpageHeader({
-            title: tr('Thư viện quy chế', 'Policy Library'),
-            fallback: 'chatbot',
-            rightHtml: isCremaAdmin(currentUser()) ? `<button type="button" class="m-icon-btn" data-action="open-crema-admin" aria-label="${esc(tr('Quản trị tri thức', 'Knowledge Admin'))}">${icon('upload', 'sm')}</button>` : ''
-          })}
-          <div class="m-pad" style="background:var(--surface);border-bottom:1px solid var(--line)">
-            <div class="m-search-box" style="margin-bottom:0">
-              <span class="m-search-ico">${icon('search', 'sm')}</span>
-              <input type="search" inputmode="search" placeholder="${esc(tr('Tìm theo tên hoặc mã tệp...', 'Search by title or code...'))}" aria-label="${esc(tr('Tìm quy chế', 'Search policies'))}" value="${esc(state.librarySearch||'')}" data-action="search-library">
-            </div>
-          </div>
-          ${mChipStrip(chipItems, activeTab, 'set-library-tab', 'data-tab')}
-          <div class="m-flat-list">
-            ${displayed.length ? displayed.map(d => {
-              const isExp = docStatus(d) === 'expired';
-              return mFlatRow({
-                code: d.id,
-                title: tx(d.title),
-                metaLeft: `${tr('Hiệu lực:', 'Effective:')} ${dateLabel(d.effective)}`,
-                metaRight: `${tr('Hết hạn:', 'Expires:')} ${dateLabel(d.expires)}`,
-                badgeHtml: `<span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Hết hiệu lực', 'Expired') : tr('Còn hiệu lực', 'Active')}</span>`,
-                action: 'read-document',
-                id: d.id
-              });
-            }).join('') : mEmptyState({ iconName: 'book', title: tr('Không tìm thấy văn bản phù hợp', 'No matching policy found') })}
-          </div>
-        </div>
-      `;
-    }
-    return `
-      <div class="subpage-container">
-        ${backRow(tr('Thư viện quy chế & chính sách iLD', 'iLD Policy & Regulation Library'), 'chatbot', isCremaAdmin(currentUser()) ? btn(tr('Nạp tài liệu & FAQ Backlog', 'Ingest & FAQ Backlog'), 'open-crema-admin', 'upload', 'primary') : '')}
-        <div class="panel panel-pad mb20">
-          <div class="between wrap gap16 mb20">
-            <div class="mode-segmented">
-              <button type="button" class="mode-tab ${activeTab==='all'?'active':''}" data-action="set-library-tab" data-tab="all">${S.common.all} (${allDocs.length})</button>
-              <button type="button" class="mode-tab ${activeTab==='valid'?'active':''}" data-action="set-library-tab" data-tab="valid">${tr('Còn hiệu lực', 'Active')} (${validDocs.length})</button>
-              <button type="button" class="mode-tab ${activeTab==='expired'?'active':''}" data-action="set-library-tab" data-tab="expired">${tr('Hết hiệu lực', 'Expired')} (${expiredDocs.length})</button>
-            </div>
-            <div class="search-input-box library-search-box">
-              ${icon('search','sm')}
-              <input type="search" placeholder="${esc(tr('Tìm theo tên hoặc mã tệp...', 'Search by title or code...'))}" value="${esc(state.librarySearch||'')}" data-action="search-library">
-            </div>
-          </div>
-
-          <div class="doc-library-grid">
-            ${displayed.map(d => {
-              const st = docStatus(d);
-              const isExp = st === 'expired';
-              return `
-                <div class="doc-card ${isExp?'expired':''}" data-action="read-document" data-id="${d.id}">
-                  <div class="row between items-center">
-                    <span class="badge ${isExp?'st-red':'st-green'}">
-                      ${icon(isExp?'lock':'checkCircle','sm')} ${isExp?tr('Hết hiệu lực', 'Expired'):tr('Còn hiệu lực', 'Active')}
-                    </span>
-                    <span class="doc-card-code num">${d.id}</span>
-                  </div>
-                  <h4 class="doc-card-title">${esc(tx(d.title))}</h4>
-                  <div class="doc-card-dates">
-                    <span>${tr('Hiệu lực:', 'Effective:')} <strong class="num">${dateLabel(d.effective)}</strong></span>
-                    <span class="crumb-separator">·</span>
-                    <span>${tr('Hết hạn:', 'Expires:')} <strong class="num">${dateLabel(d.expires)}</strong></span>
-                  </div>
-                  ${isExp ? `
-                    <div class="caption muted" style="color:var(--danger)">
-                      ${tr('Chỉ lưu trữ để đối chiếu, không dùng làm hướng dẫn hiện hành.', 'Archived for reference only; not for active operational use.')}
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  /* === DOCUMENT DETAIL PAGE === */
-  function renderDocDetailPage(id) {
-    const d = db.documents.find(doc => doc.id === id);
-    if (!d) {
-      toast(S.common.notFound, true);
-      go('library');
-      return '';
-    }
-    const st = docStatus(d);
-    const isExp = st === 'expired';
-    const isUpcoming = st === 'upcoming';
-    const daysLeft = (!isExp && d.expires) ? calendarDays(ENV.businessDate, d.expires) : null;
-    const isSoonExp = daysLeft !== null && daysLeft >= 0 && daysLeft <= 30;
-    const dispDocTitle = tx(d.title);
-
-    if (isMobileShell()) {
-      return `
-        <div class="m-page m-has-sticky-footer">
-          ${mSubpageHeader({ title: dispDocTitle, fallback: 'library' })}
-          <div class="m-sub-body">
-            ${isExp ? `
-              <div class="notice warning mb12">
-                ${tr('<strong>Đã hết hiệu lực:</strong> Văn bản chỉ dùng đối chiếu lịch sử, Crema không trích dẫn hướng dẫn hiện hành.', '<strong>Expired:</strong> Archived for historical reference only; Crema excludes this from active guidance.')}
-              </div>
-            ` : ''}
-            ${isSoonExp ? `
-              <div class="notice warning mb12">
-                ${tr(`<strong>Sắp hết hiệu lực:</strong> Còn ${daysLeft} ngày (${dateLabel(d.expires)}).`, `<strong>Expiring soon:</strong> ${daysLeft} days left (${dateLabel(d.expires)}).`)}
-              </div>
-            ` : ''}
-            <div class="m-detail-meta">
-              <div class="between wrap gap8 mb8">
-                <span class="badge ${isExp?'st-red':(isUpcoming?'st-slate':'st-green')}">
-                  ${icon(isExp?'lock':'checkCircle','sm')} ${isExp?tr('Hết hiệu lực','Expired'):(isUpcoming?tr('Sắp có hiệu lực','Upcoming'):tr('Còn hiệu lực','Active'))}
-                </span>
-                <span class="caption muted num">${tr('Mã:', 'Code:')} <strong>${esc(d.id)}</strong></span>
-              </div>
-              <h2 style="font-size:18px;line-height:1.35;margin:0 0 6px">${esc(dispDocTitle)}</h2>
-              <p class="small muted m0">${esc(d.name)} · ${tr('Hiệu lực', 'Effective')} ${dateLabel(d.effective)} – ${dateLabel(d.expires)}</p>
-            </div>
-            ${isEn() ? `<div class="notice mb12">${tr('', 'Official Vietnamese regulation clauses shown verbatim below.')}</div>` : ''}
-            <div class="stack gap12">
-              ${(d.clauses||[]).map(c => `
-                <article class="panel panel-pad">
-                  <div class="between items-center gap8 mb8">
-                    <h3 style="font-size:15px;margin:0">${esc(c.code ? tx(c.code) + S.common.dot + tx(c.title) : tx(c.title))}</h3>
-                    <span class="badge neutral nowrap">${fmt(S.common.page,{n:c.page})}</span>
-                  </div>
-                  <p class="verbatim-vi" style="font-size:15px;line-height:1.6;margin:0">${esc(c.text || c.body || '')}</p>
-                </article>
-              `).join('')}
-            </div>
-            <div class="notice mt16">${S.crema.mockPdf}</div>
-          </div>
-          ${mStickyFooter(`<button type="button" class="btn primary grow" data-action="download-document" data-id="${esc(d.id)}">${icon('download', 'sm')} ${S.common.download}</button>`)}
-        </div>
-      `;
-    }
-    return `
-      <div class="subpage-container">
-        ${backRow(dispDocTitle, 'library')}
-        <div class="panel panel-pad">
-          ${isExp ? `
-            <div class="notice warning mb20">
-              ${tr('<strong>VĂN BẢN ĐÃ HẾT HIỆU LỰC:</strong> Văn bản này chỉ dùng cho mục đích lưu trữ và đối chiếu lịch sử. Hệ thống Crema không sử dụng nội dung này để hướng dẫn nhân sự.', '<strong>EXPIRED POLICY:</strong> Archived for historical reference only. Crema does not cite expired rules for active operations.')}
-            </div>
-          ` : ''}
-          ${isSoonExp ? `
-            <div class="notice warning mb20">
-              ${tr(`<strong>VĂN BẢN SẮP HẾT HIỆU LỰC:</strong> Còn ${daysLeft} ngày nữa văn bản này sẽ hết hiệu lực (${dateLabel(d.expires)}). Vui lòng chuẩn bị rà soát ban hành văn bản thay thế.`, `<strong>EXPIRING SOON:</strong> ${daysLeft} days until expiration (${dateLabel(d.expires)}). Please prepare a policy review/renewal.`)}
-            </div>
-          ` : ''}
-          <div class="between wrap mb20">
-            <span class="badge ${isExp?'st-red':(isUpcoming?'st-slate':'st-green')}">
-              ${icon(isExp?'lock':'checkCircle','sm')} ${isExp?tr('Hết hiệu lực','Expired'):(isUpcoming?tr('Sắp có hiệu lực','Upcoming'):tr('Còn hiệu lực','Active'))}
-            </span>
-            <span class="num text-muted">${tr('Mã lưu trữ:', 'Archive Code:')} <strong>${d.id}</strong></span>
-          </div>
-
-          <h1 style="font-size:24px;margin-bottom:12px">${esc(dispDocTitle)}</h1>
-          <p class="small muted mb24">${tr('Tệp ban hành:', 'Issued file:')} <strong>${esc(d.name)}</strong> · ${tr('Hiệu lực:', 'Effective:')} ${dateLabel(d.effective)} – ${dateLabel(d.expires)}</p>
-          ${isEn() ? `<div class="notice mb16">${tr('', 'Official Vietnamese regulation text is displayed verbatim for compliance accuracy.')}</div>` : ''}
-
-          <div class="article-content stack gap16">
-            ${(d.clauses||[]).map(c => `
-              <div class="clause-box" style="border-left:3px solid var(--primary);padding-left:14px;margin-bottom:16px">
-                <div class="between items-center mb4">
-                  <h4>${esc(c.code ? tx(c.code) + S.common.dot + tx(c.title) : tx(c.title))}</h4>
-                  <span class="badge neutral">${fmt(S.common.page,{n:c.page})}</span>
-                </div>
-                <p class="mt4 verbatim-vi" style="line-height:1.6">${esc(c.text || c.body || '')}</p>
-              </div>
-            `).join('')}
-          </div>
-          <div class="notice mt24">${S.crema.mockPdf}</div>
-          <div class="modal-actions mt24">
-            ${btn(S.common.download,'download-document','download','primary',`data-id="${d.id}"`)}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-    /* === APPLICATION DETAIL PAGE WITH INLINE EXPANDABLE PANELS === */

@@ -1,0 +1,24 @@
+/* Keep real select controls for validation, submission and platform fallback. */
+select.news-category-filter.news-picker {
+  inline-size: auto;
+  max-inline-size: min(238px, 100%);
+  padding: 10px 12px;
+  font-size: var(--fs-label); font-weight: var(--fw-medium);
+  line-height: 22px;
+}
+
+.news-search-wrap input[type="search"]#news-search {
+  height: 44px;
+  min-height: 44px;
+  font-size: var(--fs-label); line-height: var(--lh-normal);
+}
+
+html[data-mobile="true"] .news-category-filter-mobile select.news-picker {
+  font-size: max(16px, var(--fs-body));
+}
+
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select.news-category-filter.news-picker::picker(select) {
+    inline-size: min(288px, calc(100dvw - 24px));
+  }
+}

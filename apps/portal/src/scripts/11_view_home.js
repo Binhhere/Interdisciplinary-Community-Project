@@ -1,3 +1,9 @@
+function overviewSlaDayLabel(remaining, late = false) {
+  const count = late ? Math.abs(remaining) : Math.max(0, remaining);
+  const unit = count === 1 ? 'day' : 'days';
+  return late ? tr(`Trễ ${count} ngày`, `${count} ${unit} late`) : tr(`Còn ${count} ngày`, `${count} ${unit} left`);
+}
+
 function recruitmentDistributionMarkup(applications) {
   const counts = RECRUIT_STATUSES.map(status => ({
     ...status,
@@ -101,13 +107,13 @@ const DASHBOARD_CONFIGS = {
       widgets: ['wKpiManager', 'wConfidentialMini', 'wApprovals', 'wSlaChartMini', 'wRecruitFunnel']
     },
     GENERAL_DIRECTOR: {
-      widgets: ['wKpiDirector', 'wEmergencySign', 'wConfidentialSummary', 'wRecruitPositions', 'wDeptCardsMini']
+      widgets: ['wEmergencySign', 'wConfidentialSummary', 'wRecruitPositions', 'wDeptCardsMini']
     },
     DEPT_MANAGER: {
       widgets: ['wApprovalsDept', 'wDeptRecognition', 'wNewsMini', 'wMyReferrals', 'wMyTickets']
     },
     DIGITAL_ADMIN: {
-      widgets: ['wNewsPipeline', 'wNewsReadRate', 'wExpiringNews', 'wNewsReactions', 'wComposeShortcut']
+      widgets: ['wNewsPipeline', 'wExpiringNews']
     },
     SUPER_ADMIN: {
       widgets: ['wSystemAccounts', 'wPasswordResetReq', 'wAdminActions']
@@ -119,10 +125,19 @@ function renderHome() {
     if (!u) return '';
     const role = u.role || 'EMPLOYEE_FACTORY';
     const cfg = DASHBOARD_CONFIGS[role] || DASHBOARD_CONFIGS.EMPLOYEE_FACTORY;
+    const activeNews = newsListForTab('active', u);
+    const urgentNews = activeNews.filter(n => n.emergency || n.urgent);
+    const trackedNews = role === 'DIGITAL_ADMIN' ? newsListForTab('pending', u) : [];
+    const adminAccounts = role === 'SUPER_ADMIN' ? (db.people || []).filter(p => p.username) : [];
+    const directorOverview = role === 'GENERAL_DIRECTOR';
+    const departmentOverview = role === 'DEPT_MANAGER';
+    const hasApprovalsOverview = directorOverview || departmentOverview;
+    const approvalsNews = hasApprovalsOverview ? (db.news || []).filter(n => canApproveNews(n, u)) : [];
+    const approvalsCards = hasApprovalsOverview ? (db.cards || []).filter(c => canModerateCard(c, u)) : [];
 
     const widgetRenderers = {
       wEmergencyBanner: () => {
-        const emerg = (db.news || []).filter(n => n.emergency && n.status === 'published');
+        const emerg = urgentNews;
         if (!emerg.length) return '';
         return emerg.map(n => `
           <div class="dashboard-widget g-span-12 emergency-banner" style="background:var(--st-red-bg);border:1px solid var(--st-red-bd);grid-column:1/-1;border-radius:var(--r-panel);padding:12px 16px;">
@@ -136,64 +151,6 @@ function renderHome() {
             </div>
           </div>
         `).join('');
-      },
-      wPlantPulseBanner: () => {
-        const roleTitle = generalRoleTitle(u);
-        const deptName = tr('Nhà máy iLD Coffee', 'iLD Coffee Plant');
-
-        return `
-          <div class="dashboard-widget g-span-12 plant-pulse-banner">
-            <div class="plant-pulse-inner">
-              <!-- Cột trái: Định danh & Đơn vị công tác chuẩn doanh nghiệp -->
-              <div class="plant-pulse-left">
-                <div class="row gap12 items-center">
-                  <div class="plant-avatar-wrap">
-                    ${avatar(u.id, 'lg')}
-                    <span class="plant-live-status" title="${esc(tr('Hệ thống vận hành trực tuyến', 'System online'))}"></span>
-                  </div>
-                  <div style="flex:1;min-width:0">
-                    <div class="plant-greeting-row">
-                      <span class="badge st-green" style="font-size:11px;font-weight:700">${tr('🟢 SCADA Trực tuyến', '🟢 SCADA Online')}</span>
-                      <span class="crumb-separator" style="opacity:.4">·</span>
-                      <span class="caption muted" style="font-weight:600">${shortDate(ENV.businessDate)}</span>
-                    </div>
-                    <h2 class="plant-user-name">${esc(tx(u.name))} <span class="plant-user-badge">${esc(roleTitle)}</span></h2>
-                    <p class="plant-user-sub">${esc(deptName)} <span class="plant-dept-dot">·</span> <strong>${tr('KCN Quốc tế Protrade, An Tây, Bến Cát', 'Protrade International IP, An Tay, Ben Cat')}</strong></p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Cột phải: Thông số vi mô nhà máy cà phê & Kỷ lục An toàn (Điều hướng sang trang chuyên sâu) -->
-              <div class="plant-pulse-right">
-                <div class="telemetry-chip-group">
-                  <div class="telemetry-chip chip-lti clickable-telemetry" data-action="navigate" data-route="plant-telemetry" title="${esc(tr('Xem chi tiết: Kỷ lục an toàn không tai nạn lao động theo chuẩn ISO 45001', 'Details: Zero Lost-Time Injury record per ISO 45001'))}" role="button" tabindex="0">
-                    <span class="telemetry-pulse-dot"></span>
-                    <div class="telemetry-info">
-                      <span class="telemetry-val">842 <small>${tr('ngày', 'days')}</small></span>
-                      <span class="telemetry-lbl">${tr('Kỷ lục Zero LTI ↗', 'Zero LTI Record ↗')}</span>
-                    </div>
-                  </div>
-
-                  <div class="telemetry-chip clickable-telemetry" data-action="navigate" data-route="plant-telemetry" title="${esc(tr('Xem chi tiết: Áp suất buồng sấy thăng hoa chân không', 'Details: Freeze-drying vacuum chamber pressure'))}" role="button" tabindex="0">
-                    <span class="telemetry-icon-box">${icon('snow', 'xs')}</span>
-                    <div class="telemetry-info">
-                      <span class="telemetry-val">0,5 <small>mbar</small></span>
-                      <span class="telemetry-lbl">${tr('Sấy thăng hoa ↗', 'Freeze-Drying ↗')}</span>
-                    </div>
-                  </div>
-
-                  <div class="telemetry-chip clickable-telemetry" data-action="navigate" data-route="plant-telemetry" title="${esc(tr('Xem chi tiết: Độ ẩm kho nguyên liệu hạt cà phê xanh chuẩn LDC/Instanta', 'Details: Green bean warehouse moisture per LDC/Instanta standard'))}" role="button" tabindex="0">
-                    <span class="telemetry-icon-box">${icon('bean', 'xs')}</span>
-                    <div class="telemetry-info">
-                      <span class="telemetry-val">11,8%</span>
-                      <span class="telemetry-lbl">${tr('Kho hạt xanh ↗', 'Green Bean Silo ↗')}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
       },
       wSafety: () => '',
       wShortcuts: (cls = '') => `
@@ -254,15 +211,6 @@ function renderHome() {
                 </div>
               </button>
 
-              <button type="button" class="shortcut-grid-tile" data-action="navigate" data-route="plant-telemetry">
-                <div class="shortcut-icon-box tile-teal">
-                  ${icon('shield','sm')}
-                </div>
-                <div class="shortcut-copy">
-                  <div class="shortcut-title">${tr('Giám sát Phân xưởng', 'Workshop Telemetry')}</div>
-                  <div class="shortcut-hint">${tr('Thông số & ISO 45001', 'Live metrics & ISO 45001')}</div>
-                </div>
-              </button>
             </div>
           </div>
         </div>
@@ -284,7 +232,7 @@ function renderHome() {
                 const isLate = s.overdue;
                 const isSoon = s.soon;
                 const isWaiting = t.status === 'waiting';
-                const slaText = isWaiting ? tr('Đang đóng băng', 'SLA paused') : isLate ? tr(`Trễ ${Math.abs(rem)}d`, `${Math.abs(rem)}d late`) : rem === 0 ? tr('Hôm nay', 'Due today') : tr(`${rem}d còn`, `${rem}d left`);
+                const slaText = isWaiting ? tr('Đang đóng băng', 'SLA paused') : isLate ? overviewSlaDayLabel(rem, true) : rem === 0 ? tr('Hôm nay', 'Due today') : overviewSlaDayLabel(rem);
                 const progressPct = Math.max(10, Math.min(100, Math.round(((7 - Math.max(0, s.remaining)) / 7) * 100)));
                 const barColor = isLate ? 'var(--danger)' : isWaiting ? 'var(--st-blue-fg)' : isSoon ? '#F59E0B' : '#10B981';
 
@@ -322,8 +270,31 @@ function renderHome() {
           </div>
         `;
       },
-      wNewsMini: (cls = '') => {
-        const news = (db.news || []).filter(n => n.status==='published' && !n.emergency).slice(0, 2);
+      wNewsMini: (cls = '', featured = false) => {
+        const news = activeNews.filter(n => !n.emergency && !n.urgent).slice(0, 2);
+        if (featured && news.length) {
+          return `<div class="dashboard-widget ${cls}">
+            <div class="dashboard-widget-header">
+              <h3>${icon('news','sm')} ${S.home.news}</h3>
+              <button type="button" class="text-link" data-action="navigate" data-route="news">${S.common.viewAll}</button>
+            </div>
+            <ul class="overview-community-feed">${news.map((n,i) => {
+              const img = i === 0 ? newsImageSource(n.image) : '';
+              const date = n.published || n.date || n.effective;
+              return `<li><button type="button" class="overview-community-story${i === 0 ? ' is-featured' : ''}" data-action="open-news" data-id="${esc(n.id)}">
+                ${img ? `<img src="${esc(img)}" alt="" decoding="async" onerror="this.hidden=true">` : ''}
+                <span class="overview-community-story-info">
+                  <span class="overview-community-story-meta t-caption">
+                    <span>${esc(['SAFETY','HSE'].includes(n.audience || n.dept) ? tr('An toàn','Safety') : tr('Nội bộ','Internal'))}</span>
+                    ${date ? `<time datetime="${esc(date)}">${esc(shortDate(date))}</time>` : ''}
+                  </span>
+                  <strong>${esc(tx(n.title))}</strong>
+                </span>
+                ${icon('right','sm')}
+              </button></li>`;
+            }).join('')}</ul>
+          </div>`;
+        }
         return `
           <div class="dashboard-widget ${cls}">
             <div class="dashboard-widget-header">
@@ -346,11 +317,36 @@ function renderHome() {
           </div>
         `;
       },
-      wBirthdayToday: (cls = '') => {
+      wBirthdayToday: (cls = '', compact = false) => {
         const today = ENV.businessDate;
         const mmdd = today.slice(5);
         const bdays = (db.people || []).filter(p => p.birthdayVisibility === 'public' && (p.birthday || p.birthdate || '').slice(-5) === mmdd);
         const secrets = (db.people || []).filter(p => p.birthdayVisibility === 'secret' && (p.birthday || p.birthdate || '').slice(-5) === mmdd);
+        if (compact) return `
+          <section class="dashboard-widget ${cls}" aria-labelledby="community-birthday-title">
+            <div class="dashboard-widget-header">
+              <h3 class="t-h3" id="community-birthday-title">${icon('cake','sm')} ${tr('Sinh nhật hôm nay', 'Birthdays Today')}</h3>
+              <button type="button" class="text-link t-label" data-action="navigate" data-route="birthday">${tr('Lịch sinh nhật', 'Calendar')}</button>
+            </div>
+            <div class="dashboard-widget-body overview-community-birthday-rows">
+              ${bdays.map(p => `
+                <div class="overview-community-birthday-row">
+                  <div class="overview-community-birthday-person">
+                    ${avatar(p.id)}
+                    <div><strong class="t-label">${esc(tx(p.name))}</strong><div class="t-caption muted">${esc(generalRoleTitle(p))}</div></div>
+                  </div>
+                  <button type="button" class="btn t-label" data-action="birthday-wish" data-id="${esc(p.id)}">${tr('Chúc mừng', 'Wish')}</button>
+                </div>
+              `).join('')}
+              ${secrets.length ? `
+                <div class="overview-community-birthday-row overview-community-birthday-secret">
+                  <span class="t-body">${tr(`${secrets.length} sinh nhật ẩn`, secrets.length === 1 ? '1 private birthday' : `${secrets.length} private birthdays`)}</span>
+                  <button type="button" class="btn t-label" data-action="birthday-secret">${tr('Gửi thiệp ẩn', 'Send secret wish')}</button>
+                </div>
+              ` : ''}
+              ${!bdays.length && !secrets.length ? `<p class="t-body muted overview-community-birthday-empty">${tr('Hôm nay không có sinh nhật nào.', 'No birthdays today.')}</p>` : ''}
+            </div>
+          </section>`;
         return `
           <div class="dashboard-widget ${cls}">
             <div class="dashboard-widget-header">
@@ -371,7 +367,7 @@ function renderHome() {
                 </div>
               `).join('') : ''}
               ${secrets.length ? `
-                <div class="row between items-center wrap gap8 p-2" style="background:var(--st-amber-bg);border-radius:6px;border:1px solid var(--st-amber-bd)">
+                <div class="row between items-center wrap gap8 p-2 overview-community-birthday-secret" style="background:var(--st-amber-bg);border-radius:6px;border:1px solid var(--st-amber-bd)">
                   <div class="row gap8 items-center">
                     <span style="font-size:16px">🎂</span>
                     <span class="small font-medium" style="color:var(--st-amber-fg)">${tr(`Có ${secrets.length} đồng nghiệp bí mật hôm nay!`, `${secrets.length} secret colleague birthday(s) today!`)}</span>
@@ -390,10 +386,38 @@ function renderHome() {
           </div>
         `;
       },
-      wMyCards: (cls = '') => {
-        const count = db.cards.filter(c => person(c.sender)?.department === u.department).length;
-        const myCards = (db.cards || []).filter(c => c.recipient === u.id);
+      wMyCards: (cls = '', compact = false) => {
+        const count = recognitionDepartmentBeans(u.department);
+        const myCards = recognitionList('mine');
         const latest = myCards[0];
+        if (compact) return `
+          <section class="dashboard-widget ${cls}" aria-labelledby="community-jar-title">
+            <div class="dashboard-widget-header">
+              <h3 class="t-h3" id="community-jar-title">${icon('heartHand','sm')} ${tr('Hũ Cà Phê Tri Ân', 'Appreciation Coffee Jar')}</h3>
+              <button type="button" class="text-link t-label" data-action="navigate" data-route="recognition">${esc(S.common.viewAll)}</button>
+            </div>
+            <div class="dashboard-widget-body overview-community-recognition-body">
+              <div class="overview-community-jar">
+                <div class="overview-community-jar-icon" aria-hidden="true">${jarMarkup(count)}</div>
+                <div>
+                  <strong class="num t-h3">${Math.min(40, count)} / 40 ${tr('hạt', 'beans')}</strong>
+                  <div class="t-caption muted">${count >= 40 ? tr('Đã đạt mốc tiệc trà tháng này', 'Monthly coffee-break goal reached') : tr(`Cần thêm ${40 - count} hạt để chạm mốc tiệc trà`, `${40 - count} more beans to reach monthly goal`)}</div>
+                </div>
+              </div>
+              ${latest ? `
+                <figure class="overview-community-received">
+                  <figcaption class="overview-community-quote-meta t-caption">
+                    <span>${tr('Từ', 'From')} <strong>${esc(tx(personName(latest.sender)))}</strong></span>
+                    <time datetime="${esc(latest.date || '')}">${esc(shortDate(latest.date))}</time>
+                  </figcaption>
+                  <blockquote class="t-body">${esc(tx(latest.message))}</blockquote>
+                </figure>
+              ` : `<p class="t-caption muted overview-community-empty">${tr('Chưa có thiệp tri ân mới trong hộp thư.', 'No recent appreciation cards yet.')}</p>`}
+              <button type="button" class="btn ghost t-label" data-action="new-card">
+                ${icon('plus','sm')} ${tr('Gửi thiệp cảm ơn đồng đội', 'Send Kudos Card')}
+              </button>
+            </div>
+          </section>`;
         return `
           <div class="dashboard-widget ${cls}">
             <div class="dashboard-widget-header">
@@ -401,7 +425,7 @@ function renderHome() {
               <button type="button" class="text-link" data-action="navigate" data-route="recognition">${S.common.viewAll}</button>
             </div>
             <div class="dashboard-widget-body stack gap10" style="padding:12px 14px">
-              <div class="between items-center p-2" style="background:var(--soft);border-radius:8px;border:1px solid var(--line);gap:12px">
+              <div class="between items-center p-2 overview-community-jar" style="background:var(--soft);border-radius:8px;border:1px solid var(--line);gap:12px">
                 <div style="width:36px;height:46px;flex-shrink:0;color:var(--primary)">
                   ${jarMarkup(count)}
                 </div>
@@ -416,7 +440,7 @@ function renderHome() {
                 </div>
               </div>
               ${latest ? `
-                <div class="p-2" style="background:var(--page);border-radius:6px;border-left:3px solid var(--primary);font-size:12px">
+                <div class="p-2 overview-community-received" style="background:var(--page);border-radius:6px;border-left:3px solid var(--primary);font-size:12px">
                   <div class="between items-center caption muted mb2">
                     <span>${tr('Từ', 'From')} <strong>${esc(tx(personName(latest.sender)))}</strong></span>
                     <span>${shortDate(latest.date)}</span>
@@ -446,12 +470,12 @@ function renderHome() {
         </div>
       `,
       wSafetyNews: () => {
-        const n = (db.news || []).find(item => item.audience === 'SAFETY') || db.news[0];
+        const n = activeNews.find(item => ['SAFETY', 'HSE'].includes(item.audience || item.dept));
         return `
           <div class="dashboard-widget">
             <div class="dashboard-widget-header"><h3>${icon('shield','sm')} ${tr('Bản tin An toàn kỹ thuật', 'Technical Safety Bulletin')}</h3></div>
             <div class="dashboard-widget-body">
-              ${n ? `<strong>${esc(tx(n.title))}</strong><p class="small muted mt4">${esc(tx(n.body[0]||''))}</p>` : `<p class="small muted">${tr('Chưa có tin.', 'No news yet.')}</p>`}
+              ${n ? `<strong>${esc(tx(n.title))}</strong><p class="small muted mt4">${esc(tx(n.excerpt || (Array.isArray(n.body) ? n.body[0] : n.body) || ''))}</p>` : `<p class="small muted">${tr('Chưa có tin.', 'No news yet.')}</p>`}
             </div>
           </div>
         `;
@@ -469,61 +493,48 @@ function renderHome() {
       },
       wPriorityQueue: (cls = '') => {
         const vTickets = visibleTickets(u);
-        const overdue = vTickets.filter(t => ticketSla(t).overdue).length;
-        const soon = vTickets.filter(t => ticketSla(t).soon).length;
-        const waiting = vTickets.filter(t => t.status === 'waiting').length;
+        const active = vTickets.filter(t => !t.pendingClosure);
+        const overdue = active.filter(t => ticketSla(t).overdue).length;
+        const soon = active.filter(t => ticketSla(t).soon).length;
+        const waiting = active.filter(t => t.status === 'waiting').length;
         const open = vTickets.filter(t => t.status !== 'done').length;
-        const queue = sortTickets(vTickets.filter(t => t.status !== 'done')).slice(0, 5);
+        const queue = sortTickets(vTickets.filter(t => t.status !== 'done'), 'sla', u).slice(0, 5);
+        const metrics = [
+          [S.tickets.overdue, overdue, overdue > 0],
+          [S.tickets.soon, soon, false],
+          [S.tickets.waiting, waiting, false],
+          [S.tickets.open, open, false]
+        ];
 
         return `
-          <div class="dashboard-widget ${cls}">
+          <div class="dashboard-widget overview-priority-queue ${cls}">
             <div class="dashboard-widget-header">
-              <h3>
-                ${icon('chart','sm')} ${tr('Hàng đợi ưu tiên', 'Priority Queue')}
-                ${overdue > 0 ? `<span class="badge danger" style="margin-left:6px">${overdue} ${tr('quá hạn', 'overdue')}</span>` : ''}
-              </h3>
+              <h3>${tr('Hàng đợi ưu tiên', 'Priority Queue')}</h3>
               <button type="button" class="text-link" data-action="navigate" data-route="tickets">${S.common.viewAll}</button>
             </div>
-            <div class="dashboard-widget-body stack gap10" style="padding:14px 16px">
-              <div class="stats home-kpi-4col" style="gap:8px">
-                <div class="stat priority-kpi-item" style="background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 10px;text-align:center">
-                  <div class="value num t-h2 priority-kpi-value ${overdue ? 'danger' : ''}">${overdue}</div>
-                  <small class="t-micro fw-semibold priority-kpi-label">${S.tickets.overdue}</small>
-                </div>
-                <div class="stat priority-kpi-item" style="background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 10px;text-align:center">
-                  <div class="value num t-h2 priority-kpi-value ${soon ? 'warning' : ''}">${soon}</div>
-                  <small class="t-micro fw-semibold priority-kpi-label">${S.tickets.soon}</small>
-                </div>
-                <div class="stat priority-kpi-item" style="background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 10px;text-align:center">
-                  <div class="value num t-h2 priority-kpi-value">${waiting}</div>
-                  <small class="t-micro fw-semibold priority-kpi-label">${S.tickets.waiting}</small>
-                </div>
-                <div class="stat priority-kpi-item" style="background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 10px;text-align:center">
-                  <div class="value num t-h2 priority-kpi-value success">${open}</div>
-                  <small class="t-micro fw-semibold priority-kpi-label">${S.tickets.open}</small>
-                </div>
-              </div>
-              <div class="stack gap6 pt4" style="border-top:1px solid var(--line)">
+            <div class="dashboard-widget-body overview-priority-body">
+              <dl class="overview-priority-summary">
+                ${metrics.map(([label, value, attention]) => `<div class="${attention ? 'is-overdue' : ''}">
+                  <dt>${esc(label)}</dt><dd class="num">${value}</dd>
+                </div>`).join('')}
+              </dl>
+              <div class="overview-priority-list">
                 ${queue.length ? queue.map(t => {
                   const s = ticketSla(t);
                   const rem = Math.min(s.remaining, s.hard);
-                  const isLate = s.overdue;
-                  const isSoon = s.soon;
-                  const slaText = isLate ? tr(`Trễ ${Math.abs(rem)}d`, `${Math.abs(rem)}d late`) : rem === 0 ? tr('Hôm nay', 'Today') : tr(`${rem}d còn`, `${rem}d left`);
+                  const isLate = !t.pendingClosure && s.overdue;
+                  const slaText = isLate ? overviewSlaDayLabel(rem, true) : rem === 0 ? tr('Hôm nay', 'Today') : overviewSlaDayLabel(rem);
                   return `
-                    <div class="between items-center wrap gap8 p-2 ticket-row-hover" style="cursor:pointer;border-bottom:1px solid var(--line);border-radius:4px" data-action="open-ticket" data-id="${t.id}">
-                      <div class="row gap8 items-center" style="min-width:0;flex:1 1 auto;margin-right:12px">
-                        <span class="badge neutral t-code" style="flex-shrink:0">${esc(t.code || ('#TKT-' + t.id))}</span>
-                        <span class="small font-medium" title="${esc(tx(t.title))}" style="${isLate ? 'color:var(--danger);font-weight:700' : 'color:var(--ink)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tx(t.title))}</span>
-                        ${t.anonymous ? `<span class="badge st-red t-micro" style="padding:1px 6px;flex-shrink:0">${icon('lock','sm')} ${S.common.anonymous}</span>` : ''}
-                      </div>
-                      <div class="row gap8 items-center" style="flex-shrink:0">
-                        <span class="badge ${isLate ? 'st-red' : isSoon ? 'st-amber' : 'neutral'} t-micro fw-semibold">
-                          ${isLate ? icon('alert','sm') : icon('clock','sm')} ${slaText}
+                    <button type="button" class="overview-priority-row" data-urgent="${isLate}" data-action="open-ticket" data-id="${esc(t.id)}">
+                      <span class="overview-priority-subject">
+                        <span class="overview-priority-title" title="${esc(tx(t.title))}">${esc(tx(t.title))}</span>
+                        <span class="overview-priority-ref"><span class="num">${esc(t.code || ('#TKT-' + t.id))}</span>
+                          ${t.anonymous ? `<span class="overview-priority-anonymous">${icon('lock','xs')}${esc(S.common.anonymous)}</span>` : ''}
                         </span>
-                        ${statusBadge(t)}
-                      </div>
-                    </div>
+                      </span>
+                      <span class="overview-priority-sla">${!t.pendingClosure ? `${isLate ? icon('alert','xs') : ''}${esc(slaText)}` : ''}</span>
+                      <span class="overview-priority-status">${ticketStatusCellBadge(t)}</span>
+                    </button>
                   `;
                 }).join('') : `<p class="small muted p-3 text-center">${tr('Không có phiếu nào trong hàng đợi.', 'No cases in queue.')}</p>`}
               </div>
@@ -748,7 +759,7 @@ function renderHome() {
                 <div class="between items-center p-2 ticket-row-hover" style="cursor:pointer;border-bottom:1px solid var(--line);border-radius:4px" data-action="open-ticket" data-id="${t.id}">
                   <div class="row gap8 items-center" style="min-width:0;flex:1">
                     <span class="badge neutral t-code">${esc(t.code || '#TKT')}</span>
-                    <span class="small font-medium" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(tx(t.title))}</span>
+                    <span class="small font-medium overview-confidential-title">${esc(tx(t.title))}</span>
                   </div>
                   <span class="badge st-red t-micro">${icon('lock','sm')} ${tr('Bảo mật cao', 'Restricted')}</span>
                 </div>
@@ -792,83 +803,33 @@ function renderHome() {
           </div>
         `;
       },
-      wKpiDirector: (cls = '') => `
-        <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header">
-            <h3>${icon('chart','sm')} ${tr('Chỉ số Vận hành Toàn nhà máy', 'Plant-Wide Operations Metrics')}</h3>
-            <span class="badge st-green">${icon('shield','sm')} ${tr('Chuẩn ISO 45001 & Tự động hóa', 'ISO 45001 & Automated')}</span>
-          </div>
-          <div class="dashboard-widget-body exec-kpi-grid" style="padding:16px 18px">
-            <div class="exec-metric-card" style="background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
-              <div class="between items-center">
-                <span class="caption muted" style="font-weight:600;font-size:11px">${tr('HIỆU SUẤT VẬN HÀNH', 'OPERATIONAL OEE')}</span>
-                <span class="badge st-green" style="font-size:11px">${tr('▲ +0.4% tháng', '▲ +0.4% MoM')}</span>
-              </div>
-              <div class="value num success" style="font-size:32px;font-weight:800;line-height:1.1">98.2%</div>
-              <div class="caption muted" style="font-size:11px">${tr('Dây chuyền sấy lạnh & sấy phun tự động', 'Automated freeze & spray drying lines')}</div>
-            </div>
-
-            <div class="exec-metric-card" style="background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
-              <div class="between items-center">
-                <span class="caption muted" style="font-weight:600;font-size:11px">${tr('AN TOÀN LAO ĐỘNG LTI', 'WORKPLACE SAFETY LTI')}</span>
-                <span class="badge st-green" style="font-size:11px">${tr('Kỷ lục ISO 45001', 'ISO 45001 Record')}</span>
-              </div>
-              <div class="value num success" style="font-size:32px;font-weight:800;line-height:1.1">842 <span style="font-size:14px;color:var(--muted);font-weight:500">${tr('ngày', 'days')}</span></div>
-              <div class="caption muted" style="font-size:11px">${tr('Kỷ lục Zero LTI — Không tai nạn mất ngày công', 'Zero LTI Record — Zero lost-time incidents')}</div>
-            </div>
-
-            <div class="exec-metric-card" style="background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
-              <div class="between items-center">
-                <span class="caption muted" style="font-weight:600;font-size:11px">${tr('HÀI LÒNG NỘI BỘ (CSAT)', 'INTERNAL CSAT')}</span>
-                <span class="badge st-amber" style="font-size:11px">${tr('⭐ 96% Đúng hạn', '⭐ 96% SLA Met')}</span>
-              </div>
-              <div class="value num" style="font-size:32px;font-weight:800;line-height:1.1">4.9 <span style="font-size:14px;color:var(--muted);font-weight:500">/ 5.0</span></div>
-              <div class="caption muted" style="font-size:11px">${tr('Đánh giá từ 110 kỹ sư & nhân sự nhà máy', 'Feedback from 110 plant engineers & staff')}</div>
-            </div>
-          </div>
-        </div>
-      `,
       wEmergencySign: (cls = '') => {
-        const emerg = (db.news || []).filter(n => n.emergency && !n.signedBy);
-        return `
-          <div class="dashboard-widget ${cls}">
-            <div class="dashboard-widget-header">
-              <h3>${icon('alert','sm')} ${tr('Thông báo khẩn cần ký', 'Urgent Notices Awaiting Sign-off')} (${emerg.length})</h3>
-              <button type="button" class="text-link" data-action="navigate" data-route="news">${tr('Lịch sử điều hành', 'News archive')}</button>
-            </div>
-            <div class="dashboard-widget-body stack gap10" style="padding:16px 18px">
-              ${emerg.length ? emerg.map(n => `
-                <div class="between items-center wrap gap8 p-3" style="border:1px solid var(--st-red-bd);background:var(--st-red-bg);border-radius:8px;cursor:pointer" data-action="open-news" data-id="${n.id}">
-                  <div class="row gap10 items-center">
-                    <span style="color:var(--danger)">${icon('alert','sm')}</span>
-                    <strong style="color:var(--st-red-fg);font-size:13px">${esc(tx(n.title))}</strong>
-                  </div>
-                  <button class="btn danger" style="min-height:30px;padding:2px 12px;font-size:12px">${tr('Ký duyệt', 'Sign')}</button>
-                </div>
-              `).join('') : `
-                <div class="p-3" style="background:var(--soft);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;gap:14px">
-                  <div style="width:40px;height:40px;border-radius:50%;background:var(--st-green-bg);color:var(--st-green-fg);border:1px solid var(--st-green-bd);display:flex;align-items:center;justify-content:center;flex-shrink:0">
-                    ${icon('checkCircle','sm')}
-                  </div>
-                  <div style="flex:1;min-width:0">
-                    <div style="font-weight:700;font-size:13px;color:var(--ink)">${tr('Không có thông báo khẩn chờ ký', 'No urgent notices pending sign-off')}</div>
-                  </div>
-                </div>
-              `}
-            </div>
-          </div>
-        `;
+        const urgent = approvalsNews.filter(n => n.emergency);
+        if (!urgent.length) return '';
+        return `<section class="dashboard-widget overview-approval-widget overview-approval-urgent ${cls}">
+          <div class="dashboard-widget-header"><h3>${icon('alert','sm')} ${esc(tr('Thông báo khẩn cần ký', 'Urgent notices to sign'))}</h3></div>
+          <ul class="overview-approval-list">
+            ${urgent.map(n => `<li><button type="button" class="overview-approval-row" data-action="open-news" data-id="${esc(n.id)}">
+              ${icon('alert','sm')}<strong>${esc(tx(n.title))}</strong>
+              <span>${esc(tr('Ký duyệt', 'Review'))}</span>${icon('right','sm')}
+            </button></li>`).join('')}
+          </ul>
+        </section>`;
       },
-      wExecutiveReviews: (cls = '') => {
-        const pendingNews = (db.news || []).filter(n => canApproveNews(n, u) && !n.emergency).length;
-        const pendingCards = (db.cards || []).filter(c => canModerateCard(c, u)).length;
-        return `<div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('shield','sm')} ${tr('Chờ phê duyệt', 'Pending Approvals')}</h3></div>
-          <div class="dashboard-widget-body stack gap8" style="padding:12px 14px">
-            <div class="between items-center wrap gap8"><span>${tr('Bản tin', 'News')} <strong class="num">${pendingNews}</strong></span><button type="button" class="btn ghost" data-action="home-primary">${tr('Xem bản tin', 'Review news')}</button></div>
-            <div class="between items-center wrap gap8"><span>${tr('Thiệp công khai', 'Public cards')} <strong class="num">${pendingCards}</strong></span><button type="button" class="btn ghost" data-action="open-recognition-pending">${tr('Xem thiệp', 'Review cards')}</button></div>
-          </div>
-        </div>`;
+      wExecutiveReviews: (cls = '', heading = tr('Chờ phê duyệt', 'Pending approvals'), compact = false) => {
+        const actions = [
+          { n: approvalsNews.filter(n => !n.emergency).length, icon: 'news', action: 'home-primary', label: compact ? tr('Bản tin', 'News') : tr('Bản tin chờ duyệt', 'News to review') },
+          { n: approvalsCards.length, icon: 'heartHand', action: 'open-recognition-pending', label: compact ? tr('Thiệp công khai', 'Public cards') : tr('Thiệp công khai chờ duyệt', 'Public cards to review') }
+        ].filter(item => item.n);
+        if (!actions.length && approvalsNews.some(n => n.emergency)) return '';
+        return `<section class="dashboard-widget overview-approval-widget overview-approval-queue ${cls}">
+          <div class="dashboard-widget-header"><h3>${icon('shield','sm')} ${esc(heading)}</h3></div>
+          ${actions.length ? `<ul class="overview-approval-list">
+            ${actions.map(item => `<li><button type="button" class="overview-approval-row" data-action="${item.action}">
+              ${icon(item.icon,'sm')}<strong>${esc(item.label)}</strong><span class="overview-approval-count num">${item.n}</span>${icon('right','sm')}
+            </button></li>`).join('')}
+          </ul>` : `<p class="overview-approval-empty">${esc(tr('Không có mục chờ duyệt.', 'Nothing to review.'))}</p>`}
+        </section>`;
       },
       wRecruitPositions: (cls = '') => `
         <div class="dashboard-widget ${cls}">
@@ -918,27 +879,17 @@ function renderHome() {
         </div>
       `;
       },
-      wApprovalsDept: (cls = '') => {
-        const pendNews = (db.news || []).filter(n => canApproveNews(n, u)).length;
-        const pendCards = (db.cards || []).filter(c => canModerateCard(c, u)).length;
-        return `
-        <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('shield','sm')} ${tr('Duyệt tin & Thiệp bộ phận', 'Dept News & Card Approvals')}</h3></div>
-          <div class="dashboard-widget-body stack gap8">
-            ${(pendNews || pendCards) ? `
-              ${pendNews ? `<div class="between items-center wrap gap8"><span class="small">${tr('Bản tin chuyên môn chờ duyệt', 'Department news pending')}</span><button type="button" class="btn primary sm" data-action="home-primary">${pendNews} ${tr('bài · Duyệt', 'items · Review')}</button></div>` : ''}
-              ${pendCards ? `<div class="between items-center wrap gap8"><span class="small">${tr('Thiệp công khai chờ duyệt', 'Public cards pending')}</span><button type="button" class="btn ghost sm" data-action="open-recognition-pending">${pendCards} ${tr('thiệp · Xem', 'cards · Review')}</button></div>` : ''}
-            ` : `<p class="small muted">${tr('Không có bản tin nội bộ hoặc thiệp công khai đang chờ duyệt.', 'No department announcements or cards awaiting approval.')}</p>`}
+      wApprovalsDept: (cls = '') => widgetRenderers.wExecutiveReviews(cls, tr('Phê duyệt bộ phận', 'Department approvals')),
+      wDeptRecognition: (cls = '') => {
+        const count = recognitionDepartmentBeans(u.department);
+        return `<div class="dashboard-widget ${cls}">
+          <div class="dashboard-widget-header">
+            <h3>${icon('award','sm')} ${esc(tr('Hũ tri ân bộ phận', 'Department appreciation jar'))}</h3>
+            <button type="button" class="text-link" data-action="navigate" data-route="recognition">${esc(S.common.viewAll)}</button>
           </div>
-        </div>
-      `;
+          <div class="dashboard-widget-body"><div class="overview-support-stats overview-support-stats--single"><div class="stat"><div class="value num" data-department-jar>${count} / 40</div><small>${esc(tr('Hạt cà phê', 'Coffee beans'))}</small></div></div></div>
+        </div>`;
       },
-      wDeptRecognition: (cls = '') => `
-        <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('award','sm')} ${tr('Thiệp tri ân nội bộ', 'Internal Appreciation Cards')}</h3></div>
-          <div class="dashboard-widget-body"><div class="stat"><div class="value num success">18 / 40</div><small>${tr('Hạt cà phê tích lũy tháng này', 'Coffee beans earned this month')}</small></div></div>
-        </div>
-      `,
       wMyReferrals: (cls = '') => {
         const refs = (db.applications || []).filter(a => a.owner === u.id);
         return `
@@ -950,53 +901,55 @@ function renderHome() {
           </div>
         `;
       },
-      wNewsPipeline: (cls = '') => `
+      wNewsPipeline: (cls = '') => {
+        const pending = trackedNews.filter(n => n.status === 'pending').length;
+        const needsEdit = trackedNews.length - pending;
+        return `
         <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('news','sm')} ${tr('Đường ống Bản tin Truyền thông', 'Communications Pipeline')}</h3><button type="button" class="btn primary" style="min-height:28px;padding:2px 8px;font-size:11px" data-action="compose-news">${tr('Soạn tin', 'Compose')}</button></div>
-          <div class="dashboard-widget-body row gap8 wrap">
-            <div class="stat"><div class="value num">${db.news.filter(n=>n.status==='published').length}</div><small>${tr('Đã đăng', 'Published')}</small></div>
-            <div class="stat"><div class="value num warning">${db.news.filter(n=>n.status==='pending').length}</div><small>${S.common.pending}</small></div>
-            <div class="stat"><div class="value num danger">${db.news.filter(n=>n.status==='rejected').length}</div><small>${S.common.rejected}</small></div>
+          <div class="dashboard-widget-header"><h3>${icon('news','sm')} ${tr('Theo dõi bản tin', 'News workflow')}</h3><button type="button" class="btn primary" data-action="compose-news">${tr('Soạn tin', 'Compose')}</button></div>
+          <div class="dashboard-widget-body stack gap8">
+            <div class="overview-support-stats">
+              <div class="stat"><div class="value num">${activeNews.length}</div><small>${tr('Đang hiệu lực', 'Active')}</small></div>
+              <div class="stat"><div class="value num warning">${pending}</div><small>${S.common.pending}</small></div>
+              <div class="stat"><div class="value num danger">${needsEdit}</div><small>${tr('Cần sửa', 'Needs edit')}</small></div>
+            </div>
+            <button type="button" class="text-link" data-action="overview-admin-news" data-view="pending">${tr('Xem tin chờ duyệt và cần sửa', 'View pending and returned news')}</button>
           </div>
         </div>
-      `,
-      wNewsReadRate: (cls = '') => `
+        `;
+      },
+      wExpiringNews: (cls = '') => {
+        const end = new Date(ENV.businessDate + 'T00:00:00Z');
+        end.setUTCDate(end.getUTCDate() + 7);
+        const cutoff = end.toISOString().slice(0, 10);
+        const expiring = activeNews.filter(n => n.expires && n.expires <= cutoff).sort((a, b) => a.expires.localeCompare(b.expires));
+        return `
         <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('chart','sm')} ${tr('Tỷ lệ đọc bản tin', 'Announcement Read Rate')}</h3></div>
-          <div class="dashboard-widget-body"><div class="stat"><div class="value num success">84%</div><small>${tr('Nhân sự đã đọc các thông báo chính', 'Personnel have read key bulletins')}</small></div></div>
+          <div class="dashboard-widget-header"><h3>${icon('clock','sm')} ${tr('Bản tin sắp hết hạn', 'Expiring Announcements')} (${expiring.length})</h3></div>
+          <div class="dashboard-widget-body stack gap8">
+            ${expiring.length ? expiring.map(n => `
+              <div class="between items-center wrap gap8">
+                <button type="button" class="text-link" data-action="open-news" data-id="${esc(n.id)}">${esc(tx(n.title))}</button>
+                <span class="caption muted">${dateLabel(n.expires)}</span>
+              </div>
+            `).join('') : `<p class="small muted">${tr('Không có bản tin nào sắp hết hạn trong 7 ngày tới.', 'No announcements expiring in the next 7 days.')}</p>`}
+          </div>
         </div>
-      `,
-      wExpiringNews: (cls = '') => `
-        <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('clock','sm')} ${tr('Bản tin sắp hết hạn', 'Expiring Announcements')}</h3></div>
-          <div class="dashboard-widget-body"><p class="small muted">${tr('Không có bản tin nào sắp hết hạn trong 7 ngày tới.', 'No announcements expiring in the next 7 days.')}</p></div>
-        </div>
-      `,
-      wNewsReactions: (cls = '') => `
-        <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('heart','sm')} ${tr('Tương tác & Phản ứng', 'Engagement & Reactions')}</h3></div>
-          <div class="dashboard-widget-body"><div class="stat"><div class="value num">42</div><small>${tr('Lượt thả tim và vỗ tay trong tuần', 'Hearts and claps this week')}</small></div></div>
-        </div>
-      `,
-      wComposeShortcut: (cls = '') => `
-        <div class="dashboard-widget ${cls}">
-          <div class="dashboard-widget-header"><h3>${icon('file','sm')} ${tr('Soạn thảo', 'Drafting')}</h3></div>
-          <div class="dashboard-widget-body"><button type="button" class="btn primary w100" data-action="compose-news">${tr('Soạn bản tin mới', 'Compose new announcement')}</button></div>
-        </div>
-      `,
+        `;
+      },
       wSystemAccounts: (cls = '') => `
         <div class="dashboard-widget ${cls}">
           <div class="dashboard-widget-header"><h3>${icon('users','sm')} ${tr('Quản lý tài khoản', 'Account Overview')}</h3></div>
-          <div class="dashboard-widget-body stats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <div class="stat"><div class="value num">${db.people.length}</div><small>${tr('Tổng tài khoản', 'Total accounts')}</small></div>
-            <div class="stat"><div class="value num warning">${db.people.filter(p=>p.mustChange).length}</div><small>${tr('Cần đổi mật khẩu', 'Reset due')}</small></div>
+          <div class="dashboard-widget-body overview-support-stats overview-support-stats--pair">
+            <div class="stat"><div class="value num">${adminAccounts.length}</div><small>${tr('Tổng tài khoản', 'Total accounts')}</small></div>
+            <div class="stat"><div class="value num warning">${adminAccounts.filter(p => p.mustChange).length}</div><small>${tr('Cần đổi mật khẩu', 'Reset due')}</small></div>
           </div>
         </div>
       `,
       wPasswordResetReq: (cls = '') => `
         <div class="dashboard-widget ${cls}">
           <div class="dashboard-widget-header"><h3>${icon('lock','sm')} ${tr('Yêu cầu bảo mật', 'Security Controls')}</h3></div>
-          <div class="dashboard-widget-body"><button type="button" class="btn ghost danger w100" data-action="reset-password-flag">${tr('Đặt cờ đổi mật khẩu', 'Set password-reset flag')}</button></div>
+          <div class="dashboard-widget-body"><button type="button" class="btn ghost w100" data-action="settings" data-tab="admin">${tr('Mở quản trị hệ thống', 'Open system administration')}</button></div>
         </div>
       `,
       wAdminActions: (cls = '') => `
@@ -1010,13 +963,11 @@ function renderHome() {
       wKioskStorage: () => ''
     };
 
-    const pulseHtml = '';
     const emergencyHtml = widgetRenderers.wEmergencyBanner();
 
     // Topic panels are scoped to records this role may already see.
-    const ticketRecords = (role === 'EMPLOYEE_FACTORY' || role === 'ENGINEER')
-      ? visibleTickets(u).filter(t => t.creator === u.id)
-      : visibleTickets(u);
+    const engineer = role === 'EMPLOYEE_FACTORY' || role === 'ENGINEER';
+    const ticketRecords = engineer ? visibleTickets(u).filter(t => t.creator === u.id) : visibleTickets(u);
     const statusRows = [
       [S.tickets.states.new, ticketRecords.filter(t => t.status === 'new' && !t.pendingClosure).length, 'blue'],
       [S.tickets.states.assigned, ticketRecords.filter(t => t.status === 'assigned' && !t.pendingClosure).length, 'violet'],
@@ -1042,12 +993,11 @@ function renderHome() {
       <header class="overview-chart-header"><h3>${tr('Hồ sơ theo trạng thái', 'Applications by Status')}</h3></header>
       ${recruitmentDistributionMarkup(visibleApplications(u))}
     </section>`;
-    const engineer = role === 'EMPLOYEE_FACTORY' || role === 'ENGINEER';
     const openTickets = ticketRecords.filter(t => t.status !== 'done');
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       const myApps = visibleApplications(u);
       const pendingApps = myApps.filter(a => !['hired', 'rejected'].includes(getRecruitStatus(a).id));
-      const emgItem = (db.news || []).find(n => n.emergency && n.status === 'published' && canReadNews(n, u));
+      const emgItem = urgentNews[0];
       const emgHtml = emgItem ? `
         <button type="button" class="m-emg-strip" data-action="open-news" data-id="${esc(emgItem.id)}">
           <span class="badge st-red nowrap">${tr('KHẨN', 'URGENT')}</span>
@@ -1057,9 +1007,7 @@ function renderHome() {
 
       const overdueCount = openTickets.filter(t => ticketSla(t).overdue).length;
       const newCount = openTickets.filter(t => t.status === 'new').length;
-      const pendingNews = (db.news || []).filter(n => n.status === 'published' && canReadNews(n, u) && !(n.readBy || []).includes(u.id));
-      const pendingApproveNews = (db.news || []).filter(n => n.status === 'pending' && canApproveNews(n, u));
-      const pendingCards = (db.cards || []).filter(c => canModerateCard(c, u));
+      const pendingNews = activeNews.filter(n => !(n.readBy || []).includes(u.id));
       const unreadBdays = weekBirthdays(u).length;
 
       let kpis = [];
@@ -1068,51 +1016,40 @@ function renderHome() {
 
       if (role === 'HR_HANDLER' || role === 'HR_MANAGER') {
         kpis = [
-          { val: overdueCount, lbl: tr('Phiếu quá hạn', 'Overdue'), danger: overdueCount > 0, route: 'tickets' },
+          { val: openTickets.filter(t => !t.pendingClosure && ticketSla(t).overdue).length, lbl: tr('Phiếu quá hạn', 'Overdue'), danger: openTickets.some(t => !t.pendingClosure && ticketSla(t).overdue), route: 'tickets' },
           { val: newCount, lbl: tr('Chờ phân loại', 'Triage'), route: 'tickets' },
           { val: pendingApps.length, lbl: tr('Hồ sơ UV', 'Candidates'), route: 'recruitment' }
         ];
-        const sorted = openTickets.slice().sort((a, b) => ticketSla(a).remaining - ticketSla(b).remaining).slice(0, 5);
+        const sorted = sortTickets(openTickets, 'sla', u).slice(0, 5);
         rowsHtml = sorted.map(t => {
           const sla = ticketSla(t);
           const rem = Math.min(sla.remaining, sla.hard);
-          const dueTxt = t.status === 'waiting' ? tr('Đóng băng', 'Paused') : sla.overdue ? tr(`Trễ ${Math.abs(rem)}d`, `${Math.abs(rem)}d late`) : rem === 0 ? tr('Hôm nay', 'Today') : tr(`Còn ${rem}d`, `${rem}d left`);
+          const dueTxt = sla.overdue ? overviewSlaDayLabel(rem, true) : t.status === 'waiting' ? tr('Đóng băng', 'Paused') : rem === 0 ? tr('Hôm nay', 'Today') : overviewSlaDayLabel(rem);
           return mFlatRow({
             code: t.code,
             title: tx(t.title),
-            badgeHtml: statusBadge(t),
+            badgeHtml: ticketStatusCellBadge(t),
             metaLeft: serviceTypeLabel(t),
-            metaRight: dueTxt,
-            urgent: sla.overdue,
+            metaRight: t.pendingClosure ? '' : dueTxt,
+            urgent: !t.pendingClosure && sla.overdue,
             secure: !!t.anonymous,
             action: 'open-ticket',
             id: t.id
           });
         }).join('');
-      } else if (role === 'GENERAL_DIRECTOR') {
-        const approveTotal = pendingApproveNews.length + pendingCards.length;
+      } else if (directorOverview) {
         kpis = [
-          { val: approveTotal, lbl: tr('Chờ phê duyệt', 'Approvals'), danger: approveTotal > 0, route: 'news' },
           { val: overdueCount, lbl: tr('Quá hạn SLA', 'SLA Overdue'), danger: overdueCount > 0, route: 'tickets' },
           { val: pendingApps.length, lbl: tr('Hồ sơ UV', 'Candidates'), route: 'recruitment' }
         ];
-        secTitle = tr('Cần phê duyệt & giám sát', 'Approvals & oversight');
+        secTitle = tr('Phiếu cần theo dõi', 'Cases to monitor');
         rowsHtml = [
-          ...pendingApproveNews.slice(0, 3).map(n => mFlatRow({
-            code: n.emergency ? tr('KHẨN', 'URGENT') : tr('BẢN TIN', 'NEWS'),
-            title: tx(n.title),
-            badgeHtml: `<span class="badge st-amber">${S.common.pending}</span>`,
-            metaLeft: tx(personName(n.author)),
-            action: 'open-news',
-            id: n.id,
-            urgent: !!n.emergency
-          })),
           ...openTickets.filter(t => ticketSla(t).overdue || t.anonymous).slice(0, 3).map(t => mFlatRow({
             code: t.code,
             title: tx(t.title),
             badgeHtml: statusBadge(t),
             metaLeft: t.anonymous ? tr('Báo cáo bảo mật', 'Confidential report') : serviceTypeLabel(t),
-            metaRight: ticketSla(t).overdue ? tr(`Trễ ${Math.abs(ticketSla(t).remaining)}d`, `${Math.abs(ticketSla(t).remaining)}d late`) : '',
+            metaRight: ticketSla(t).overdue ? overviewSlaDayLabel(ticketSla(t).remaining, true) : '',
             urgent: ticketSla(t).overdue,
             secure: !!t.anonymous,
             action: 'open-ticket',
@@ -1120,14 +1057,15 @@ function renderHome() {
           }))
         ].join('');
       } else if (role === 'DIGITAL_ADMIN') {
-        const rejectedNews = (db.news || []).filter(n => n.status === 'rejected' && canReadNews(n, u));
+        const rejectedNews = trackedNews.filter(n => n.status === 'rejected');
+        const reviewNews = trackedNews.filter(n => n.status === 'pending');
         kpis = [
-          { val: (db.news || []).filter(n => n.status === 'pending').length, lbl: S.common.pending, route: 'news' },
-          { val: rejectedNews.length, lbl: tr('Cần sửa', 'Needs edit'), danger: rejectedNews.length > 0, route: 'news' },
-          { val: (db.news || []).filter(n => n.status === 'published').length, lbl: tr('Đã đăng', 'Published'), route: 'news' }
+          { val: reviewNews.length, lbl: S.common.pending, newsView: 'pending' },
+          { val: rejectedNews.length, lbl: tr('Cần sửa', 'Needs edit'), danger: rejectedNews.length > 0, newsView: 'pending' },
+          { val: activeNews.length, lbl: tr('Đang hiệu lực', 'Active'), newsView: 'active' }
         ];
         secTitle = tr('Bản tin cần theo dõi', 'Tracked news');
-        rowsHtml = [...rejectedNews, ...(db.news || []).filter(n => n.status === 'pending')].slice(0, 5).map(n => mFlatRow({
+        rowsHtml = [...rejectedNews, ...reviewNews].slice(0, 5).map(n => mFlatRow({
           code: n.docNo || tx(n.category) || tr('TIN', 'NEWS'),
           title: tx(n.title),
           badgeHtml: `<span class="badge ${n.status === 'rejected' ? 'st-red' : 'st-amber'}">${n.status === 'rejected' ? tr('Cần sửa', 'Needs edit') : S.common.pending}</span>`,
@@ -1136,89 +1074,145 @@ function renderHome() {
           id: n.id
         })).join('');
       } else if (role === 'SUPER_ADMIN') {
-        const mustReset = (db.people || []).filter(p => p.mustChange);
+        const mustReset = adminAccounts.filter(p => p.mustChange);
         kpis = [
-          { val: (db.people || []).length, lbl: tr('Tài khoản', 'Accounts'), route: 'settings' },
-          { val: mustReset.length, lbl: tr('Đổi mật khẩu', 'Reset due'), danger: mustReset.length > 0, route: 'settings' },
+          { val: adminAccounts.length, lbl: tr('Tài khoản', 'Accounts'), settingsTab: 'admin' },
+          { val: mustReset.length, lbl: tr('Đổi mật khẩu', 'Reset due'), danger: mustReset.length > 0, settingsTab: 'admin' },
           { val: (db.documents || []).length, lbl: tr('Văn bản', 'Policies'), route: 'library' }
         ];
         secTitle = tr('Quản trị hệ thống', 'System Administration');
         rowsHtml = [
           mFlatRow({ iconLeft: 'plus', title: tr('Cấp tài khoản mới', 'Provision new account'), metaLeft: tr('Tạo tài khoản nhân sự & kỹ sư', 'Create engineer & staff logins'), action: 'provision' }),
-          mFlatRow({ iconLeft: 'shield', title: tr('Phân quyền & Dữ liệu hệ thống', 'RBAC & Local Storage'), metaLeft: tr('Kiểm tra RBAC và sao lưu nội bộ', 'Inspect permissions and local data'), action: 'settings' }),
+          mFlatRow({ iconLeft: 'shield', title: tr('Phân quyền', 'Permissions'), metaLeft: tr('Xem quyền theo vai trò', 'View permissions by role'), action: 'settings', extraAttr: 'data-tab="rbac"' }),
           ...mustReset.slice(0, 3).map(p => mFlatRow({
             code: p.id,
             title: tx(p.name),
             badgeHtml: `<span class="badge st-amber">${tr('Đổi MK', 'Reset')}</span>`,
-            metaLeft: generalRoleTitle(p),
-            action: 'settings'
+            metaLeft: esc(generalRoleTitle(p)),
+            action: 'settings',
+            extraAttr: 'data-tab="admin"'
           }))
         ].join('');
       } else {
         // EMPLOYEE_FACTORY, ENGINEER, DEPT_MANAGER
-        const approvals = role === 'DEPT_MANAGER' ? (pendingApproveNews.length + pendingCards.length) : 0;
         kpis = [
           { val: openTickets.length, lbl: tr('Phiếu đang mở', 'Open cases'), route: 'tickets' },
-          role === 'DEPT_MANAGER'
-            ? { val: approvals, lbl: tr('Chờ duyệt', 'Approvals'), danger: approvals > 0, route: 'news' }
-            : { val: pendingNews.length, lbl: tr('Tin chưa đọc', 'Unread news'), route: 'news' },
-          { val: unreadBdays, lbl: tr('Sinh nhật tuần', 'Week bdays'), route: 'birthday' }
+          ...(!departmentOverview ? [{ val: pendingNews.length, lbl: tr('Tin chưa đọc', 'Unread news'), route: 'news' }] : []),
+          { val: unreadBdays, lbl: tr('Sinh nhật tuần', 'Birthdays this week'), route: 'birthday' }
         ];
-        secTitle = openTickets.length ? tr('Phiếu & Tin mới nhất', 'Cases & Latest Updates') : tr('Cập nhật dành cho bạn', 'Updates for you');
-        rowsHtml = [
-          ...openTickets.slice(0, 3).map(t => {
-            const sla = ticketSla(t);
-            return mFlatRow({
-              code: t.code,
-              title: tx(t.title),
-              badgeHtml: statusBadge(t),
-              metaLeft: serviceTypeLabel(t),
-              metaRight: sla.overdue ? tr(`Trễ ${Math.abs(sla.remaining)}d`, `${Math.abs(sla.remaining)}d late`) : tr(`Còn ${Math.max(0, sla.remaining)}d`, `${Math.max(0, sla.remaining)}d left`),
-              urgent: sla.overdue,
-              action: 'open-ticket',
-              id: t.id
-            });
-          }),
-          ...pendingApproveNews.slice(0, 2).map(n => mFlatRow({
-            code: tr('CHỜ DUYỆT', 'REVIEW'),
-            title: tx(n.title),
-            badgeHtml: `<span class="badge st-amber">${tr('Duyệt tin', 'Approve')}</span>`,
-            metaLeft: tx(personName(n.author)),
-            action: 'open-news',
-            id: n.id
-          })),
-          ...pendingNews.filter(n => !n.emergency).slice(0, 2).map(n => mFlatRow({
-            code: tx(n.category) || tr('BẢN TIN', 'NEWS'),
-            title: tx(n.title),
-            metaLeft: dateLabel(n.published || n.effective),
-            action: 'open-news',
-            id: n.id
-          })),
-          mFlatRow({ iconLeft: 'coffee', title: tr('Hỏi Crema AI về an toàn & PCCC', 'Ask Crema AI about Safety & Fire'), metaLeft: tr('Tra cứu nhanh quy định nhà máy', 'Instant policy & SOP lookup'), action: 'navigate', extraAttr: 'data-route="chatbot"' })
-        ].join('');
+        if (!engineer) {
+          secTitle = openTickets.length ? tr('Phiếu & Tin mới nhất', 'Cases & Latest Updates') : tr('Cập nhật dành cho bạn', 'Updates for you');
+          rowsHtml = [
+            ...openTickets.slice(0, 3).map(t => {
+              const sla = ticketSla(t);
+              return mFlatRow({
+                code: t.code,
+                title: tx(t.title),
+                badgeHtml: statusBadge(t),
+                metaLeft: serviceTypeLabel(t),
+                metaRight: sla.overdue ? overviewSlaDayLabel(sla.remaining, true) : overviewSlaDayLabel(sla.remaining),
+                urgent: sla.overdue,
+                action: 'open-ticket',
+                id: t.id
+              });
+            }),
+            ...(departmentOverview ? [] : (db.news || []).filter(n => n.status === 'pending' && canApproveNews(n, u)).slice(0, 2)).map(n => mFlatRow({
+              code: tr('CHỜ DUYỆT', 'REVIEW'),
+              title: tx(n.title),
+              badgeHtml: `<span class="badge st-amber">${tr('Duyệt tin', 'Approve')}</span>`,
+              metaLeft: tx(personName(n.author)),
+              action: 'open-news',
+              id: n.id
+            })),
+            ...pendingNews.filter(n => !n.emergency).slice(0, 2).map(n => mFlatRow({
+              code: tx(n.category) || tr('BẢN TIN', 'NEWS'),
+              title: tx(n.title),
+              metaLeft: dateLabel(n.published || n.effective),
+              action: 'open-news',
+              id: n.id
+            })),
+            mFlatRow({ iconLeft: 'coffee', title: tr('Hỏi Crema AI về an toàn & PCCC', 'Ask Crema AI about Safety & Fire'), metaLeft: tr('Tra cứu nhanh quy định nhà máy', 'Instant policy & SOP lookup'), action: 'navigate', extraAttr: 'data-route="chatbot"' })
+          ].join('');
+        }
       }
 
       const actionsHtml = [
-        engineer ? `<button type="button" class="m-icon-btn" data-action="navigate" data-route="plant-telemetry" aria-label="${esc(tr('Phân xưởng', 'Plant telemetry'))}">${icon('coffee', 'sm')}</button>` : '',
-        `<button type="button" class="m-icon-btn" data-action="new-ticket" aria-label="${esc(S.tickets.create)}">${icon('plus', 'sm')}</button>`
+        role === 'DIGITAL_ADMIN'
+          ? `<button type="button" class="m-icon-btn" data-action="compose-news" aria-label="${esc(tr('Soạn tin', 'Compose news'))}">${icon('compose', 'sm')}</button>`
+          : role === 'SUPER_ADMIN'
+            ? ''
+            : `<button type="button" class="m-icon-btn" data-action="new-ticket" aria-label="${esc(S.tickets.create)}">${icon('plus', 'sm')}</button>`
       ].filter(Boolean).join('');
+
+      const kpiStrip = `<div class="m-kpi-strip">
+        ${kpis.map(k => `
+          <button type="button" class="m-kpi-cell m-kpi-btn" ${k.newsView ? `data-action="overview-admin-news" data-view="${esc(k.newsView)}"` : k.settingsTab ? `data-action="settings" data-tab="${esc(k.settingsTab)}"` : `data-action="navigate" data-route="${esc(k.route)}"`}>
+            <span class="m-kpi-val num ${k.danger ? 'is-danger' : ''}">${esc(String(k.val))}</span>
+            <span class="m-kpi-lbl">${esc(k.lbl)}</span>
+          </button>
+        `).join('')}
+      </div>`;
+
+      if (engineer) {
+        const needsSender = t => t.status === 'waiting' || t.pendingClosure;
+        const myTicketRows = [...openTickets].sort((a, b) => Number(!!needsSender(b)) - Number(!!needsSender(a))).slice(0, 3).map(t => mFlatRow({
+          code: t.code,
+          title: tx(t.title),
+          badgeHtml: ticketStatusCellBadge(t),
+          action: 'open-ticket',
+          id: t.id
+        })).join('');
+        const myNewsRows = pendingNews.filter(n => !n.emergency).slice(0, 2).map(n => mFlatRow({
+          title: tx(n.title),
+          metaLeft: esc(dateLabel(n.published || n.effective)),
+          action: 'open-news',
+          id: n.id
+        })).join('');
+        return `
+          <div class="m-page m-engineer-home">
+            ${mTopbar({ title: S.nav.home, actionsHtml })}
+            <div class="m-engineer-stack">
+              ${emgHtml}
+              ${kpiStrip}
+              <section class="m-engineer-tickets" aria-labelledby="m-engineer-ticket-title">
+                <div class="m-engineer-section-head">
+                  <h2 id="m-engineer-ticket-title">${esc(S.tickets.my)}</h2>
+                  <button type="button" class="text-link" data-action="navigate" data-route="tickets">${esc(S.common.viewAll)}</button>
+                </div>
+                <div class="m-flat-list">
+                  ${myTicketRows || `<p class="m-engineer-empty">${tr('Không có phiếu đang mở', 'No open cases')}</p>`}
+                </div>
+              </section>
+              <button type="button" class="m-engineer-crema" data-action="navigate" data-route="chatbot">
+                <span class="m-engineer-crema-mark" aria-hidden="true">${icon('coffee', 'sm')}</span>
+                <span>${tr('Hỏi Crema', 'Ask Crema')}</span>
+                <span class="m-engineer-crema-end" aria-hidden="true">${icon('right', 'xs')}</span>
+              </button>
+              <section class="m-engineer-news" aria-labelledby="m-engineer-news-title">
+                <div class="m-engineer-section-head">
+                  <h2 id="m-engineer-news-title">${tr('Tin tức', 'News')}</h2>
+                  <button type="button" class="text-link" data-action="navigate" data-route="news">${esc(S.common.viewAll)}</button>
+                </div>
+                <div class="m-engineer-news-list">
+                  ${myNewsRows || `<p class="m-engineer-empty">${tr('Không có tin mới', 'No unread news')}</p>`}
+                </div>
+              </section>
+            </div>
+          </div>`;
+      }
 
       return `
         <div class="m-page">
           ${mTopbar({ title: S.nav.home, actionsHtml })}
           ${emgHtml}
-          <div class="m-kpi-strip">
-            ${kpis.map(k => `
-              <button type="button" class="m-kpi-cell m-kpi-btn" data-action="navigate" data-route="${esc(k.route)}">
-                <span class="m-kpi-val num ${k.danger ? 'is-danger' : ''}">${esc(String(k.val))}</span>
-                <span class="m-kpi-lbl">${esc(k.lbl)}</span>
-              </button>
-            `).join('')}
-          </div>
+          ${hasApprovalsOverview ? `<div class="overview-mobile-approvals">
+            ${directorOverview ? widgetRenderers.wEmergencySign() + widgetRenderers.wExecutiveReviews() : widgetRenderers.wApprovalsDept()}
+          </div>` : ''}
+          ${kpiStrip}
           <div class="m-section-gap"></div>
           <div class="m-section-head">
             <h3>${esc(secTitle)}</h3>
-            <button type="button" class="text-link" data-action="navigate" data-route="${role === 'SUPER_ADMIN' ? 'settings' : (role === 'DIGITAL_ADMIN' ? 'news' : 'tickets')}">${S.common.viewAll}</button>
+            <button type="button" class="text-link" ${role === 'SUPER_ADMIN' ? 'data-action="settings" data-tab="admin"' : role === 'DIGITAL_ADMIN' ? 'data-action="overview-admin-news" data-view="pending"' : 'data-action="navigate" data-route="tickets"'}>${S.common.viewAll}</button>
           </div>
           <div class="m-flat-list">
             ${rowsHtml || mEmptyState({ iconName: 'checkCircle', title: tr('Mọi tác vụ đã hoàn tất', 'All caught up') })}
@@ -1226,18 +1220,38 @@ function renderHome() {
         </div>
       `;
     }
-    const leadershipMetrics = role === 'GENERAL_DIRECTOR' ? [
-      [tr('Tin thường & thiệp chờ duyệt', 'News & cards pending'), (db.news || []).filter(n => !n.emergency && canApproveNews(n, u)).length + (db.cards || []).filter(c => canModerateCard(c, u)).length],
+    const leadershipMetrics = directorOverview ? [
       [tr('Phiếu đang mở', 'Open cases'), openTickets.length],
       [tr('Hồ sơ đang xử lý', 'Active candidates'), visibleApplications(u).filter(a => !['hired', 'rejected'].includes(getRecruitStatus(a).id)).length]
+    ] : null;
+    const directorTopics = directorOverview ? [
+      {
+        label: tr('Phê duyệt & Phiếu', 'Approvals & Cases'),
+        workspace: `<div class="overview-director-workspace">
+          <div class="overview-director-main">
+            <div class="overview-director-actions">
+              ${widgetRenderers.wEmergencySign('overview-detail')}
+              ${widgetRenderers.wExecutiveReviews('overview-detail', tr('Chờ phê duyệt', 'Pending approvals'), true)}
+            </div>
+            ${widgetRenderers.wConfidentialMini('overview-detail overview-confidential-cases')}
+          </div>
+          <div class="overview-director-context">
+            ${ticketChart}
+            <dl class="overview-leadership-metrics" aria-label="${esc(tr('Chỉ số tổng quan', 'Overview metrics'))}">
+              ${leadershipMetrics.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd class="num">${value}</dd></div>`).join('')}
+            </dl>
+          </div>
+        </div>`
+      },
+      { label: S.nav.recruitment, chart: recruitChart(), detail: widgetRenderers.wRecruitPositions('overview-detail') }
     ] : null;
     const isHrOverview = ['HR_HANDLER', 'HR_MANAGER'].includes(role);
     const hrOverviewTopics = isHrOverview ? [
       {
         label: S.nav.tickets,
         chart: ticketChart,
-        primary: role === 'HR_MANAGER' ? widgetRenderers.wPriorityQueue('overview-detail') : '',
-        detail: role === 'HR_MANAGER' ? widgetRenderers.wConfidentialMini('overview-detail') : widgetRenderers.wPriorityQueue('overview-detail')
+        primary: widgetRenderers.wPriorityQueue('overview-detail'),
+        detail: role === 'HR_MANAGER' ? widgetRenderers.wConfidentialMini('overview-detail overview-confidential-cases') : ''
       },
       {
         label: S.nav.recruitment,
@@ -1247,22 +1261,26 @@ function renderHome() {
     ] : null;
     const topics = engineer ? [
       { label: S.tickets.my, chart: ticketChart, detail: widgetRenderers.wMyTickets('overview-detail', true) },
-      { label: tr('Tin nội bộ', 'Internal news'), chart: '', detail: widgetRenderers.wNewsMini('overview-detail') },
-      { label: S.nav.recognition, chart: '', detail: widgetRenderers.wMyCards('overview-detail') + widgetRenderers.wBirthdayToday('overview-detail') }
-    ] : isHrOverview ? hrOverviewTopics : role === 'GENERAL_DIRECTOR' ? [
-      { label: tr('Phê duyệt', 'Approvals'), chart: '', detail: widgetRenderers.wEmergencySign('overview-detail') + widgetRenderers.wExecutiveReviews('overview-detail') },
-      { label: S.nav.recruitment, chart: recruitChart(), detail: widgetRenderers.wRecruitPositions('overview-detail') },
-      { label: S.nav.tickets, chart: ticketChart, detail: widgetRenderers.wConfidentialMini('overview-detail') }
-    ] : null;
+      {
+        label: tr('Tin tức & Gắn kết', 'News & engagement'),
+        chart: '',
+        detail: `<div class="overview-community">
+          ${widgetRenderers.wNewsMini('overview-detail overview-community-news', true)}
+          <div class="overview-details overview-community-side">
+            ${widgetRenderers.wMyCards('overview-detail overview-community-recognition', true)}
+            ${widgetRenderers.wBirthdayToday('overview-detail overview-community-birthday', true)}
+          </div>
+        </div>`
+      }
+    ] : isHrOverview ? hrOverviewTopics : directorTopics;
     if (topics) {
       return `<div class="dashboard-page overview-topics ${engineer ? 'dashboard-engineer' : 'dashboard-' + role.toLowerCase()}">
         ${emergencyHtml}
-        ${leadershipMetrics ? `<dl class="overview-leadership-metrics" aria-label="${esc(tr('Chỉ số tổng quan', 'Overview metrics'))}">${leadershipMetrics.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd class="num">${value}</dd></div>`).join('')}</dl>` : ''}
         <div class="overview-layout">
           <div class="overview-main">
             <div class="overview-tabs" role="radiogroup" aria-label="${esc(tr('Chủ đề tổng quan', 'Overview topics'))}">
               ${topics.map((topic, i) => `<input type="radio" name="overview-topic" id="overview-topic-${i}" ${i === 0 ? 'checked' : ''}><label for="overview-topic-${i}">${esc(topic.label)}</label>`).join('')}
-              ${topics.map((topic, i) => `<div class="overview-topic-panel overview-panel-${i}">${isHrOverview && role === 'HR_MANAGER' && i === 0 ? `<div class="overview-priority">${topic.primary}</div><div class="overview-ticket-side">${topic.chart}<div class="overview-details">${topic.detail}</div></div>` : isHrOverview ? `${topic.chart}<div class="overview-details">${topic.detail}</div>` : role === 'HR_HANDLER' ? `<div class="overview-details">${topic.detail}</div>${topic.chart}` : `${topic.chart}<div class="overview-details">${topic.detail}</div>`}</div>`).join('')}
+              ${topics.map((topic, i) => `<div class="overview-topic-panel overview-panel-${i}">${topic.workspace || (isHrOverview && i === 0 ? `<div class="overview-priority">${topic.primary}</div><div class="overview-ticket-side">${topic.chart}${topic.detail ? `<div class="overview-details">${topic.detail}</div>` : ''}</div>` : `${topic.chart}<div class="overview-details">${topic.detail}</div>`)}</div>`).join('')}
             </div>
           </div>
           ${engineer ? `<aside class="overview-aside">${widgetRenderers.wShortcuts('overview-detail')}</aside>` : ''}
@@ -1271,174 +1289,10 @@ function renderHome() {
     }
 
     return `
-      <div class="dashboard-page">
+      <div class="dashboard-page${departmentOverview ? ' dashboard-dept_manager' : ''}">
         <div class="dashboard-grid-v2">
-          ${pulseHtml}
           ${emergencyHtml}
           ${cfg.widgets.map(wId => (widgetRenderers[wId] ? widgetRenderers[wId]('g-span-6') : '')).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  /* === TRANG GIÁM SÁT PHÂN XƯỞNG & KỶ LỤC AN TOÀN (DEDICATED SUBPAGE, KHÔNG DÙNG POPUP) === */
-  function renderPlantTelemetryPage() {
-    if (typeof isMobileShell === 'function' && isMobileShell()) {
-      return `
-        <div class="m-page">
-          ${mSubpageHeader({ title: tr('Phân xưởng & An toàn', 'Plant & Safety'), fallback: 'home' })}
-          <div class="m-sub-body stack gap12">
-            <div class="panel panel-pad">
-              <div class="between wrap gap8 items-center mb8">
-                <span class="badge st-green">${tr('SCADA TRỰC TUYẾN 100%', 'SCADA 100% ONLINE')}</span>
-                <span class="badge st-amber num">Zero LTI: 842 ${tr('ngày', 'days')}</span>
-              </div>
-              <h2 style="font-size:17px;margin:0 0 4px">${S.company}</h2>
-              <p class="small muted m0">${S.organization.site}</p>
-            </div>
-            <section class="panel panel-pad">
-              <div class="between items-center gap8 mb8"><h3 style="font-size:15px;margin:0">${tr('01. Trích Ly & Cô Đặc', '01. Extraction & Concentration')}</h3><span class="badge st-green">${tr('Chuẩn', 'Nominal')}</span></div>
-              <dl class="m-kv-list"><div class="m-kv-row"><dt>${tr('Áp suất / Nhiệt độ', 'Pressure / Temp')}</dt><dd class="num">2.4 bar · 85°C</dd></div><div class="m-kv-row"><dt>${tr('Nồng độ dịch', 'Extract Brix')}</dt><dd class="num">45° Brix (EU)</dd></div></dl>
-            </section>
-            <section class="panel panel-pad">
-              <div class="between items-center gap8 mb8"><h3 style="font-size:15px;margin:0">${tr('02. Sấy Thăng Hoa', '02. Freeze-Drying')}</h3><span class="badge st-blue">${tr('Mẻ #FD-04', 'Batch #FD-04')}</span></div>
-              <dl class="m-kv-list"><div class="m-kv-row"><dt>${tr('Chân không / Cấp đông', 'Vacuum / Deep Freeze')}</dt><dd class="num">0,5 mbar · -42°C</dd></div><div class="m-kv-row"><dt>${tr('Tiến độ / Giữ hương', 'Cycle / Aroma')}</dt><dd class="num">82% · 98.2%</dd></div></dl>
-            </section>
-            <section class="panel panel-pad">
-              <div class="between items-center gap8 mb8"><h3 style="font-size:15px;margin:0">${tr('03. Tháp Sấy Phun', '03. Spray-Drying')}</h3><span class="badge st-green">${tr('Ổn định', 'Stable')}</span></div>
-              <dl class="m-kv-list"><div class="m-kv-row"><dt>${tr('Nhiệt độ / Lưu lượng', 'Inlet Temp / Flow')}</dt><dd class="num">208°C · 350 kg/h</dd></div><div class="m-kv-row"><dt>${tr('Độ ẩm thành phẩm', 'Powder Moisture')}</dt><dd class="num">2.9% (&lt;3.5%)</dd></div></dl>
-            </section>
-            <section class="panel panel-pad">
-              <div class="between items-center gap8 mb8"><h3 style="font-size:15px;margin:0">${tr('04. Silo & Đóng Gói N₂', '04. Silo & N₂ Packaging')}</h3><span class="badge st-green">ISO 45001</span></div>
-              <dl class="m-kv-list"><div class="m-kv-row"><dt>${tr('Độ ẩm / Khí trơ N₂', 'Moisture / Inert N₂')}</dt><dd class="num">11,8% · 99.8%</dd></div><div class="m-kv-row"><dt>Zero LTI</dt><dd class="num">842 ${tr('ngày', 'days')}</dd></div></dl>
-            </section>
-          </div>
-        </div>
-      `;
-    }
-    return `
-      <div class="subpage-container">
-        ${backRow(tr('Hệ Thống Giám Sát Phân Xưởng & Kỷ Lục An Toàn Nhà Máy', 'Workshop Telemetry & Plant Safety Record'), 'home')}
-
-        <div class="dashboard-grid-v2">
-          <!-- Header Panel Giám Sát SCADA -->
-          <div class="dashboard-widget g-span-12 plant-pulse-banner" style="padding:20px 24px">
-            <div class="between items-center wrap gap16">
-              <div>
-                <span class="badge st-green" style="font-weight:700">${tr('🟢 SCADA & TELEMETRY TRỰC TUYẾN 100%', '🟢 SCADA & TELEMETRY 100% ONLINE')}</span>
-                <h2 style="font-size:20px;font-weight:800;color:var(--ink);margin:8px 0 4px">${S.company.name || S.fullCompany}</h2>
-                <p class="caption muted" style="margin:0;font-size:12.5px">${tr('Đường 11B, KCN Quốc tế Protrade, Xã An Tây, Thị xã Bến Cát, Tỉnh Bình Dương · Liên doanh LDC & Instanta', 'Road 11B, Protrade International IP, An Tay, Ben Cat, Binh Duong · LDC & Instanta Joint Venture')}</p>
-              </div>
-              <div class="row gap12 items-center">
-                <div class="telemetry-chip chip-lti" style="padding:10px 16px">
-                  <span class="telemetry-pulse-dot"></span>
-                  <div class="telemetry-info">
-                    <span class="telemetry-val" style="font-size:18px">842 <small>${tr('ngày', 'days')}</small></span>
-                    <span class="telemetry-lbl">${tr('Kỷ lục Zero LTI (ISO 45001)', 'Zero LTI Record (ISO 45001)')}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 4 Phân Xưởng Sản Xuất Cốt Lõi -->
-          <div class="dashboard-widget g-span-6">
-            <div class="dashboard-widget-header">
-              <div class="row gap8 items-center">
-                <span class="zone-icon-box" style="background:var(--st-amber-bg);color:var(--st-amber-fg);">${icon('coffee','xs')}</span>
-                <h3 style="font-size:14px;font-weight:700">${tr('01. Phân Xưởng Trích Ly & Cô Đặc', '01. Extraction & Concentration Hall')}</h3>
-              </div>
-              <span class="badge st-green">${tr('Vận hành chuẩn', 'Nominal')}</span>
-            </div>
-            <div class="dashboard-widget-body stack gap10">
-              <div class="zone-stats">
-                <div class="zone-stat"><span class="lbl">${tr('Áp suất hơi trích ly:', 'Extraction steam pressure:')}</span><span class="val num">2.4 bar</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Nhiệt độ dòng trích ly:', 'Extraction line temp:')}</span><span class="val num">85°C</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Nồng độ dịch trích ly:', 'Extract concentration:')}</span><span class="val num">${tr('45° Brix (Chuẩn EU)', '45° Brix (EU Std)')}</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Hệ thống van SCADA:', 'SCADA valve control:')}</span><span class="val" style="color:var(--st-green-fg)">${tr('100% Tự động', '100% Automated')}</span></div>
-              </div>
-              <p class="caption muted mb0" style="font-size:12px;line-height:1.4">
-                ${tr('Dây chuyền 3 tháp trích ly liên tục áp suất cao, trích xuất trọn vẹn hương vị đặc trưng từ hạt Robusta và Arabica chọn lọc.', 'Continuous 3-column high-pressure extraction line preserving rich aroma from selected Robusta and Arabica beans.')}
-              </p>
-            </div>
-          </div>
-
-          <div class="dashboard-widget g-span-6" style="border-color:#93C5FD">
-            <div class="dashboard-widget-header" style="background:rgba(239,246,255,0.7)">
-              <div class="row gap8 items-center">
-                <span class="zone-icon-box" style="background:var(--st-blue-bg);color:var(--st-blue-fg);">${icon('snow','xs')}</span>
-                <h3 style="font-size:14px;font-weight:700">${tr('02. Buồng Sấy Thăng Hoa Chân Không (Freeze-Drying)', '02. Vacuum Freeze-Drying Chambers')}</h3>
-              </div>
-              <span class="badge st-blue">${tr('Đang chạy mẻ #FD-04', 'Running Batch #FD-04')}</span>
-            </div>
-            <div class="dashboard-widget-body stack gap10">
-              <div class="zone-stats" style="background:rgba(255,255,255,0.7);border-color:#BFDBFE">
-                <div class="zone-stat"><span class="lbl">${tr('Áp suất buồng chân không:', 'Chamber vacuum pressure:')}</span><span class="val num" style="color:var(--primary);font-weight:800;font-size:14px">0,5 mbar</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Nhiệt độ cấp đông sâu:', 'Deep-freeze temperature:')}</span><span class="val num">-42°C</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Tiến độ chu trình 18h:', '18h cycle progress:')}</span><span class="val num">${tr('82% (còn 3h15m)', '82% (3h15m left)')}</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Tỷ lệ giữ hương tự nhiên:', 'Natural aroma retention:')}</span><span class="val" style="color:var(--st-green-fg);font-weight:700">98.2%</span></div>
-              </div>
-              <p class="caption muted mb0" style="font-size:12px;line-height:1.4">
-                ${tr('Công nghệ sấy lạnh thăng hoa hiện đại bậc nhất khu vực: nước đóng băng thăng hoa trực tiếp thành thể khí dưới áp suất 0,5 mbar, giữ nguyên vẹn cấu trúc xốp và tinh dầu thơm.', 'State-of-the-art freeze-drying sublimating ice directly to vapor at 0.5 mbar to preserve porous crystal structure and volatile aromatics.')}
-              </p>
-            </div>
-          </div>
-
-          <div class="dashboard-widget g-span-6">
-            <div class="dashboard-widget-header">
-              <div class="row gap8 items-center">
-                <span class="zone-icon-box" style="background:var(--st-red-bg);color:var(--st-red-fg);">${icon('sun','xs')}</span>
-                <h3 style="font-size:14px;font-weight:700">${tr('03. Tháp Sấy Phun Tự Động (Spray-Drying)', '03. Automated Spray-Drying Tower')}</h3>
-              </div>
-              <span class="badge st-green">${tr('Hoạt động ổn định', 'Stable')}</span>
-            </div>
-            <div class="dashboard-widget-body stack gap10">
-              <div class="zone-stats">
-                <div class="zone-stat"><span class="lbl">${tr('Nhiệt độ khí nạp tháp:', 'Tower inlet air temp:')}</span><span class="val num">208°C</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Lưu lượng đĩa phun ly tâm:', 'Centrifugal atomizer flow:')}</span><span class="val num">350 kg/h</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Độ ẩm bột thành phẩm:', 'Output moisture:')}</span><span class="val num">${tr('2.9% (Chuẩn an toàn <3.5%)', '2.9% (Limit <3.5%)')}</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Bộ lọc Cyclone thu hồi:', 'Cyclone recovery filter:')}</span><span class="val" style="color:var(--st-green-fg)">${tr('Hiệu suất 99.6%', '99.6% Efficiency')}</span></div>
-              </div>
-              <p class="caption muted mb0" style="font-size:12px;line-height:1.4">
-                ${tr('Hệ thống sấy phun tuần hoàn nhiệt tiết kiệm năng lượng, sản xuất bột cà phê hòa tan tơi xốp, tan nhanh trong nước lạnh.', 'Heat-recovery spray-drying producing fast-dissolving soluble coffee powder.')}
-              </p>
-            </div>
-          </div>
-
-          <div class="dashboard-widget g-span-6">
-            <div class="dashboard-widget-header">
-              <div class="row gap8 items-center">
-                <span class="zone-icon-box" style="background:var(--st-green-bg);color:var(--st-green-fg);">${icon('bean','xs')}</span>
-                <h3 style="font-size:14px;font-weight:700">${tr('04. Silo Hạt & Đóng Gói Khí Trơ Nitơ', '04. Bean Silo & N₂ Inert Packaging')}</h3>
-              </div>
-              <span class="badge st-green">${tr('Chuẩn ISO 45001', 'ISO 45001')}</span>
-            </div>
-            <div class="dashboard-widget-body stack gap10">
-              <div class="zone-stats">
-                <div class="zone-stat"><span class="lbl">${tr('Độ ẩm silo hạt xanh:', 'Green bean silo moisture:')}</span><span class="val num">${tr('11,8% (Kiểm nghiệm định kỳ)', '11.8% (Periodic QA)')}</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Nồng độ khí trơ N₂ bao bì:', 'Inert N₂ flush purity:')}</span><span class="val num">${tr('99.8% (Chống oxy hóa)', '99.8% (Oxidation guard)')}</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Tạp chất hạt đầu vào:', 'Raw intake foreign matter:')}</span><span class="val num">&lt; 0.1%</span></div>
-                <div class="zone-stat"><span class="lbl">${tr('Kỷ lục Zero LTI:', 'Zero LTI Record:')}</span><span class="val" style="color:var(--st-green-fg);font-weight:800">842 ${tr('ngày không tai nạn', 'safe days')}</span></div>
-              </div>
-              <p class="caption muted mb0" style="font-size:12px;line-height:1.4">
-                ${tr('Quy trình đóng gói tự động hóa 100% trong môi trường khí trơ Nitơ, ngăn chặn hoàn toàn hiện tượng oxy hóa lipid, bảo toàn chất lượng tới tay người tiêu dùng toàn cầu.', '100% automated nitrogen-flushed packaging preventing lipid oxidation for global export quality.')}
-              </p>
-            </div>
-          </div>
-
-          <!-- Băng chứng chỉ an toàn & Tiêu chuẩn Quốc tế -->
-          <div class="dashboard-widget g-span-12" style="padding:16px 20px">
-            <div class="between items-center wrap gap12">
-              <span style="font-size:13px;font-weight:700;color:var(--ink)">${tr('Tiêu chuẩn & Chứng nhận Hệ thống Quản trị Nhà máy:', 'Plant Governance Standards & Certifications:')}</span>
-              <div class="row gap8 wrap">
-                <span class="cert-pill">${tr('ISO 45001:2018 (An toàn Sức khỏe Lao động)', 'ISO 45001:2018 (Occupational Health & Safety)')}</span>
-                <span class="cert-pill">${tr('FSSC 22000 (An toàn Thực phẩm Quốc tế)', 'FSSC 22000 (Global Food Safety)')}</span>
-                <span class="cert-pill">HACCP</span>
-                <span class="cert-pill">HALAL &amp; KOSHER</span>
-                <span class="cert-pill">Zero Lost Time Injury</span>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     `;

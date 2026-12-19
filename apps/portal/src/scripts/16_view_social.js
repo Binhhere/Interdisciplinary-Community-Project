@@ -829,6 +829,11 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
       <path d="M29 16h38" stroke="currentColor" stroke-linecap="round" opacity=".42" />
     </svg>`;
   }
+  function recognitionDepartmentBeans(department) {
+    return Math.min(40, (db.cards || []).filter(card =>
+      (card.status || 'approved') === 'approved' && person(card.sender)?.department === department
+    ).length);
+  }
   function recognitionList(tab) {
     const u = currentUser();
     return visibleCards().filter(c => {
@@ -839,12 +844,32 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
       return c.sender === u.id;
     });
   }
+  function renderRecognitionMasthead(u, count, mobile = false) {
+    const department = fmt(S.recognition.jar, { department: tx(u.department) });
+    const beans = fmt(S.recognition.beans, { n: count });
+    return `
+      <header class="wall-masthead${mobile ? ' wall-masthead--mobile' : ''}">
+        <div class="wall-heading">
+          <h1 id="wall-title">${tr('Tường tri ân', 'Recognition Wall')}</h1>
+          ${mobile ? '' : renderSendCardDropdown()}
+        </div>
+        <figure class="wall-jar">
+          ${wallJarMarkup(count)}
+          <figcaption class="wall-jar-summary">
+            <span id="wall-jar-label">${esc(mobile ? tx(u.department) : department)}</span>
+            <strong class="num" aria-hidden="true">${esc(beans)}</strong>
+            <progress class="wall-jar-progress" max="40" value="${count}" ${mobile ? `aria-label="${esc(department)}"` : 'aria-labelledby="wall-jar-label"'} aria-valuetext="${esc(beans)}">${esc(beans)}</progress>
+          </figcaption>
+        </figure>
+        ${mobile ? btn(tr('Gửi thiệp', 'Send Card'), 'new-card', 'plus', 'wall-mobile-send') : ''}
+      </header>`;
+  }
   function renderRecognition() {
     const u = currentUser();
     const canMod = moderator(u);
     const allowedTabs = canMod ? ['wall', 'mine', 'sent', 'pending'] : ['wall', 'mine', 'sent'];
     if (!allowedTabs.includes(state.recognitionTab)) state.recognitionTab = 'wall';
-    const count = Math.min(40, db.cards.filter(c => (c.status || 'approved') === 'approved' && person(c.sender)?.department === u.department).length);
+    const count = recognitionDepartmentBeans(u.department);
     const list = recognitionList(state.recognitionTab);
     const countWall = db.cards.filter(c => c.visibility === 'public' && (c.status || 'approved') === 'approved').length;
     const countMine = db.cards.filter(c => c.recipient === u.id && (c.visibility === 'private' || (c.status || 'approved') === 'approved')).length;
@@ -868,13 +893,10 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
         `<button type="button" class="m-icon-btn" data-action="navigate" data-route="birthday" aria-label="${esc(tr('Lịch sinh nhật', 'Birthday Calendar'))}">${icon('cake', 'sm')}</button>`
       ].filter(Boolean).join('');
       return `
-        <div class="m-page m-has-fab">
-          ${mTopbar({ title: tr('Gắn kết', 'Recognition'), actionsHtml: recTopActions })}
-          <div class="m-emg-strip" style="background:var(--soft);cursor:default">
-            <span class="badge st-amber nowrap">${count} ${tr('hạt', 'beans')}</span>
-            <span class="m-emg-title" style="font-weight:600">${esc(fmt(S.recognition.jar, { department: tx(u.department) }))}</span>
-          </div>
-          ${mChipStrip(chipItems, state.recognitionTab, 'recognition-tab', 'data-tab')}
+        <div class="m-page">
+          ${mTopbar({ title: tr('Gắn kết', 'Wall'), actionsHtml: recTopActions })}
+          ${renderRecognitionMasthead(u, count, true)}
+          ${mChipStrip(chipItems, state.recognitionTab, 'recognition-tab', 'data-tab', canMod ? 'recognition-approval-tabs' : '')}
           <div class="m-pad" id="wall-cards">
             ${list.length ? `<div class="wall-grid">${list.map(thankCard).join('')}</div>` : mEmptyState({
               iconName: 'heart',
@@ -883,26 +905,13 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
               action: 'new-card'
             })}
           </div>
-          ${mFab({ label: tr('Gửi thiệp', 'Send Card'), iconName: 'plus', action: 'new-card' })}
         </div>
       `;
     }
 
     return `
       <section class="engagement-wall" aria-labelledby="wall-title">
-        <header class="wall-masthead">
-          <div class="wall-heading">
-            <h1 id="wall-title">${tr('Tường tri ân', 'Recognition Wall')}</h1>
-            ${renderSendCardDropdown()}
-          </div>
-          <figure class="wall-jar">
-            ${wallJarMarkup(count)}
-            <figcaption>
-              <span>${esc(fmt(S.recognition.jar, { department: tx(u.department) }))}</span>
-              <strong class="num">${fmt(S.recognition.beans, { n: count })}</strong>
-            </figcaption>
-          </figure>
-        </header>
+        ${renderRecognitionMasthead(u, count)}
         <div class="wall-toolbar">
           <div class="wall-tabs" role="tablist" aria-label="${esc(tr('Thiệp tri ân', 'Recognition Cards'))}">
             ${tabs.map(([tab, tabIcon, label, total]) => `

@@ -12,7 +12,7 @@ ROUTES = [
     ('job-new', None), ('job-detail', 'J1'), ('application-new', None), ('application', 'A1'),
     ('news-compose', None), ('news-article', 'N1'), ('card-new', None), ('birthday-new', None),
     ('recognition-report', None), ('wish', 'W1'), ('library', None), ('doc', 'ATLD-QD-01'), ('crema-admin', None),
-    ('provision-new', None), ('privacy', None), ('forgot', None), ('plant-telemetry', None), ('birthday-secret', None),
+    ('provision-new', None), ('privacy', None), ('forgot', None), ('birthday-secret', None),
 ]
 
 def run(vps, user='ILD-003', routes=ROUTES, tag=''):

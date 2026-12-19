@@ -123,7 +123,7 @@ def main():
         pg.evaluate("localStorage.clear(); sessionStorage.clear();")
         login_safe(pg, 'ILD-003')
         back_patterns = {}
-        for r, prm in [('ticket','T1'),('ticket-new',None),('ticket-lookup',None),('scan',None),('sla-report',None),('job-new',None),('job-detail','0'),('application-new',None),('application','A1'),('news-compose',None),('news-article','N1'),('card-new',None),('birthday',None),('recognition-report',None),('library',None),('doc','ATLD-QD-01'),('crema-admin',None),('settings',None),('account',None),('password',None),('plant-telemetry',None)]:
+        for r, prm in [('ticket','T1'),('ticket-new',None),('ticket-lookup',None),('scan',None),('sla-report',None),('job-new',None),('job-detail','0'),('application-new',None),('application','A1'),('news-compose',None),('news-article','N1'),('card-new',None),('birthday',None),('recognition-report',None),('library',None),('doc','ATLD-QD-01'),('crema-admin',None),('settings',None),('account',None),('password',None)]:
             pg.evaluate("([r,p])=>go(r,p)", [r, prm]); pg.wait_for_timeout(250)
             back_patterns[r] = pg.evaluate("""()=>{
               const btns=[...document.querySelectorAll('#page [data-action="go-back"], #page [data-action^="back-"], #page .jb-icon-btn[data-action="navigate"], #page .subpage-back-row, #page .subpage-back')];

@@ -296,11 +296,11 @@ function renderDemo() {
       news: '<rect x="4" y="3" width="16" height="18" rx="2"/><path class="nav-cut" d="M8 8h8M8 12h8M8 16h5"/>',
       home: '<path d="M2.5 10.5 12 3l9.5 7.5-1.4 1.6-1.1-.9V20a1 1 0 0 1-1 1h-4v-6h-4v6H6a1 1 0 0 1-1-1v-8.8l-1.1.9Z"/>',
       chatbot: '<path d="M18.5 4.2c4 3.5 2.6 10-1.5 14s-9.7 4.6-13 1.3S2.1 9.7 6.1 5.7s8.9-4.5 12.4-1.5Z"/><path class="nav-cut" d="M17.8 4.6c-6.5 1.3-3.5 10.6-12.6 14.5"/>',
-      more: '<circle cx="12" cy="7.5" r="4.2"/><path d="M4 20a8 8 0 0 1 16 0v1H4Z"/>'
+      more: '<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>'
     };
     const parent = ROUTE_PARENTS[state.route];
     const activeRoute = sections.includes(state.route) ? state.route : (sections.includes(parent) ? parent : 'more');
-    const labels = { tickets: tr('Phiếu', 'Cases'), news: S.nav.news, home: S.nav.home, chatbot: S.nav.chatbot, more: tr('Cá nhân', 'Me') };
+    const labels = { tickets: tr('Phiếu', 'Cases'), news: S.nav.news, home: S.nav.home, chatbot: S.nav.chatbot, more: tr('Tiện ích', 'More') };
     const openTicketCount = (typeof visibleTickets === 'function' && currentUser())
       ? visibleTickets().filter(t => t.status !== 'done').length
       : 0;
@@ -308,11 +308,11 @@ function renderDemo() {
       <nav class="tabbar" aria-label="${S.menu}" data-active-index="${sections.indexOf(activeRoute)}">
         ${sections.map(route => {
           const active = activeRoute === route;
-          const glyph = active ? `<svg class="icon nav-solid" viewBox="0 0 24 24" aria-hidden="true">${solidIcons[route]}</svg>` : icon(route === 'more' ? 'user' : NAV_ICONS[route], 'sm');
+          const glyph = active ? `<svg class="icon nav-solid" viewBox="0 0 24 24" aria-hidden="true">${solidIcons[route]}</svg>` : icon(route === 'more' ? 'more' : NAV_ICONS[route], 'sm');
           const badgeHtml = route === 'tickets' && openTicketCount > 0
             ? `<span class="tab-badge num" aria-label="${openTicketCount} ${esc(tr('phiếu mở', 'open cases'))}">${openTicketCount > 99 ? '99+' : openTicketCount}</span>`
             : '';
-          return `<a class="tab-item${active ? ' active' : ''}" href="#${route}" aria-label="${esc(labels[route])}"${active ? ' aria-current="page"' : ''}>${glyph}${badgeHtml}<span>${esc(labels[route])}</span></a>`;
+          return `<a class="tab-item${active ? ' active' : ''}" href="#${route}" aria-label="${esc(labels[route])}"${active ? ` aria-current="${state.route === route ? 'page' : 'location'}"` : ''}>${glyph}${badgeHtml}<span>${esc(labels[route])}</span></a>`;
         }).join('')}
       </nav>
     `;
