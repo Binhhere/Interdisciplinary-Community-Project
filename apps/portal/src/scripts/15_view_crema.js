@@ -269,7 +269,7 @@ function renderCrema(convIdParam) {
       <main class="crema-canvas" aria-label="${esc(tr('Khung hội thoại trợ lý Crema', 'Crema Assistant Chat'))}">
         <header class="crema-canvas-topbar between items-center">
           <div class="row gap12 items-center">
-            <button type="button" class="icon-btn sm canvas-sidebar-toggle" data-action="toggle-crema-sidebar" title="${esc(tr('Mở / Đóng thanh bên lịch sử', 'Toggle history sidebar'))}" aria-label="${esc(tr('Thanh bên lịch sử', 'History sidebar'))}">
+            <button type="button" class="icon-btn sm canvas-sidebar-toggle" data-action="toggle-crema-sidebar" title="${esc(tr('Thanh bên lịch sử', 'Toggle history sidebar'))}" aria-label="${esc(tr('Thanh bên lịch sử', 'History sidebar'))}">
               ${icon('menu', 'sm')}
             </button>
             <div class="canvas-title-group row gap8 items-center">

@@ -1,6 +1,6 @@
 <template>
   <div class="save-box">
-    <Button class="btn-top-clear" title="Tạo mới / Xóa trắng bảng vẽ" @click="beforeClear">
+    <Button class="btn-top-clear" title="Xóa trắng bảng vẽ" @click="beforeClear">
       <Icon type="md-refresh" size="14" />
       <span>Xóa trắng</span>
     </Button>

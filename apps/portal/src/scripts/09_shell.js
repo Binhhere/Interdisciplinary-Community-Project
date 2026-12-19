@@ -168,7 +168,7 @@ function renderDemo() {
             <span class="morph-drop-ico">${icon('ticket','md')}</span>
             <div class="morph-drop-copy">
               <strong>${esc(tr('Đính kèm tạo Phiếu HR', 'Attach to new HR Case'))}</strong>
-              <small>${esc(tr('Tự động mở biểu mẫu gửi yêu cầu / khiếu nại và gắn sẵn tệp', 'Open request or complaint form with file pre-attached'))}</small>
+              <small>${esc(tr('Tự động mở biểu mẫu gửi yêu cầu và gắn sẵn tệp', 'Open request or complaint form with file pre-attached'))}</small>
             </div>
           </div>
           <div class="morph-drop-zone is-crema" data-drop-zone="crema">

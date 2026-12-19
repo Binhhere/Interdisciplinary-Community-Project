@@ -53,7 +53,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
       change_status: en ? 'Status changed' : 'Chuyển trạng thái',
       request_info: en ? 'Requested info' : 'Yêu cầu bổ sung',
       reject: en ? 'Application rejected' : 'Từ chối hồ sơ',
-      confirm_success: en ? 'Probation confirmed / Completed' : 'Xác nhận đạt thử việc / Hoàn tất'
+      confirm_success: en ? 'Probation confirmed' : 'Xác nhận đạt thử việc'
     };
     return map[act] || act || (en ? 'Updated' : 'Cập nhật');
   }

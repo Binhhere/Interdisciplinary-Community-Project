@@ -727,7 +727,7 @@ function renderSettingsPage(tabParam) {
               </section>
 
               <section class="settings-subsection">
-                <div class="setting-label">${tr('Ngôn ngữ / Language', 'Language / Ngôn ngữ')}</div>
+                <div class="setting-label">${tr('Ngôn ngữ', 'Language')}</div>
                 <div class="mode-segmented">
                   <button type="button" class="mode-tab ${Settings.get('lang')!=='en'?'active':''}" data-action="set-pref" data-key="lang" data-val="vi">Tiếng Việt</button>
                   <button type="button" class="mode-tab ${Settings.get('lang')==='en'?'active':''}" data-action="set-pref" data-key="lang" data-val="en">English</button>
@@ -754,15 +754,15 @@ function renderSettingsPage(tabParam) {
         case 'rbac': {
           if (!u) return `<p class="muted">${esc(tr('Vui lòng đăng nhập để xem ma trận phân quyền.', 'Please sign in to inspect role permissions.'))}</p>`;
           const roleRows = isEn() ? [
-            { role: 'EMPLOYEE_FACTORY / ENGINEER', label: 'Plant Engineer / Maintenance Engineer', tickets: 'Create & view own cases', anon: 'Submit & track via #HR-XXXX', news: 'Read published news', recruit: 'Apply & refer', crema: 'Q&A & view Library', social: 'Send cards & wishes' },
-            { role: 'HR_HANDLER', label: 'HR Specialist', tickets: 'Process, triage & route', anon: 'Strictly isolated / blocked', news: 'Draft (await approval)', recruit: 'Manage all applications', crema: 'Upload docs & FAQ Backlog', social: 'Send cards & wishes' },
+            { role: 'EMPLOYEE_FACTORY', label: 'Plant Engineer', tickets: 'Create & view own cases', anon: 'Submit & track via #HR-XXXX', news: 'Read published news', recruit: 'Apply & refer', crema: 'Q&A & view Library', social: 'Send cards & wishes' },
+            { role: 'HR_HANDLER', label: 'HR Specialist', tickets: 'Process, triage & route', anon: 'Strictly isolated', news: 'Draft (await approval)', recruit: 'Manage all applications', crema: 'Upload docs & FAQ Backlog', social: 'Send cards & wishes' },
             { role: 'HR_MANAGER', label: 'HR Manager', tickets: 'Full access & SLA Reports', anon: 'Handle & confidential audit', news: 'Draft + Approve HR/All news', recruit: 'Manage & post openings', crema: 'Upload docs & FAQ Backlog', social: 'Moderate Recognition Wall' },
             { role: 'GENERAL_DIRECTOR', label: 'General Director', tickets: 'Oversight & SLA Reports', anon: 'Oversight & handle reports', news: 'Approve all + Sign urgent', recruit: 'View overview & stats', crema: 'Upload docs & FAQ Backlog', social: 'Moderate & Reports' },
-            { role: 'DEPT_MANAGER', label: 'Dept Manager (Prod / HSE / Eng / QA)', tickets: 'View & receive routed dept cases', anon: 'Strictly isolated / blocked', news: 'Draft + Approve dept news', recruit: 'View referred candidates', crema: 'Q&A & view Library', social: 'Moderate & Dept reports' },
+            { role: 'DEPT_MANAGER', label: 'Dept Manager (Prod / HSE / Eng / QA)', tickets: 'View & receive routed dept cases', anon: 'Strictly isolated', news: 'Draft + Approve dept news', recruit: 'View referred candidates', crema: 'Q&A & view Library', social: 'Moderate & Dept reports' },
             { role: 'DIGITAL_ADMIN', label: 'Digital Admin (Comms)', tickets: 'Create & view own cases', anon: 'Submit & track via #HR-XXXX', news: 'Draft only (no self-approval)', recruit: 'Apply & refer', crema: 'Q&A & view Library', social: 'Send cards & wishes' },
-            { role: 'SUPER_ADMIN', label: 'IT System Administrator', tickets: 'Create & view own cases', anon: 'Strictly isolated / blocked', news: 'Read published news', recruit: 'Apply & refer', crema: 'Q&A & view Library', social: 'Provision accounts & Reset flags' }
+            { role: 'SUPER_ADMIN', label: 'IT System Administrator', tickets: 'Create & view own cases', anon: 'Strictly isolated', news: 'Read published news', recruit: 'Apply & refer', crema: 'Q&A & view Library', social: 'Provision accounts & Reset flags' }
           ] : [
-            { role: 'EMPLOYEE_FACTORY / ENGINEER', label: 'Kỹ sư nhà máy / Kỹ sư bảo trì', tickets: 'Tạo & xem phiếu của mình', anon: 'Chỉ gửi & tra mã #HR-XXXX', news: 'Xem tin đã xuất bản', recruit: 'Ứng tuyển & giới thiệu', crema: 'Hỏi đáp & xem Thư viện', social: 'Gửi thiệp & chúc sinh nhật' },
+            { role: 'EMPLOYEE_FACTORY', label: 'Kỹ sư nhà máy', tickets: 'Tạo & xem phiếu của mình', anon: 'Chỉ gửi & tra mã #HR-XXXX', news: 'Xem tin đã xuất bản', recruit: 'Ứng tuyển & giới thiệu', crema: 'Hỏi đáp & xem Thư viện', social: 'Gửi thiệp & chúc sinh nhật' },
             { role: 'HR_HANDLER', label: 'Chuyên viên HR', tickets: 'Thụ lý, phân loại & điều phối', anon: 'Bị chặn cô lập hoàn toàn', news: 'Soạn thảo (chờ duyệt)', recruit: 'Quản lý toàn bộ hồ sơ', crema: 'Nạp tài liệu & FAQ Backlog', social: 'Gửi thiệp & chúc sinh nhật' },
             { role: 'HR_MANAGER', label: 'Trưởng phòng HR', tickets: 'Toàn quyền & Báo cáo SLA', anon: 'Thụ lý & Báo cáo bảo mật', news: 'Soạn + Duyệt tin HR / Toàn NM', recruit: 'Quản lý & mở vị trí tuyển', crema: 'Nạp tài liệu & FAQ Backlog', social: 'Kiểm duyệt Tường tri ân' },
             { role: 'GENERAL_DIRECTOR', label: 'Tổng Giám đốc', tickets: 'Giám sát & Báo cáo SLA/Cấp 3', anon: 'Giám sát & xử lý bảo mật', news: 'Duyệt mọi tin + Ký tin Khẩn', recruit: 'Xem tổng quan & thống kê', crema: 'Nạp tài liệu & FAQ Backlog', social: 'Kiểm duyệt & Báo cáo' },

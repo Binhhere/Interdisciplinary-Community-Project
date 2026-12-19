@@ -127,7 +127,7 @@ function newsListForTab(tab) {return visibleNews().filter(n=>tab==='archive'?eff
 
     return `
       <div class="news-page-container">
-        ${canCompose ? `<div class="news-top-actions mb16 row gap10 wrap" style="display:flex;justify-content:flex-end">${canReviewQueue ? `<button type="button" class="btn ${view === 'pending' ? 'primary' : 'ghost'}" data-action="set-news-view" data-view="${view === 'pending' ? 'active' : 'pending'}">${icon('shield','sm')} <span>${tr('Chờ duyệt / Cần chỉnh sửa', 'Pending Approval / Revisions')}</span> <span class="badge ${pendingApproveCount > 0 ? 'st-amber' : 'neutral'} num">${pendingItems.length}</span></button>` : ''}<button type="button" class="btn primary" data-action="compose-news">${icon('plus','sm')} ${tr('Soạn bản tin', 'Compose News')}</button></div>` : (canReviewQueue ? `<div class="news-top-actions mb16" style="display:flex;justify-content:flex-end"><button type="button" class="btn ${view === 'pending' ? 'primary' : 'ghost'}" data-action="set-news-view" data-view="${view === 'pending' ? 'active' : 'pending'}">${icon('shield','sm')} <span>${tr('Chờ duyệt / Cần chỉnh sửa', 'Pending Approval / Revisions')}</span> <span class="badge ${pendingApproveCount > 0 ? 'st-amber' : 'neutral'} num">${pendingItems.length}</span></button></div>` : '')}
+        ${canCompose ? `<div class="news-top-actions mb16 row gap10 wrap" style="display:flex;justify-content:flex-end">${canReviewQueue ? `<button type="button" class="btn ${view === 'pending' ? 'primary' : 'ghost'}" data-action="set-news-view" data-view="${view === 'pending' ? 'active' : 'pending'}">${icon('shield','sm')} <span>${tr('Chờ duyệt', 'Pending Approval')}</span> <span class="badge ${pendingApproveCount > 0 ? 'st-amber' : 'neutral'} num">${pendingItems.length}</span></button>` : ''}<button type="button" class="btn primary" data-action="compose-news">${icon('plus','sm')} ${tr('Soạn bản tin', 'Compose News')}</button></div>` : (canReviewQueue ? `<div class="news-top-actions mb16" style="display:flex;justify-content:flex-end"><button type="button" class="btn ${view === 'pending' ? 'primary' : 'ghost'}" data-action="set-news-view" data-view="${view === 'pending' ? 'active' : 'pending'}">${icon('shield','sm')} <span>${tr('Chờ duyệt', 'Pending Approval')}</span> <span class="badge ${pendingApproveCount > 0 ? 'st-amber' : 'neutral'} num">${pendingItems.length}</span></button></div>` : '')}
 
         ${urgent && view === 'active' ? `
           <section class="emergency safety-stripe mb20" aria-label="${esc(tr('Thông báo khẩn từ Ban Giám đốc', 'Urgent Notice from Executive Board'))}">
@@ -414,7 +414,7 @@ function newsListForTab(tab) {return visibleNews().filter(n=>tab==='archive'?eff
             <!-- 2-col: docNo & kicker -->
             <div class="grid col2 gap16">
               <div class="field">
-                <label for="news-docNo">${tr('Mã số văn bản (docNo / code)', 'Document Number (docNo / code)')}</label>
+                <label for="news-docNo">${tr('Mã số văn bản', 'Document Number')}</label>
                 <input id="news-docNo" name="docNo" type="text" placeholder="${esc(tr('Ví dụ: TB-TGĐ-2026/118, TB-HSE-2026/89', 'e.g. GD-2026/118, HSE-2026/89'))}" value="${esc(old?.docNo || '')}">
               </div>
               <div class="field">
@@ -431,7 +431,7 @@ function newsListForTab(tab) {return visibleNews().filter(n=>tab==='archive'?eff
 
             <!-- Lead / Standfirst / Summary -->
             <div class="field">
-              <label for="news-lead">${tr('Đoạn dẫn nhập / Tóm tắt (lead / standfirst)', 'Lead Summary')} <span style="color:#DC2626">*</span></label>
+              <label for="news-lead">${tr('Tóm tắt', 'Lead Summary')} <span style="color:#DC2626">*</span></label>
               <textarea id="news-lead" name="lead" rows="2" placeholder="${esc(tr('Tóm tắt cô đọng 1-2 câu mở đầu cho bài viết...', 'Concise 1–2 sentence opening summary...'))}" required>${esc(old?.lead || old?.summary || '')}</textarea>
             </div>
 
@@ -457,7 +457,7 @@ function newsListForTab(tab) {return visibleNews().filter(n=>tab==='archive'?eff
 
             <!-- Pullquote / Highlight Quote -->
             <div class="field">
-              <label for="news-pull">${tr('Trích dẫn nổi bật (pull / quote)', 'Pull Quote / Highlight')}</label>
+              <label for="news-pull">${tr('Trích dẫn nổi bật', 'Pull Quote')}</label>
               <input id="news-pull" name="pull" type="text" placeholder="${esc(tr('Câu nói nổi bật, slogan hoặc thông điệp nhấn mạnh...', 'Key quote, slogan, or highlighted takeaway...'))}" value="${esc(old?.pull || old?.quote || '')}">
             </div>
 

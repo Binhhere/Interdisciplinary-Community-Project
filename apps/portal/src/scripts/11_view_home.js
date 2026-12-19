@@ -763,7 +763,7 @@ function renderHome() {
         return `
           <div class="dashboard-widget ${cls}">
             <div class="dashboard-widget-header">
-              <h3>${icon('lock','sm')} ${tr('Khiếu nại bảo mật / Ẩn danh', 'Confidential & Anonymous Reports')}</h3>
+              <h3>${icon('lock','sm')} ${tr('Khiếu nại ẩn danh', 'Confidential & Anonymous Reports')}</h3>
               <button type="button" class="btn ghost" style="min-height:28px;padding:2px 10px;font-size:11px" data-action="navigate" data-route="tickets">${S.common.view}</button>
             </div>
             <div class="dashboard-widget-body stack gap10" style="padding:14px 16px">

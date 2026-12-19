@@ -4,7 +4,7 @@ function searchData(query,u=currentUser(),data=db) {
     const q=normalize(query);
     const matches=x=>!q||normalize(x).includes(q);
     const quickActions = [
-      { kind: 'action', id: 'create-ticket', title: tr('Tạo phiếu khiếu nại / thắc mắc HR', 'Submit HR inquiry or complaint'), subtitle: tr('Gửi yêu cầu bảo mật có tên hoặc ẩn danh', 'Submit a named or confidential request'), icon: 'plus' },
+      { kind: 'action', id: 'create-ticket', title: tr('Tạo phiếu liên hệ HR', 'Submit HR inquiry or complaint'), subtitle: tr('Gửi yêu cầu bảo mật có tên hoặc ẩn danh', 'Submit a named or confidential request'), icon: 'plus' },
       { kind: 'action', id: 'lookup-anon', title: tr('Tra cứu tiến độ sự vụ ẩn danh', 'Track anonymous case status'), subtitle: tr('Nhập mã phiếu (VD: #HR-0010) để theo dõi', 'Enter Case ID (e.g. HR-0412) to track'), icon: 'search' },
       { kind: 'action', id: 'send-kudo', title: tr('Gửi thiệp tri ân đồng nghiệp', 'Send colleague appreciation card'), subtitle: tr('Ghi nhận đóng góp, an toàn & sáng kiến Kaizen', 'Recognize teamwork, safety & Kaizen ideas'), icon: 'heartHand' },
       { kind: 'action', id: 'ask-crema', title: tr('Hỏi trợ lý HSE Crema AI', 'Ask Crema AI Safety Assistant'), subtitle: tr('Tra cứu quy định PPE, PCCC, LOTO 24/7', 'Look up PPE, fire safety & LOTO rules 24/7'), icon: 'bot' }

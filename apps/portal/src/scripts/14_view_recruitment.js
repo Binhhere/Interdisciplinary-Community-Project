@@ -79,7 +79,7 @@ function rewardLabel(a) {
           : stateCls === 'warning'
             ? tr('Chờ bổ sung', 'Awaiting docs')
             : stateCls === 'rejected'
-              ? tr('Dừng / Từ chối', 'Stopped / Rejected')
+              ? tr('Từ chối', 'Rejected')
               : tr('Chưa đến', 'Pending');
       return `
         <div class="pipeline-step-node ${stateCls}" title="${esc(step.label)}: ${esc(tipStatus)}">
@@ -579,7 +579,7 @@ function rewardLabel(a) {
       const filterChips = [
         { key: 'all', label: S.common.all, count: jobs.length },
         { key: 'open', label: tr('Đang mở', 'Open'), count: openCount },
-        { key: 'closed', label: tr('Đã đóng / Hết hạn', 'Closed / Expired'), count: jobs.length - openCount }
+        { key: 'closed', label: tr('Đã đóng', 'Closed'), count: jobs.length - openCount }
       ];
       return `
         <div class="m-page ${canPostJob ? 'm-has-fab' : ''}">
@@ -687,7 +687,7 @@ function rewardLabel(a) {
               <span class="stage-dot" style="background:#16A34A"></span><span>${tr('Đang tuyển', 'Hiring')}</span><span class="stage-count num">${openCount}</span>
             </button>
             <button type="button" class="stage-filter-pill ${jobFilter==='closed'?'active':''}" data-action="set-job-status-filter" data-status="closed">
-              <span class="stage-dot" style="background:#64748B"></span><span>${tr('Đã đóng / Hết hạn', 'Closed / Expired')}</span><span class="stage-count num">${jobs.length - openCount}</span>
+              <span class="stage-dot" style="background:#64748B"></span><span>${tr('Đã đóng', 'Closed')}</span><span class="stage-count num">${jobs.length - openCount}</span>
             </button>
             ${renderDeptFilterSelect(jobs, deptFilter)}
           </div>
@@ -1382,7 +1382,7 @@ function rewardLabel(a) {
             </div>
             <p class="muted mt8">${esc(tx(job.description))}</p>
             <dl class="detail-facts mt20">
-              <dt>${tr('Phân xưởng / Bộ phận', 'Department')}</dt><dd>${esc(tx(job.department))}</dd>
+              <dt>${tr('Bộ phận', 'Department')}</dt><dd>${esc(tx(job.department))}</dd>
               <dt>${tr('Thời gian làm việc', 'Work Schedule')}</dt><dd>${esc(tx(job.schedule))}</dd>
               <dt>${esc(S.recruitment.field)}</dt><dd>${esc(tx(job.field || tr('Vận hành & Kỹ thuật nhà máy', 'Plant Operations & Engineering')))}</dd>
               <dt>${esc(S.recruitment.workLocation)}</dt><dd>${esc(tx(job.workLocation || 'KCN Protrade, Bến Cát'))}</dd>
@@ -1623,7 +1623,7 @@ function rewardLabel(a) {
                 <input name="title" id="new-job-title" placeholder="${esc(tr('VD: Kỹ sư vận hành máy sấy thăng hoa', 'e.g. Freeze-Drying Systems Engineer'))}" maxlength="120" required>
               </div>
               <div class="field">
-                <label for="new-job-dept">${tr('Phân xưởng / Bộ phận', 'Department')}</label>
+                <label for="new-job-dept">${tr('Bộ phận', 'Department')}</label>
                 <select name="department" id="new-job-dept">
                   <option value="Sấy lạnh">${esc(tx('Sấy lạnh'))}</option>
                   <option value="Đóng gói">${esc(tx('Đóng gói'))}</option>
@@ -1692,7 +1692,7 @@ function rewardLabel(a) {
             </div>
             <div class="form-grid">
               <div class="field">
-                <label for="new-job-dept">${tr('Phân xưởng / Bộ phận', 'Department')}</label>
+                <label for="new-job-dept">${tr('Bộ phận', 'Department')}</label>
                 <select name="department" id="new-job-dept">
                   <option value="Sấy lạnh">${esc(tx('Sấy lạnh'))}</option>
                   <option value="Đóng gói">${esc(tx('Đóng gói'))}</option>
@@ -1912,7 +1912,7 @@ async function submitApplication(form) {
           ${btn('Yêu cầu bổ sung', 'recruit-req-info', 'clock', '', `data-id="${a.id}"`)}
           ${btn('Từ chối', 'recruit-reject-modal', 'close', 'danger', `data-id="${a.id}"`)}
           ${btn('Chuyển trạng thái', 'recruit-change-status-modal', 'arrow', '', `data-id="${a.id}"`)}
-          ${btn('Xác nhận / Hoàn tất', 'recruit-confirm-success', 'checkCircle', 'primary', `data-id="${a.id}"`)}
+          ${btn('Hoàn tất', 'recruit-confirm-success', 'checkCircle', 'primary', `data-id="${a.id}"`)}
         `;
       }
     }
@@ -2012,7 +2012,7 @@ async function submitApplication(form) {
     const a=db.applications.find(x=>x.id===id);if(!a||!recruiter(currentUser()))return toast(S.common.denied,true);
     setModal(tr('Yêu cầu bổ sung hồ sơ', 'Request Additional Info'), `
       <form id="recruit-req-info-form" data-id="${id}" novalidate>
-        <p class="small muted mb16">${tr(`Hồ sơ: <strong>${esc(a.candidate)}</strong> sẽ được chuyển sang trạng thái <strong>Chờ bổ sung</strong>.`, `Application: <strong>${esc(tx(a.candidate))}</strong> will move to <strong>Awaiting CV / Info</strong>.`)}</p>
+        <p class="small muted mb16">${tr(`Hồ sơ: <strong>${esc(a.candidate)}</strong> sẽ được chuyển sang trạng thái <strong>Chờ bổ sung</strong>.`, `Application: <strong>${esc(tx(a.candidate))}</strong> will move to <strong>Awaiting info</strong>.`)}</p>
         <div class="field">
           <label for="req-info-note">${tr('Nội dung cần bổ sung', 'Required details')} <span class="danger">*</span></label>
           <textarea id="req-info-note" name="note" rows="3" placeholder="${esc(tr('Ví dụ: Vui lòng bổ sung CV định dạng PDF hoặc giấy khám sức khỏe...', 'e.g. Please upload PDF CV or health certificate...'))}" required></textarea>
@@ -2289,7 +2289,7 @@ async function submitApplication(form) {
                 ${inlineMode === 'status' ? `
                   <form id="recruit-change-status-form" data-id="${a.id}" class="panel panel-pad stack gap10 mt12" novalidate>
                     <div class="field"><label for="recruit-new-status">${tr('Trạng thái mới', 'New status')}</label><select name="status" id="recruit-new-status">${RECRUIT_STATUSES.filter(s => ['start','active','waiting'].includes(s.type)).map(s => `<option value="${s.id}" ${s.id===st.id?'selected':''}>${s.label}</option>`).join('')}</select></div>
-                    <div class="field"><label for="recruit-status-note">${tr('Ghi chú', 'Note')}</label><input name="note" id="recruit-status-note" placeholder="${esc(tr('Lịch hẹn / đánh giá...', 'Schedule / evaluation...'))}"></div>
+                    <div class="field"><label for="recruit-status-note">${tr('Ghi chú', 'Note')}</label><input name="note" id="recruit-status-note" placeholder="${esc(tr('Lịch hẹn...', 'Schedule...'))}"></div>
                     <button type="submit" class="btn primary">${tr('Lưu cập nhật', 'Save Update')}</button>
                   </form>
                 ` : ''}
