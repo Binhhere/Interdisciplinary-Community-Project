@@ -15070,6 +15070,87 @@ body[data-route="wish"] .message { border-inline-start: 3px solid var(--tan); }
 #page[data-route="settings"] .setting-switch[role="switch"]::before {
   content: ""; position: absolute; inset-inline: -3px; inset-block: min(0px,calc((100% - 44px)/2));
 }
+
+/* Flat, opaque settings surfaces on phone and tablet. Override the legacy mesh,
+   which is important, only while this route is open. */
+html:is([data-mobile="true"],[data-shell="tablet"]) #content-scroll[data-route="settings"] {
+  background-color: color-mix(in srgb, var(--page) 93%, var(--ink)) !important;
+  background-image: none !important;
+  --setting-divider: color-mix(in srgb, var(--line) 75%, var(--muted));
+  --setting-help: color-mix(in srgb, var(--muted) 75%, var(--ink));
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] :is(.m-sub-body,.settings-content) {
+  display: grid; align-content: start; gap: 16px;
+}
+:where(html[data-mobile="true"]) #page[data-route="settings"] .m-sub-body { padding: 16px 14px 24px; }
+:where(html[data-shell="tablet"]) #page[data-route="settings"] .settings-content {
+  min-height: 0; padding: 0; background: transparent !important;
+  border: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+:where(html[data-shell="tablet"]) #page[data-route="settings"] .settings-nav {
+  background: var(--surface) !important; box-shadow: none !important;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group {
+  min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--setting-divider);
+  border-radius: 14px; background: var(--surface);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group-title {
+  gap: 10px; margin-bottom: 8px; font-size: var(--fs-h2); font-weight: var(--fw-extrabold);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group-title > .icon {
+  width: 32px; height: 32px; padding: 7px; flex: 0 0 32px;
+  border-radius: 8px; background: var(--st-amber-bg); color: var(--st-amber-fg);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] :is(.setting-desc,.settings-group-desc) {
+  font-size: var(--fs-label); line-height: var(--lh-normal); color: var(--setting-help);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group-desc { margin-bottom: 12px; }
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group > .setting-row {
+  gap: 12px; min-height: 62px; padding: 10px 0; border-block-start: 1px solid var(--setting-divider);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .setting-control label.check {
+  width: 44px; min-width: 44px; height: 44px; justify-content: center; margin-inline-end: -5px;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .setting-control label.check input {
+  width: 20px; height: 20px; margin: 0; accent-color: var(--primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group input[type="range"] {
+  display: block; min-height: 44px; margin-block: 0; accent-color: var(--primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .setting-switch[role="switch"] {
+  display: grid; align-items: center; width: 44px; height: 44px; padding: 2px;
+  border-radius: 8px; background: none;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .setting-switch[role="switch"]::before {
+  inset: 10px 0; border-radius: 12px; background: var(--muted);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .setting-switch[aria-checked="true"]::before {
+  background: var(--primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .setting-switch .switch-dot {
+  position: relative; background: var(--white);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group > .notice {
+  padding: 12px; border: 1px solid var(--setting-divider); border-inline-start-width: 4px;
+  border-inline-start-color: var(--primary); border-radius: 8px; line-height: var(--lh-normal);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group:has([data-action="toggle-notify-pref"]) > .notice {
+  margin: 6px 0 12px; border-color: var(--st-amber-bd); border-inline-start-color: var(--st-amber-fg);
+  background: var(--st-amber-bg); color: var(--st-amber-fg);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .btn {
+  min-height: 44px; white-space: normal; text-align: start;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .mode-tab.active {
+  background: var(--primary); color: var(--on-primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .theme-preview-card {
+  border-color: var(--setting-divider); background: var(--surface);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-group .theme-preview-card.active {
+  border-color: var(--primary); box-shadow: inset 3px 0 var(--primary); background: var(--soft);
+}
+
 #page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"],[data-route="password"],[data-route="provision-new"]) .field > label {
   font-size: var(--fs-label); line-height: var(--lh-snug); font-weight: var(--fw-semibold); color: var(--ink);
 }
@@ -15146,6 +15227,56 @@ body[data-route="wish"] .message { border-inline-start: 3px solid var(--tan); }
 }
 :is(.morph-tray-panel,#mobile-notification-panel) .notification-item > svg {
   flex: 0 0 auto;
+}
+
+/* Quieter account entry: use shape and spacing rather than a high-contrast frame. */
+.topnav .morph-profile-wrap > .profile {
+  min-height: 44px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--white) 6%, transparent);
+  border-radius: 999px;
+}
+.topnav .morph-profile-wrap > .profile:hover,
+.topnav .morph-profile-wrap:has(.profile-popover) > .profile {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--white) 14%, transparent);
+}
+.topnav .morph-profile-wrap > .profile:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+.topnav .profile-popover.morph-tray-panel {
+  padding: 8px;
+  border-radius: 20px;
+  max-width: calc(100vw - 28px);
+}
+.topnav .profile-popover-item {
+  min-height: 44px;
+  border-radius: 12px;
+}
+html[data-mobile="true"] .mobile-more .mobile-profile-hero {
+  min-height: 124px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 12px;
+  background: var(--deep);
+}
+html[data-mobile="true"] .mobile-more .mobile-profile-shade {
+  background: linear-gradient(90deg, rgb(15 23 42 / 86%), rgb(15 23 42 / 42%));
+}
+html[data-mobile="true"] .mobile-more .mobile-profile-hero .avatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 76%);
+  box-shadow: none;
+}
+html[data-mobile="true"] .mobile-more .m-more-identity {
+  align-self: flex-end;
+  padding-block-end: 2px;
 }
 
 </style>
@@ -23627,7 +23758,10 @@ function newsListForTab(tab, user = currentUser()) {
     const isPending = n.status === 'pending';
     const isRejected = n.status === 'rejected';
     const canYouApprove = isPending && canApproveNews(n, u);
-    const imgUrl = newsImageSource(n.image);
+    const explicitCover = newsImageSource(n.image);
+    // Keep the familiar local building illustration in the approval queue.
+    const pendingCover = isPending ? 'ild.png' : '';
+    const imgUrl = explicitCover || pendingCover;
     const kind = getArticleKind(n);
     const cover = kind === 'rule' ? ['rule', 'file', tr('Quy chế', 'Policy')]
       : kind === 'action' ? ['action', 'shield', tr('Chỉ thị', 'Directive')]
@@ -23642,7 +23776,7 @@ function newsListForTab(tab, user = currentUser()) {
       <article class="story ${expired ? 'expired' : ''}" data-action="open-news" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(dispTitle)}">
         <div class="story-cover" data-cover-kind="${cover[0]}" aria-hidden="true">
           <div class="story-cover-type"><span>${icon(cover[1], 'lg')}</span><small>${esc(cover[2])}</small></div>
-          ${imgUrl ? `<img class="story-image" src="${esc(imgUrl)}" alt="" loading="lazy" onerror="this.hidden=true;">` : ''}
+          ${imgUrl ? `<img class="story-image" src="${esc(imgUrl)}" alt="" loading="lazy"${explicitCover && pendingCover ? ` data-fallback="${pendingCover}"` : ''} onerror="const fallback=this.dataset.fallback;if(fallback){delete this.dataset.fallback;this.src=fallback;}else{this.hidden=true;}">` : ''}
         </div>
         <div class="story-body">
           ${isPending ? `<span class="badge st-amber mb8">${icon('clock','xs')} ${canYouApprove ? tr('CHỜ BẠN PHÊ DUYỆT', 'AWAITING YOUR APPROVAL') : tr('CHỜ PHÊ DUYỆT', 'PENDING APPROVAL')}</span>` : ''}

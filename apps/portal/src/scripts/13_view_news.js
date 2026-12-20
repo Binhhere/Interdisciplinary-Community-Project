@@ -423,7 +423,10 @@ function newsListForTab(tab, user = currentUser()) {
     const isPending = n.status === 'pending';
     const isRejected = n.status === 'rejected';
     const canYouApprove = isPending && canApproveNews(n, u);
-    const imgUrl = newsImageSource(n.image);
+    const explicitCover = newsImageSource(n.image);
+    // Keep the familiar local building illustration in the approval queue.
+    const pendingCover = isPending ? 'ild.png' : '';
+    const imgUrl = explicitCover || pendingCover;
     const kind = getArticleKind(n);
     const cover = kind === 'rule' ? ['rule', 'file', tr('Quy chế', 'Policy')]
       : kind === 'action' ? ['action', 'shield', tr('Chỉ thị', 'Directive')]
@@ -438,7 +441,7 @@ function newsListForTab(tab, user = currentUser()) {
       <article class="story ${expired ? 'expired' : ''}" data-action="open-news" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(dispTitle)}">
         <div class="story-cover" data-cover-kind="${cover[0]}" aria-hidden="true">
           <div class="story-cover-type"><span>${icon(cover[1], 'lg')}</span><small>${esc(cover[2])}</small></div>
-          ${imgUrl ? `<img class="story-image" src="${esc(imgUrl)}" alt="" loading="lazy" onerror="this.hidden=true;">` : ''}
+          ${imgUrl ? `<img class="story-image" src="${esc(imgUrl)}" alt="" loading="lazy"${explicitCover && pendingCover ? ` data-fallback="${pendingCover}"` : ''} onerror="const fallback=this.dataset.fallback;if(fallback){delete this.dataset.fallback;this.src=fallback;}else{this.hidden=true;}">` : ''}
         </div>
         <div class="story-body">
           ${isPending ? `<span class="badge st-amber mb8">${icon('clock','xs')} ${canYouApprove ? tr('CHỜ BẠN PHÊ DUYỆT', 'AWAITING YOUR APPROVAL') : tr('CHỜ PHÊ DUYỆT', 'PENDING APPROVAL')}</span>` : ''}

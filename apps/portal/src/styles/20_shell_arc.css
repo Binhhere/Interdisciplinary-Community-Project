@@ -44,3 +44,53 @@
 :is(.morph-tray-panel,#mobile-notification-panel) .notification-item > svg {
   flex: 0 0 auto;
 }
+
+/* Quieter account entry: use shape and spacing rather than a high-contrast frame. */
+.topnav .morph-profile-wrap > .profile {
+  min-height: 44px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--white) 6%, transparent);
+  border-radius: 999px;
+}
+.topnav .morph-profile-wrap > .profile:hover,
+.topnav .morph-profile-wrap:has(.profile-popover) > .profile {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--white) 14%, transparent);
+}
+.topnav .morph-profile-wrap > .profile:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+.topnav .profile-popover.morph-tray-panel {
+  padding: 8px;
+  border-radius: 20px;
+  max-width: calc(100vw - 28px);
+}
+.topnav .profile-popover-item {
+  min-height: 44px;
+  border-radius: 12px;
+}
+html[data-mobile="true"] .mobile-more .mobile-profile-hero {
+  min-height: 124px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 12px;
+  background: var(--deep);
+}
+html[data-mobile="true"] .mobile-more .mobile-profile-shade {
+  background: linear-gradient(90deg, rgb(15 23 42 / 86%), rgb(15 23 42 / 42%));
+}
+html[data-mobile="true"] .mobile-more .mobile-profile-hero .avatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 76%);
+  box-shadow: none;
+}
+html[data-mobile="true"] .mobile-more .m-more-identity {
+  align-self: flex-end;
+  padding-block-end: 2px;
+}
