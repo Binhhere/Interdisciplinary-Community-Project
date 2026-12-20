@@ -447,4 +447,5 @@ const alignTo = (mode: string) => {
     transform: translateY(-50%) scale(0.94);
   }
 }
+@media(max-width:768px){.right-bar{position:absolute;right:0;top:0;width:min(320px,calc(100vw - 28px));height:100%;} .sidebar-toggle-btn.right-toggle{display:none;} .close-x-btn{min-height:44px;min-width:44px;}}
 </style>

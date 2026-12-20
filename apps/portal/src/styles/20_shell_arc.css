@@ -1,0 +1,46 @@
+/* Arc UI: login-centered, page-header, notification-center.
+   Keep iLD tokens, native controls, focus behavior and responsive shell. */
+@media (min-width: 769px) {
+  html:not([data-shell="mobile-landscape"]) .login-side {
+    background: var(--page);
+  }
+  html:not([data-shell="mobile-landscape"]) .login-form-wrap {
+    max-width: 460px;
+    padding: clamp(26px, 3.4vw, 46px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    box-shadow: 0 12px 32px -23px color-mix(in srgb, var(--deep) 50%, transparent);
+  }
+}
+
+.login-form label { margin-bottom: 8px; }
+.login-form :is(.login-select, #login-password.login-input) {
+  border-color: color-mix(in srgb, var(--line) 74%, var(--muted));
+}
+.login-form :is(.login-select, #login-password.login-input):focus {
+  border-color: var(--primary);
+}
+.overview-topics .overview-chart-header {
+  align-items: baseline;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--line);
+}
+.overview-topics .overview-chart-label { line-height: 1.4; }
+.m-engineer-home .m-kpi-btn:focus-visible,
+.morph-tray-panel .notification-item:focus-visible,
+#mobile-notification-panel .notification-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -3px;
+}
+:is(.morph-tray-panel,#mobile-notification-panel) .notification-item {
+  min-height: 52px;
+  align-items: center;
+}
+:is(.morph-tray-panel,#mobile-notification-panel) .notification-item > span:not(.demo-dot) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.morph-tray-panel,#mobile-notification-panel) .notification-item > svg {
+  flex: 0 0 auto;
+}

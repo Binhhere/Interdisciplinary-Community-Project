@@ -42,19 +42,20 @@ function renderLibraryPage() {
           <div class="m-pad" style="background:var(--surface);border-bottom:1px solid var(--line)">
             <div class="m-search-box" style="margin-bottom:0">
               <span class="m-search-ico">${icon('search', 'sm')}</span>
-              <input type="search" inputmode="search" placeholder="${esc(tr('Tìm theo tên hoặc mã tệp...', 'Search by title or code...'))}" aria-label="${esc(tr('Tìm quy chế', 'Search policies'))}" value="${esc(state.librarySearch||'')}" data-action="search-library">
+              <input type="search" inputmode="search" placeholder="${esc(tr('Tên hoặc mã văn bản', 'Title or document code'))}" aria-label="${esc(tr('Tìm quy chế', 'Search policies'))}" value="${esc(state.librarySearch||'')}" data-action="search-library">
             </div>
           </div>
           ${mChipStrip(chipItems, activeTab, 'set-library-tab', 'data-tab')}
           <div class="m-flat-list">
             ${displayed.length ? displayed.map(d => {
               const isExp = docStatus(d) === 'expired';
+              const isUpcoming = docStatus(d) === 'upcoming';
               return mFlatRow({
                 code: d.id,
                 title: tx(d.title),
                 metaLeft: `${tr('Hiệu lực:', 'Effective:')} ${dateLabel(d.effective)}`,
                 metaRight: `${tr('Hết hạn:', 'Expires:')} ${dateLabel(d.expires)}`,
-                badgeHtml: `<span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Hết hiệu lực', 'Expired') : tr('Còn hiệu lực', 'Active')}</span>`,
+                badgeHtml: `<span class="badge ${isExp?'st-red':(isUpcoming?'st-slate':'st-green')}">${icon(isExp?'lock':(isUpcoming?'clock':'checkCircle'),'xs')}${isExp?tr('Hết hiệu lực','Expired'):(isUpcoming?tr('Sắp có hiệu lực','Upcoming'):tr('Còn hiệu lực','Active'))}</span>`,
                 action: 'read-document',
                 id: d.id
               });
@@ -69,40 +70,38 @@ function renderLibraryPage() {
         <div class="panel panel-pad mb20">
           <div class="between wrap gap16 mb20">
             <div class="mode-segmented">
-              <button type="button" class="mode-tab ${activeTab==='all'?'active':''}" data-action="set-library-tab" data-tab="all">${S.common.all} (${allDocs.length})</button>
-              <button type="button" class="mode-tab ${activeTab==='valid'?'active':''}" data-action="set-library-tab" data-tab="valid">${tr('Còn hiệu lực', 'Active')} (${validDocs.length})</button>
-              <button type="button" class="mode-tab ${activeTab==='expired'?'active':''}" data-action="set-library-tab" data-tab="expired">${tr('Hết hiệu lực', 'Expired')} (${expiredDocs.length})</button>
+              <button type="button" class="mode-tab ${activeTab==='all'?'active':''}" aria-pressed="${activeTab==='all'}" data-action="set-library-tab" data-tab="all">${S.common.all} (${allDocs.length})</button>
+              <button type="button" class="mode-tab ${activeTab==='valid'?'active':''}" aria-pressed="${activeTab==='valid'}" data-action="set-library-tab" data-tab="valid">${tr('Còn hiệu lực', 'Active')} (${validDocs.length})</button>
+              <button type="button" class="mode-tab ${activeTab==='expired'?'active':''}" aria-pressed="${activeTab==='expired'}" data-action="set-library-tab" data-tab="expired">${tr('Hết hiệu lực', 'Expired')} (${expiredDocs.length})</button>
             </div>
             <div class="search-input-box library-search-box">
               ${icon('search','sm')}
-              <input type="search" placeholder="${esc(tr('Tìm theo tên hoặc mã tệp...', 'Search by title or code...'))}" value="${esc(state.librarySearch||'')}" data-action="search-library">
+              <input type="search" aria-label="${esc(tr('Tìm quy chế', 'Search policies'))}" placeholder="${esc(tr('Tên hoặc mã văn bản', 'Title or document code'))}" value="${esc(state.librarySearch||'')}" data-action="search-library">
             </div>
           </div>
 
           <div class="doc-library-grid">
-            ${displayed.map(d => {
+            ${!displayed.length ? empty(tr('Không tìm thấy văn bản phù hợp', 'No matching policies')) : displayed.map(d => {
               const st = docStatus(d);
               const isExp = st === 'expired';
+              const isUpcoming = st === 'upcoming';
               return `
-                <div class="doc-card ${isExp?'expired':''}" data-action="read-document" data-id="${d.id}">
-                  <div class="row between items-center">
-                    <span class="badge ${isExp?'st-red':'st-green'}">
-                      ${icon(isExp?'lock':'checkCircle','sm')} ${isExp?tr('Hết hiệu lực', 'Expired'):tr('Còn hiệu lực', 'Active')}
-                    </span>
-                    <span class="doc-card-code num">${d.id}</span>
-                  </div>
-                  <h4 class="doc-card-title">${esc(tx(d.title))}</h4>
-                  <div class="doc-card-dates">
+                <button type="button" class="doc-card ${isExp?'expired':''}" data-action="read-document" data-id="${esc(d.id)}">
+                  <span class="doc-card-icon" aria-hidden="true">${icon('file','md')}</span>
+                  <strong class="doc-card-title">${esc(tx(d.title))}</strong>
+                  <span class="doc-card-dates">
                     <span>${tr('Hiệu lực:', 'Effective:')} <strong class="num">${dateLabel(d.effective)}</strong></span>
                     <span class="crumb-separator">·</span>
                     <span>${tr('Hết hạn:', 'Expires:')} <strong class="num">${dateLabel(d.expires)}</strong></span>
-                  </div>
-                  ${isExp ? `
-                    <div class="caption muted" style="color:var(--danger)">
-                      ${tr('Chỉ lưu trữ để đối chiếu, không dùng làm hướng dẫn hiện hành.', 'Archived for reference only; not for active operational use.')}
-                    </div>
-                  ` : ''}
-                </div>
+                  </span>
+                  <span class="doc-card-tags">
+                    <span class="badge ${isExp?'st-red':(isUpcoming?'st-slate':'st-green')}">
+                      ${icon(isExp?'lock':(isUpcoming?'clock':'checkCircle'),'sm')} ${isExp?tr('Hết hiệu lực', 'Expired'):(isUpcoming?tr('Sắp có hiệu lực','Upcoming'):tr('Còn hiệu lực', 'Active'))}
+                    </span>
+                    <span class="doc-card-code num">${esc(d.id)}</span>
+                  </span>
+                  ${isExp ? `<span class="archive-note">${tr('Chỉ lưu trữ để đối chiếu, không dùng làm hướng dẫn hiện hành.', 'Archived for reference only; not for active operational use.')}</span>` : ''}
+                </button>
               `;
             }).join('')}
           </div>

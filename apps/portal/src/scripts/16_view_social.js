@@ -233,13 +233,13 @@ function renderCardDesigner({ kind = 'thanks', isSecret = false, defaultRecipien
   return `
     <div class="card-designer-wrap mt12">
       <!-- HEADER THANH CÔNG CỤ THIẾT KẾ -->
-      <div class="between wrap gap12 mb12 items-center p12" style="background:linear-gradient(135deg, #1F385C, #2C1810);border-radius:10px;color:#fff;">
+      <div class="editorial-studio-bar between wrap gap12 mb12 items-center p12">
         <div class="row gap8 items-center">
-          <span style="background:#FFD700;color:#1F385C;font-size:11px;font-weight:800;padding:3px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:0.5px;">iLD Studio</span>
-          <span class="font-semibold" style="font-size:15px;color:#fff;">${tr('Trình Thiết Kế Thiệp Tự Do (Chuẩn Canva)', 'Freeform Card Designer (Canva-style)')}</span>
+          <span class="editorial-studio-brand">iLD Studio</span>
+          <span class="editorial-studio-title">${tr('Thiết kế thiệp', 'Card designer')}</span>
         </div>
         <div class="row gap8 items-center">
-          <button type="button" class="btn ghost sm" style="color:#FFD700;border-color:rgba(255,215,0,0.4);" data-action="toggle-fullscreen-editor" title="${esc(tr('Mở rộng toàn màn hình để vẽ', 'Expand fullscreen'))}">
+          <button type="button" class="btn ghost sm" data-action="toggle-fullscreen-editor" title="${esc(tr('Mở rộng toàn màn hình để vẽ', 'Expand fullscreen'))}">
             ${icon('maximize', 'sm')} ${tr('Phóng to toàn màn hình', 'Fullscreen')}
           </button>
         </div>
@@ -256,7 +256,7 @@ function renderCardDesigner({ kind = 'thanks', isSecret = false, defaultRecipien
         ></iframe>
       </div>
 
-      <div class="row between wrap gap12 items-center mt12 p12" style="background:#FAF6F0;border-radius:8px;border:1px solid #EAE0D5;">
+      <div class="editorial-studio-footer row between wrap gap12 items-center mt12 p12">
         <div class="row gap8 items-center">
           <span class="badge st-green" id="card-exported-badge" style="display:${cardDesignState.exportedDataUrl ? 'inline-flex' : 'none'};align-items:center;gap:4px;">
             ${icon('checkCircle', 'sm')} ${tr('Đã kết xuất ảnh PNG chất lượng cao', 'High-res PNG ready')}
@@ -359,20 +359,29 @@ function renderBirthday() {
       const isToday = date === ENV.businessDate;
       const birthdays=db.people.filter(p=>p.birthday===date.slice(5)&&(p.birthdayVisibility==='public'||p.id===u?.id));
       const hasSecretToday = isToday && db.people.some(p => p.birthday === date.slice(5) && p.birthdayVisibility === 'secret');
-      const active=selected===date;
+      const active = selected === date;
+      const todayClass = isToday ? ' today' : '';
+      const todayAttr = isToday ? ' aria-current="date"' : '';
 
       if (hasSecretToday) {
-        cells += `<div class="calendar-day has-birthday ${isToday||active?'today':''}" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+        cells += `<div class="calendar-day has-birthday${todayClass}"${todayAttr} style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
           <span class="num">${day}</span>
           <button type="button" class="secret-cake-btn" data-action="birthday-secret" aria-label="${esc(tr('Hôm nay có sinh nhật bí mật', 'Secret birthday today'))}" title="${esc(tr('Hôm nay có sinh nhật bí mật', 'Secret birthday today'))}">${icon('cake','sm')}</button>
         </div>`;
       } else if (birthdays.length) {
-        cells += `<button type="button" class="calendar-day has-birthday ${isToday||active?'today':''}" data-action="birthday-day" data-date="${date}" aria-label="${esc(fmt(S.birthday.onDate,{date:shortDate(date)}))}"><span class="num">${day}</span><span class="calendar-dot"></span></button>`;
+        cells += `<button type="button" class="calendar-day has-birthday${todayClass}${active ? ' is-selected' : ''}" data-action="birthday-day" data-date="${date}"${todayAttr} aria-pressed="${active}" aria-label="${esc(fmt(S.birthday.onDate,{date:shortDate(date)}))}"><span class="num">${day}</span><span class="calendar-dot"></span></button>`;
       } else {
-        cells += `<div class="calendar-day ${isToday?'today':''}"><span class="num">${day}</span></div>`;
+        cells += `<div class="calendar-day${todayClass}"${todayAttr}><span class="num">${day}</span></div>`;
       }
     }
     for(let i=(start+days)%7;i>0&&i<7;i++)cells+='<div class="calendar-day"></div>';
+    const calendarKey = `
+      <ul class="calendar-key">
+        <li><span class="calendar-key-today" aria-hidden="true"></span>${esc(tr('Hôm nay', 'Today'))}</li>
+        <li><span class="calendar-dot" aria-hidden="true"></span>${esc(tr('Có sinh nhật', 'Birthday'))}</li>
+        ${selected ? `<li><span class="calendar-key-selected" aria-hidden="true"></span>${esc(tr('Đang xem', 'Selected day'))}</li>` : ''}
+      </ul>
+    `;
     const wishes=db.wishes.filter(w=>w.sender===state.userId||w.recipient===state.userId||(w.secret&&db.people.find(p=>p.id===state.userId&&p.birthdayVisibility==='secret'&&p.birthday===ENV.businessDate.slice(5))));
 
     const countWall = db.cards.filter(c => c.visibility === 'public').length;
@@ -417,6 +426,7 @@ function renderBirthday() {
                 ${S.birthday.weekdays.map(d => `<div class="day-name">${d}</div>`).join('')}
                 ${cells}
               </div>
+              ${calendarKey}
             </section>
           </div>
           <div class="m-section-gap"></div>
@@ -462,6 +472,7 @@ function renderBirthday() {
             ${S.birthday.weekdays.map(d=>`<div class="day-name">${d}</div>`).join('')}
             ${cells}
           </div>
+          ${calendarKey}
         </section>
         <section>
           <div class="section-heading">
@@ -1354,16 +1365,14 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
     const totalVals = Math.max(1, valCounts.reduce((a,b)=>a+b, 0));
     const valColors = ['#5D4037','#2E7D32','#C5A059','#C8102E'];
 
-    // Bar chart SVG
-    const barSvg = `<svg class="chart-svg" viewBox="0 0 500 ${depts.length*40+20}" aria-label="${esc(tr('Biểu đồ số thiệp theo phòng ban', 'Cards by department chart'))}">
-      ${depts.map((d,i)=>{
-        const y = i * 40 + 10;
-        const barW = Math.max(4, Math.round(((d.sent+d.received)/maxVal)*300));
-        return `<text x="120" y="${y+18}" text-anchor="end" font-size="12" fill="var(--ink)" font-family="inherit">${esc(tx(d.dept))}</text>
-        <rect x="130" y="${y}" width="${barW}" height="24" rx="4" fill="var(--primary)" opacity=".85"/>
-        <text x="${138+barW}" y="${y+17}" font-size="12" font-weight="700" fill="var(--primary)" font-family="inherit">${d.sent+d.received} <tspan font-weight="400" font-size="11" fill="var(--muted)">(${d.sent} ${tr('gửi', 'sent')} / ${d.received} ${tr('nhận', 'recv')})</tspan></text>`;
-      }).join('')}
-    </svg>`;
+    // Put values outside the plot so labels stay readable at narrow widths.
+    const departmentBars = (rows) => `<ol class="rec-department-bars">${rows.map(d => {
+      const total = d.sent + d.received;
+      return `<li>
+        <div class="rec-dept-values"><strong>${esc(tx(d.dept))}</strong><span class="num"><b>${total}</b> · ${d.sent} ${tr('gửi','sent')} / ${d.received} ${tr('nhận','recv')}</span></div>
+        <div class="rec-bar-track" aria-hidden="true"><i style="width:${total/maxVal*100}%"></i></div>
+      </li>`;
+    }).join('')}</ol>`;
 
     // Donut chart SVG
     const circumference = 377; // 2 * PI * 60
@@ -1392,7 +1401,6 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       const nonZeroDepts = depts.filter(d => (d.sent + d.received) > 0);
       const topDepts = nonZeroDepts.length ? nonZeroDepts : depts.slice(0, 4);
-      const deptMax = Math.max(1, ...topDepts.map(d => d.sent + d.received));
       return `
         <div class="m-page">
           ${mSubpageHeader({
@@ -1408,18 +1416,7 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
           <div class="m-sub-body stack gap14">
             <section class="panel panel-pad">
               <h3 style="font-size:15px;margin:0 0 12px">${tr('Thiệp theo Phòng ban', 'Cards by Department')}</h3>
-              <div class="stack gap10">
-                ${topDepts.map(d => {
-                  const tot = d.sent + d.received;
-                  const pct = Math.round((tot / deptMax) * 100);
-                  return `
-                    <div>
-                      <div class="between small mb4"><strong>${esc(tx(d.dept))}</strong><span class="num muted">${tot} (${d.sent} ${tr('gửi', 'sent')} / ${d.received} ${tr('nhận', 'recv')})</span></div>
-                      <div style="height:8px;border-radius:99px;background:var(--soft);overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--primary)"></div></div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+              ${departmentBars(topDepts)}
             </section>
             <section class="panel panel-pad">
               <h3 style="font-size:15px;margin:0 0 12px">${tr('Theo Giá trị cốt lõi', 'By Core Value')}</h3>
@@ -1451,7 +1448,7 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
       <div class="report-grid">
         <div class="report-panel">
           <h3>${tr('Số lượng thiệp theo Phòng ban', 'Cards by Department')}</h3>
-          ${barSvg}
+          ${departmentBars(depts)}
         </div>
         <div class="report-panel">
           <h3>${tr('Phân bổ theo Giá trị cốt lõi', 'Core Values Distribution')}</h3>

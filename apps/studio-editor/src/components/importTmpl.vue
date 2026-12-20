@@ -16,6 +16,7 @@
       <button
         v-if="searchKeyword"
         type="button"
+        aria-label="Xóa từ khóa"
         class="btn-clear-search"
         @click="searchKeyword = ''"
       >
@@ -50,7 +51,9 @@
 
     <!-- Template Card List -->
     <div class="tmpl-list-scroll">
-      <div
+      <button
+        type="button"
+        :aria-label="item.name"
         v-for="item in filteredList"
         :key="item.key"
         class="tmpl-card"
@@ -102,7 +105,8 @@
         <div class="card-meta">
           <div class="card-name">{{ item.name }}</div>
         </div>
-      </div>
+      </button>
+      <p v-if="!filteredList.length" class="tmpl-empty" role="status">Không tìm thấy mẫu</p>
     </div>
   </div>
 </template>
@@ -597,4 +601,5 @@ const applyTemplate = (key) => {
   color: #64748b;
   line-height: 1.3;
 }
+.tmpl-list-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;} .tmpl-card{width:100%;min-width:0;align-self:start;font:inherit;padding:0;text-align:left;} .tmpl-card:focus-visible,.filter-btn:focus-visible{outline:2px solid #8a4b14;outline-offset:-2px;} .card-meta{padding:6px;} .card-name{font-size:11px;line-height:1.3;} .tmpl-empty{grid-column:1/-1;color:#475569;padding:10px 0;} @media(max-width:768px){.filter-btn,.tmpl-search-box input{min-height:44px;}}
 </style>

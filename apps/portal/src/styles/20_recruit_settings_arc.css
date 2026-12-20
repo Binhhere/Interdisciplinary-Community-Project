@@ -1,0 +1,115 @@
+/* Arc-inspired working surfaces for recruitment and preferences.
+   Native portal implementation; no registry code, fonts or external dependencies. */
+#page[data-route="recruitment"] .recruit-overview-manage .jobin-job-list {
+  gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+}
+#page[data-route="recruitment"] .recruit-overview-manage .jobin-card {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+#page[data-route="recruitment"] .jobin-job-list .jobin-card + .jobin-card { border-block-start: 1px solid var(--line); }
+#page[data-route="recruitment"] .recruit-manage-empty { padding: 24px 16px; }
+#page[data-route="recruitment"] .recruit-manage-empty .m-empty-ico { width: 36px; height: 36px; }
+#page[data-route="recruitment"] .recruit-manage-empty .m-empty-title { margin: 0; }
+#page[data-route="recruitment"] .recruit-manage-empty .m-empty-sub { margin-block-start: 4px; }
+#page[data-route="recruitment"] .recruit-overview-position-list ul {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+}
+#page[data-route="recruitment"] .recruit-overview-position-list li + li {
+  margin: 0; border-block-start: 1px solid var(--line);
+}
+#page[data-route="recruitment"] .recruit-overview-position {
+  padding: 12px 14px; border: 0; border-radius: 0; background: transparent;
+}
+#page[data-route="recruitment"] .recruit-overview-position-header strong,
+#page[data-route="recruitment"] .jobin-title { font-size: var(--fs-h3); letter-spacing: var(--ls-snug); }
+#page[data-route="recruitment"] .recruit-overview-position-stats { justify-content: flex-start; gap: 12px; }
+#page[data-route="recruitment"] .recruit-overview-position-stats > span + span {
+  border-inline-start: 1px solid var(--line); padding-inline-start: 12px;
+}
+#page[data-route="recruitment"] .recruit-overview-open-job .recruit-overview-criteria {
+  padding-block: 10px; border-block: 1px solid var(--line);
+}
+#page[data-route="recruitment"] .pool-table thead th,
+#page[data-route="job-detail"] .jb-table thead th,
+#page[data-route="recruitment"] .employee-applications thead th {
+  background: var(--soft); color: var(--ink); font-size: var(--fs-caption); letter-spacing: normal;
+}
+#page[data-route="recruitment"] .pool-card-title {
+  border-block-end: 1px solid var(--line); padding-block-end: 10px;
+}
+#page[data-route="job-detail"] .jb-row-header {
+  border-block-end: 1px solid var(--line); padding-block-end: 14px;
+}
+#page[data-route="application"] .application-identity {
+  border-block-end: 1px solid var(--line); padding-block-end: 16px;
+}
+#page:is([data-route="settings"],[data-route="account"],[data-route="application"],[data-route="job-detail"]) dl.detail-facts {
+  border: 1px solid var(--line); border-radius: 10px; padding: 5px clamp(10px, 2vw, 18px);
+  background: color-mix(in srgb, var(--soft) 40%, var(--surface)); column-gap: 14px; row-gap: 0;
+}
+#page:is([data-route="settings"],[data-route="account"],[data-route="application"],[data-route="job-detail"]) dl.detail-facts > :is(dt,dd) {
+  padding-block: 8px; min-width: 0; margin-block: 0; overflow-wrap: anywhere;
+}
+#page:is([data-route="settings"],[data-route="account"],[data-route="application"],[data-route="job-detail"]) dl.detail-facts > :nth-child(n+3) { border-block-start: 1px solid var(--line); }
+
+#page[data-route="settings"] .settings-nav-item {
+  min-height: 44px; border: 1px solid transparent; border-radius: 7px;
+  transition: background-color .14s ease,border-color .14s ease;
+}
+#page[data-route="settings"] .settings-nav-item.active {
+  background: var(--soft); color: var(--ink);
+  border-color: var(--line); box-shadow: inset 3px 0 var(--primary);
+}
+#page[data-route="settings"] .settings-group-title {
+  font-size: var(--fs-h2); line-height: var(--lh-snug); letter-spacing: var(--ls-snug); gap: 10px;
+}
+#page[data-route="settings"] .settings-group-desc { max-width: 65ch; line-height: var(--lh-normal); }
+#page[data-route="settings"] .settings-group + .settings-group {
+  border-block-start: 1px solid var(--line); padding-block-start: 22px;
+}
+#page[data-route="settings"] .settings-subsection {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 20px; padding-block: 12px; border-block-end: 1px solid var(--line);
+}
+#page[data-route="settings"] .settings-subsection .mode-segmented { margin: 0; }
+#page[data-route="settings"] .settings-subsection .mode-tab { min-height: 44px; }
+#page[data-route="settings"] .settings-subsection:has(+ dl) { margin-block-end: 16px; }
+#page[data-route="settings"] .setting-row .setting-label { font-size: var(--fs-body); }
+#page[data-route="settings"] .setting-row .setting-desc { max-width: 62ch; }
+#page[data-route="settings"] .settings-group :is(button,input):focus-visible,
+#page[data-route="more"] .mobile-more-action:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+/* Increase the switch hit zone without exaggerating the visual control. */
+#page[data-route="settings"] button[role="switch"] { position: relative; }
+#page[data-route="settings"] .setting-switch[role="switch"]::before {
+  content: ""; position: absolute; inset-inline: -3px; inset-block: min(0px,calc((100% - 44px)/2));
+}
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"],[data-route="password"],[data-route="provision-new"]) .field > label {
+  font-size: var(--fs-label); line-height: var(--lh-snug); font-weight: var(--fw-semibold); color: var(--ink);
+}
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"],[data-route="password"],[data-route="provision-new"]) .field > :is(input:not([type="radio"]):not([type="checkbox"]),textarea,select) {
+  border-color: color-mix(in srgb,var(--muted) 28%,var(--line)); border-radius: 7px;
+  background-color: var(--surface);
+}
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"],[data-route="password"],[data-route="provision-new"]) .field > :is(input,textarea,select):focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"],[data-route="password"],[data-route="provision-new"]) .field > :is(input,textarea,select)[aria-invalid="true"] { border-color: var(--danger); }
+#page:is([data-route="privacy"],[data-route="forgot"]) .panel-pad > p { max-width: 70ch; line-height: var(--lh-relaxed); }
+#page:is([data-route="privacy"],[data-route="forgot"]) .notice {
+  background: var(--soft); color: var(--ink); border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--primary); padding: 12px 14px;
+}
+#page[data-route="more"] .mobile-more-action:not(.danger) > .icon:first-child {
+  width: 30px; height: 30px; padding: 6px; border-radius: 8px;
+  color: var(--ink); background: var(--soft); flex-shrink: 0;
+}
+@media (hover: hover) {
+  #page[data-route="recruitment"] :is(.jobin-card,.recruit-overview-position):hover {
+    background: color-mix(in srgb,var(--soft) 65%,var(--surface)); transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #page[data-route="settings"] .settings-nav-item { transition: none; }
+}

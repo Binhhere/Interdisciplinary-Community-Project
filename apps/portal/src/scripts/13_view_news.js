@@ -213,6 +213,23 @@ function newsListForTab(tab, user = currentUser()) {
   function archiveNewsCategory(id) { return setNewsCategoryArchived(id, true); }
   function restoreNewsCategory(id) { return setNewsCategoryArchived(id, false); }
 
+  function renderNewsEmptyState(view, filtered) {
+    const title = filtered ? tr('Không tìm thấy bản tin phù hợp', 'No matching posts found')
+      : view === 'pending' ? tr('Không có bản tin nào đang chờ duyệt', 'No posts pending approval')
+      : view === 'archive' ? tr('Chưa có bản tin lưu trữ', 'No archived posts yet')
+      : tr('Chưa có bản tin trong mục này', 'No posts in this section');
+    return `
+      <section class="news-empty-state">
+        <div class="news-empty-state-icon" aria-hidden="true">${icon(filtered ? 'search' : 'news', 'lg')}</div>
+        <div role="status">
+          <h3>${esc(title)}</h3>
+          ${filtered ? `<p>${esc(tr('Xóa bộ lọc để xem lại bản tin trong mục này.', 'Clear filters to see posts in this section again.'))}</p>` : ''}
+        </div>
+        ${filtered ? `<button type="button" class="btn ghost" data-action="clear-news-filters">${esc(tr('Xóa bộ lọc', 'Clear filters'))}</button>` : ''}
+      </section>
+    `;
+  }
+
   function renderNews() {
     const u = currentUser();
     const canCompose = newsWriter(u);
@@ -239,13 +256,16 @@ function newsListForTab(tab, user = currentUser()) {
       return normalize([n.title, tx(n.title), ...body.flatMap(p => [p, tx(p)]), n.category || '', articleCategoryName(n, categories)].join(' ')).includes(newsQ);
     };
     const activeList = newsListForTab('active', u);
+    const sharedFiltersActive = Boolean(newsQ || filterCategory);
+    const kindFilterActive = filterKind !== 'ALL';
 
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       const archiveList = newsListForTab('archive', u);
       const emgItem = view === 'active' && filterKind === 'ALL' && !filterCategory && !newsQ
         ? activeList.find(n => n.emergency || n.urgent) : null;
       let mobileList = view === 'pending' ? pendingItems : view === 'archive' ? archiveList : activeList;
-      if (view === 'active' && filterKind !== 'ALL') {
+      const unfilteredCount = mobileList.length;
+      if (view === 'active' && kindFilterActive) {
         mobileList = mobileList.filter(n => getArticleKind(n) === filterKind);
       }
       mobileList = mobileList.filter(n => n.id !== emgItem?.id && matchesCategory(n) && matchesSearch(n));
@@ -296,7 +316,8 @@ function newsListForTab(tab, user = currentUser()) {
             <div class="news-category-filter-mobile">${categoryFilter}</div>
           </div>
           <div class="m-pad stack gap12">
-            ${mobileList.length ? mobileList.map(n => storyHTML(n, categories)).join('') : mEmptyState({ iconName: 'news', title: tr('Chưa có bản tin trong mục này', 'No posts in this section') })}
+            ${mobileList.length ? mobileList.map(n => storyHTML(n, categories)).join('')
+              : renderNewsEmptyState(view, unfilteredCount > 0 && (sharedFiltersActive || (view === 'active' && kindFilterActive)))}
           </div>
         </div>
       `;
@@ -311,7 +332,9 @@ function newsListForTab(tab, user = currentUser()) {
       allNews = activeList.slice();
     }
 
-    if (filterDept !== 'ALL') {
+    const unfilteredCount = allNews.length;
+    const departmentFilterActive = filterDept !== 'ALL';
+    if (departmentFilterActive) {
       allNews = allNews.filter(n => n.dept === filterDept || n.audience === filterDept || n.dept === 'ALL');
     }
 
@@ -388,12 +411,7 @@ function newsListForTab(tab, user = currentUser()) {
           <div class="news-page-grid">
             ${allNews.map(n => storyHTML(n, categories)).join('')}
           </div>
-        ` : `
-          <div class="panel panel-pad text-center p-8" style="background:var(--surface);border-radius:8px;border:1px dashed var(--line);padding:40px 20px">
-            <div class="news-empty-icon">📭</div>
-            <h4 style="color:var(--ink);margin:0 0 4px">${view === 'pending' ? tr('Không có bản tin nào đang chờ duyệt', 'No posts pending approval') : tr('Không tìm thấy bản tin phù hợp', 'No matching posts found')}</h4>
-          </div>
-        `}
+        ` : renderNewsEmptyState(view, unfilteredCount > 0 && (sharedFiltersActive || kindFilterActive || departmentFilterActive))}
       </div>
     `;
   }
@@ -405,7 +423,11 @@ function newsListForTab(tab, user = currentUser()) {
     const isPending = n.status === 'pending';
     const isRejected = n.status === 'rejected';
     const canYouApprove = isPending && canApproveNews(n, u);
-    const imgUrl = newsImageSource(n.image) || photos.factory;
+    const imgUrl = newsImageSource(n.image);
+    const kind = getArticleKind(n);
+    const cover = kind === 'rule' ? ['rule', 'file', tr('Quy chế', 'Policy')]
+      : kind === 'action' ? ['action', 'shield', tr('Chỉ thị', 'Directive')]
+      : ['news', 'news', tr('Bản tin', 'News')];
     const deptLabel = n.dept === 'HR' ? tr('Nhân sự', 'HR') : (n.dept === 'HSE' ? tr('An toàn', 'HSE') : (n.dept === 'PRODUCTION' ? tr('Sản xuất', 'Production') : 'iLD Coffee'));
     const articleDate = n.published || n.submittedAt || n.effective;
     const pubDate = articleDate ? shortDate(articleDate) : '—';
@@ -414,7 +436,10 @@ function newsListForTab(tab, user = currentUser()) {
 
     return `
       <article class="story ${expired ? 'expired' : ''}" data-action="open-news" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(dispTitle)}">
-        <img class="story-image" src="${esc(imgUrl)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='ild.png';">
+        <div class="story-cover" data-cover-kind="${cover[0]}" aria-hidden="true">
+          <div class="story-cover-type"><span>${icon(cover[1], 'lg')}</span><small>${esc(cover[2])}</small></div>
+          ${imgUrl ? `<img class="story-image" src="${esc(imgUrl)}" alt="" loading="lazy" onerror="this.hidden=true;">` : ''}
+        </div>
         <div class="story-body">
           ${isPending ? `<span class="badge st-amber mb8">${icon('clock','xs')} ${canYouApprove ? tr('CHỜ BẠN PHÊ DUYỆT', 'AWAITING YOUR APPROVAL') : tr('CHỜ PHÊ DUYỆT', 'PENDING APPROVAL')}</span>` : ''}
           ${isRejected ? `<span class="badge st-red mb8">${icon('alert','xs')} ${tr('CẦN CHỈNH SỬA', 'NEEDS REVISION')}</span>` : ''}

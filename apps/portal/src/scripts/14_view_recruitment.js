@@ -443,6 +443,16 @@ function rewardLabel(a) {
       if (q && !normalize([j.title, tx(j.title), j.department, tx(j.department), j.field || '', tx(j.field || ''), j.workLocation || ''].join(' ')).includes(q)) return false;
       return true;
     });
+    const canClearPositionFilters = jobs.length > 0 && (q || jobFilter !== 'all' || deptFilter !== 'all');
+    const positionEmpty = `
+      <div class="m-empty recruit-manage-empty">
+        <div class="m-empty-ico" aria-hidden="true">${icon(canClearPositionFilters ? 'search' : 'briefcase', 'sm')}</div>
+        <div class="recruit-manage-empty-copy" role="status">
+          <h3 class="m-empty-title">${canClearPositionFilters ? tr('Không tìm thấy vị trí phù hợp', 'No matching positions found') : tr('Chưa có vị trí tuyển dụng', 'No positions yet')}</h3>
+          ${canClearPositionFilters ? `<p class="m-empty-sub">${tr('Thử từ khóa khác hoặc xóa bộ lọc để xem lại tất cả vị trí.', 'Try a different search or clear filters to see all positions.')}</p>` : ''}
+        </div>
+        ${canClearPositionFilters ? `<button type="button" class="btn m-empty-btn" data-action="reset-recruit-manage-filters">${tr('Xóa bộ lọc', 'Clear filters')}</button>` : ''}
+      </div>`;
     if (isMob) {
       const probationApps = allApps.filter(a => canConfirmTrial(a));
       const filterChips = [
@@ -500,7 +510,7 @@ function rewardLabel(a) {
                 const jApps = allApps.filter(a => a.job === i);
                 const jHired = jApps.filter(a => getRecruitStatus(a).id === 'hired' || a.trialConfirmed).length;
                 return `<li>${renderRecruitOverviewPosition(j, i, jApps.length, jHired)}</li>`;
-              }).join('') : `<li>${mEmptyState({ iconName: 'briefcase', title: tr('Không tìm thấy vị trí phù hợp', 'No matching positions found') })}</li>`}
+              }).join('') : `<li>${positionEmpty}</li>`}
             </ul>
           </section>
         </div>
@@ -622,7 +632,7 @@ function rewardLabel(a) {
                 </div>
               </article>
             `;
-          }).join('') : empty(tr('Không tìm thấy vị trí tuyển dụng phù hợp.', 'No matching job openings found.'))}
+          }).join('') : positionEmpty}
         </div>
       </div>
     `;

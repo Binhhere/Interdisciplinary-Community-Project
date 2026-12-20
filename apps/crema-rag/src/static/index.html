@@ -280,16 +280,74 @@
       vertical-align: top;
     }
     th { color: var(--muted); font-weight: 600; }
+    /* Arc-inspired chat threads, form fields, and semantic status. */
+    :root { --radius-panel: 16px; --radius-field: 10px; --focus: #7a4b2a; --line-accent: #c4a58c; }
+    body { line-height: 1.55; }
+    header { display: block; padding: 0 24px; }
+    .header-inner {
+      max-width: 1232px; margin-inline: auto; min-height: 72px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px 24px;
+    }
+    .brand h1 { color: var(--ink); font-size: clamp(1.12rem, 2vw, 1.42rem); letter-spacing: -.025em; line-height: 1.25; font-weight: 650; }
+    .health-pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; max-width: 100%; font-size: .76rem; line-height: 1.4; }
+    .health-pill::before { content: ""; flex: none; width: 7px; height: 7px; background: var(--muted); border-radius: 50%; }
+    .health-pill[data-status="ready"]::before { background: var(--decree-fg); }
+    .health-pill[data-status="error"]::before { background: var(--danger-fg); }
+    main { grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 20px; margin: 24px auto 0; padding: 0 24px 32px; }
+    .card { min-width: 0; border-radius: var(--radius-panel); padding: clamp(14px, 2vw, 22px); }
+    .card h2 { margin-bottom: 13px; min-width: 0; flex-wrap: wrap; letter-spacing: -.012em; }
+    .stack { gap: 12px; min-width: 0; }
+    .prompts-row { margin-bottom: 14px; gap: 6px; }
+    .chip, button.btn { font-family: inherit; line-height: 20px; min-height: 44px; }
+    .chip { border-radius: var(--radius-field); font-size: .8rem; font-weight: 500; max-width: 100%; padding: 7px 10px; transition: background-color .15s, border-color .15s; }
+    button.btn { border-radius: var(--radius-field); max-width: 100%; overflow-wrap: anywhere; padding: 9px 13px; }
+    button.btn:hover:not(:disabled) { background-color: #613b22; }
+    button.btn.secondary:hover:not(:disabled) { background: var(--accent-soft); }
+    :where(button, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .chat-log { min-height: 330px; max-height: 540px; overflow-wrap: anywhere; gap: 10px; padding: 12px; border-radius: 12px; }
+    .chat-log:empty::before { content: attr(data-empty); margin: auto; color: var(--muted); font-size: .85rem; }
+    .msg { min-width: 0; border-radius: 12px; padding: 11px 13px; }
+    .msg.user { border-end-end-radius: 5px; max-width: 85%; }
+    .msg.bot { border-start-start-radius: 5px; width: auto; max-width: 100%; }
+    .status-row { margin-bottom: 9px; gap: 4px 8px; }
+    .status-badge { padding: 3px 8px; border-radius: 999px; }
+    .partial-expiry-banner { border: 1px solid var(--warn-border); border-inline-start-width: 3px; border-radius: 8px; }
+    .citations { margin-top: 13px; }
+    .citations-title { margin: 0; color: var(--muted); font-size: .8rem; font-weight: 600; }
+    .cite-card { font-size: .83rem; border-radius: 8px; padding: 10px 12px; background: var(--surface-alt); }
+    .cite-head { margin-bottom: 5px; }
+    .cite-meta { min-width: 0; }
+    .cite-quote { margin-top: 6px; border-inline-start-color: var(--line-accent); }
+    .chat-form input, #apiKeyInput, #ingestFile { min-width: 0; min-height: 44px; border-radius: var(--radius-field); color: var(--ink); font-family: inherit; font-size: 1rem; }
+    .chat-form .btn { flex: none; }
+    #ingestFile { padding: 4px; font-size: .84rem; background: var(--surface-alt); border-style: dashed; }
+    #ingestFile::file-selector-button { min-height: 34px; margin-inline-end: 8px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--ink); font: inherit; }
+    .table-frame { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .backlog-table { margin-top: 0; table-layout: fixed; }
+    .backlog-table th { background: var(--surface-alt); }
+    .backlog-table :is(th, td) { padding: 8px; overflow-wrap: anywhere; }
+    .backlog-table :is(th, td):nth-child(2) { width: 6rem; font-variant-numeric: tabular-nums; }
+    .backlog-table :is(th, td):nth-child(3) { width: 3rem; text-align: end; font-variant-numeric: tabular-nums; }
+    .backlog-table tbody tr:last-child td { border-bottom: 0; }
+    @media (max-width: 768px) {
+      header { padding-inline: 14px; }
+      .header-inner { display: grid; justify-items: start; gap: 8px; min-height: 0; padding-block: 13px; }
+      main { grid-template-columns: minmax(0, 1fr); margin-top: 12px; padding-inline: 12px; gap: 12px; }
+      .chat-log { min-height: 240px; max-height: 400px; padding: 8px; }
+      .msg { padding: 9px 10px; }
+      .prompts-row { margin-bottom: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
   </style>
 </head>
 <body>
-  <header>
+  <header><div class="header-inner">
     <div class="brand">
-      <h1>Trợ lý AI Crema — Chính sách Nhân sự &amp; An toàn (iLD Coffee)</h1>
-      <p>Hỏi đáp trích dẫn xác thực từ văn bản gốc &bull; Không bịa số liệu &bull; Bảo mật k-anonymity</p>
+      <h1>Trợ lý AI Crema</h1>
+
     </div>
-    <div class="health-pill" id="healthStatus">Đang kiểm tra hệ thống...</div>
-  </header>
+    <div class="health-pill" id="healthStatus" role="status">Đang kiểm tra hệ thống...</div>
+  </div></header>
 
   <main>
     <section class="card">
@@ -306,14 +364,10 @@
         <button type="button" class="chip" data-q="Ngưỡng nồng độ khí Oxy (O2) an toàn khi làm việc trong không gian kín đối với nhà thầu là bao nhiêu?">Sau nạp nóng: Khí O2 nhà thầu</button>
       </div>
 
-      <div class="chat-log" id="chatLog">
-        <div class="msg bot">
-          Xin chào kỹ sư và nhân sự iLD Coffee. Hãy đặt câu hỏi về chế độ bảo hiểm tai nạn lao động, bồi thường/trợ cấp, thời giờ làm việc hoặc tiêu chuẩn an toàn HSE (có dấu, không dấu hoặc hỏi nối tiếp nhiều lượt).
-        </div>
-      </div>
+      <div class="chat-log" id="chatLog" role="log" aria-label="Cuộc trò chuyện" data-empty="Chưa có câu hỏi."></div>
 
       <form class="chat-form" id="chatForm">
-        <input id="chatInput" type="text" placeholder="Nhập câu hỏi chính sách (có dấu hoặc không dấu)..." required />
+        <input id="chatInput" type="text" aria-label="Câu hỏi chính sách" placeholder="Nhập câu hỏi chính sách (có dấu hoặc không dấu)..." required />
         <button type="submit" class="btn" id="sendBtn">Gửi</button>
       </form>
     </section>
@@ -336,7 +390,7 @@
           <button type="button" class="btn" id="uploadIngestBtn">Nạp tệp đã chọn</button>
           <button type="button" class="btn secondary" id="presetIngestBtn">Nạp nhanh extra_05 Sổ tay Nhà thầu</button>
         </div>
-        <div class="panel-msg" id="ingestMsg"></div>
+        <div class="panel-msg" id="ingestMsg" role="status"></div>
       </section>
 
       <section class="card">
@@ -347,19 +401,19 @@
         <p style="margin:0;font-size:0.79rem;color:var(--muted);">
           Chỉ lưu ngày (YYYY-MM-DD), đã xóa SĐT/email/mã nhân sự/tên người/bộ phận và chỉ hiện chủ đề có ít nhất 3 lượt hỏi.
         </p>
-        <div class="panel-msg" id="backlogMsg"></div>
-        <table>
+        <div class="panel-msg" id="backlogMsg" role="status"></div>
+        <div class="table-frame"><table class="backlog-table" aria-label="FAQ Backlog">
           <thead>
             <tr>
-              <th>Chủ đề đã khử định danh</th>
-              <th>Ngày</th>
-              <th>Lượt</th>
+              <th scope="col">Chủ đề đã khử định danh</th>
+              <th scope="col">Ngày</th>
+              <th scope="col">Lượt</th>
             </tr>
           </thead>
           <tbody id="backlogBody">
             <tr><td colspan="3" style="color:var(--muted);">Chưa tải dữ liệu.</td></tr>
           </tbody>
-        </table>
+        </table></div>
       </section>
     </aside>
   </main>
@@ -393,9 +447,12 @@
         const res = await fetch("/health");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
+        healthStatus.dataset.status = "ready";
         healthStatus.textContent =
           `Sẵn sàng • ${data.total_documents} tài liệu (${data.total_chunks} đoạn) • Ngưỡng cos ≥ ${data.tau_cosine_reject}`;
       } catch (err) {
+        healthStatus.dataset.status = "ready";
+        healthStatus.dataset.status = "error";
         healthStatus.textContent = "Lỗi kết nối máy chủ";
       }
     }
@@ -447,7 +504,7 @@
       }
 
       if (Array.isArray(data.citations) && data.citations.length > 0) {
-        html += '<div class="citations">';
+        html += '<div class="citations" role="group" aria-label="Nguồn trích dẫn"><p class="citations-title">Nguồn trích dẫn</p>';
         for (const c of data.citations) {
           const pageText = c.page_number !== null && c.page_number !== undefined
             ? ` • Trang ${escapeHtml(c.page_number)}`
