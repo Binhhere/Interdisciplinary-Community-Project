@@ -1,0 +1,47 @@
+/* Arc UI: login-centered and account popover (selected states only).
+   Keep iLD tokens, native controls, focus behavior and responsive shell. */
+@media (min-width: 769px) {
+  html:not([data-shell="mobile-landscape"]) .login-side {
+    background: var(--page);
+  }
+  html:not([data-shell="mobile-landscape"]) .login-form-wrap {
+    max-width: 460px;
+    padding: clamp(26px, 3.4vw, 46px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    box-shadow: 0 12px 32px -23px color-mix(in srgb, var(--deep) 50%, transparent);
+  }
+}
+
+.login-form label { margin-bottom: 8px; }
+.login-form :is(.login-select, #login-password.login-input) {
+  border-color: color-mix(in srgb, var(--line) 74%, var(--muted));
+}
+.login-form :is(.login-select, #login-password.login-input):focus {
+  border-color: var(--primary);
+}
+/* Quieter account entry: use shape and spacing rather than a high-contrast frame. */
+.topnav .morph-profile-wrap:has(.profile-popover) > .profile {
+  min-height: 44px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--white) 6%, transparent);
+  border-radius: 999px;
+}
+.topnav .morph-profile-wrap:has(.profile-popover) > .profile:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--white) 14%, transparent);
+}
+.topnav .morph-profile-wrap > .profile:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+.topnav .profile-popover.morph-tray-panel {
+  padding: 8px;
+  border-radius: 20px;
+  max-width: calc(100vw - 28px);
+}
+.topnav .profile-popover-item {
+  min-height: 44px;
+  border-radius: 12px;
+}

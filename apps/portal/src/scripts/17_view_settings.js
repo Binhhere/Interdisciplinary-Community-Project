@@ -539,6 +539,7 @@ function renderSettingsPage(tabParam) {
     ];
 
     const currentTabObj = navItems.find(n => n.id === tab) || navItems[0];
+    const settingsDesignClass = ['account-set', 'privacy-set', 'sound', 'rbac', 'demo-data', 'about'].includes(currentTabObj.id) ? ' settings-selected-design' : '';
     const isMob = typeof isMobileShell === 'function' && isMobileShell();
 
     const renderGroupContent = (groupId) => {
@@ -902,7 +903,7 @@ function renderSettingsPage(tabParam) {
 
     if (isMob) {
       return `
-        <div class="m-page">
+        <div class="m-page${settingsDesignClass}">
           ${mSubpageHeader({ title: currentTabObj.label, fallback: 'more' })}
           <div class="m-sub-body">
             ${renderGroupContent(currentTabObj.id)}
@@ -911,7 +912,7 @@ function renderSettingsPage(tabParam) {
       `;
     }
     return `
-      <div class="subpage-container">
+      <div class="subpage-container${settingsDesignClass}">
         ${backRow(tr('Cài đặt hệ thống', 'System Settings'), 'home')}
         <div class="settings-layout">
           <nav class="settings-nav" aria-label="${esc(tr('Nhóm cài đặt', 'Settings categories'))}">

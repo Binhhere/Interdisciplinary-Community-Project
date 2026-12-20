@@ -1653,6 +1653,79 @@ function renderServiceExtraFields(serviceType, meta = {}) {
     `;
   }
 
+  const ticketTextLimits = {
+    title: { min: 3, max: 160 },
+    body: { min: 8, max: 4000 }
+  };
+
+  function ticketTextHint(name) {
+    const { min } = ticketTextLimits[name];
+    return tr(`Ít nhất ${min} ký tự.`, `At least ${min} characters.`);
+  }
+
+  function ticketTextCount(name, value) {
+    return `(${value.length} / ${ticketTextLimits[name].max} ${tr('ký tự', 'chars')})`;
+  }
+
+  function renderTicketTextField(name, value) {
+    const { max } = ticketTextLimits[name];
+    const id = `ticket-${name}`;
+    const label = name === 'title' ? S.tickets.title : S.tickets.body;
+    const placeholder = name === 'title' ? S.tickets.titlePlaceholder : S.tickets.bodyPlaceholder;
+    const attrs = `name="${name}" id="${id}" maxlength="${max}" placeholder="${esc(placeholder)}" aria-describedby="${id}-feedback" data-ticket-text required`;
+    return `
+      <div class="field full ticket-text-field">
+        <label for="${id}">${esc(label)}</label>
+        ${name === 'title'
+          ? `<input ${attrs} enterkeyhint="next" value="${esc(value)}">`
+          : `<textarea ${attrs} rows="4">${esc(value)}</textarea>`}
+        <div class="ticket-field-meta">
+          <span class="ticket-field-feedback" id="${id}-feedback" data-ticket-feedback>${ticketTextHint(name)}</span>
+          ${name === 'body' ? `<span id="ticket-body-count" data-ticket-count aria-hidden="true">${ticketTextCount(name, value)}</span>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function updateTicketTextField(field, value = field.value) {
+    const { min, max } = ticketTextLimits[field.name];
+    const valid = validText(value, min, max);
+    const feedback = field.closest('.ticket-text-field')?.querySelector('[data-ticket-feedback]');
+    if (!feedback) return valid;
+    if (valid) {
+      field.removeAttribute('aria-invalid');
+      feedback.textContent = ticketTextHint(field.name);
+    } else {
+      field.setAttribute('aria-invalid', 'true');
+      feedback.textContent = value.trim().length < min
+        ? tr(`Nhập ít nhất ${min} ký tự.`, `Enter at least ${min} characters.`)
+        : tr(`Nhập tối đa ${max} ký tự.`, `Enter at most ${max} characters.`);
+    }
+    return valid;
+  }
+
+  function handleTicketTextInput(field, isComposing) {
+    if (!Object.hasOwn(ticketTextLimits, field.name)) return;
+    const counter = field.closest('.ticket-text-field')?.querySelector('[data-ticket-count]');
+    if (counter) counter.textContent = ticketTextCount(field.name, field.value);
+    if (!isComposing && field.getAttribute('aria-invalid') === 'true') updateTicketTextField(field);
+  }
+
+  function validateTicketTextFields(form, values) {
+    let firstInvalid = null;
+    for (const name of Object.keys(ticketTextLimits)) {
+      const field = form.elements.namedItem(name);
+      if (!field?.matches('[data-ticket-text]')) {
+        formError(form, S.common.required);
+        return false;
+      }
+      if (!updateTicketTextField(field, values[name]) && !firstInvalid) firstInvalid = field;
+    }
+    if (!firstInvalid) return true;
+    firstInvalid.focus({ preventScroll: true });
+    firstInvalid.closest('.ticket-text-field')?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    return false;
+  }
+
 function renderTicketFormPage() {
     const u=currentUser();
     if(!u)return empty();
@@ -1697,15 +1770,8 @@ function renderTicketFormPage() {
                 </div>
               </div>
               <div id="ticket-form-dynamic">${renderTicketFormDynamicSection(d)}</div>
-              <div class="field">
-                <label for="ticket-title">${S.tickets.title}</label>
-                <input name="title" id="ticket-title" enterkeyhint="next" placeholder="${S.tickets.titlePlaceholder}" maxlength="160" value="${esc(d.title)}">
-              </div>
-              <div class="field">
-                <label for="ticket-body">${S.tickets.body}</label>
-                <textarea name="body" id="ticket-body" placeholder="${S.tickets.bodyPlaceholder}" maxlength="4000" rows="4">${esc(d.body)}</textarea>
-                <div class="char-counter" id="ticket-body-count">(${(d.body||'').length} / 4000 ${tr('ký tự', 'chars')})</div>
-              </div>
+              ${renderTicketTextField('title', d.title)}
+              ${renderTicketTextField('body', d.body)}
               <div class="field">
                 <label for="ticket-files">${S.tickets.files}</label>
                 <input id="ticket-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple class="sr-only">
@@ -1770,12 +1836,8 @@ function renderTicketFormPage() {
             </div>
 
             <div class="form-grid ticket-compose-content">
-              <div class="field full"><label for="ticket-title">${S.tickets.title}</label><input name="title" id="ticket-title" placeholder="${S.tickets.titlePlaceholder}" maxlength="160" value="${esc(d.title)}"></div>
-              <div class="field full">
-                <label for="ticket-body">${S.tickets.body}</label>
-                <textarea name="body" id="ticket-body" placeholder="${S.tickets.bodyPlaceholder}" maxlength="4000" rows="4">${esc(d.body)}</textarea>
-                <div class="char-counter" id="ticket-body-count">(${(d.body||'').length} / 4000 ${tr('ký tự', 'chars')})</div>
-              </div>
+              ${renderTicketTextField('title', d.title)}
+              ${renderTicketTextField('body', d.body)}
               <div class="field full"><label for="ticket-files">${S.tickets.files}</label><input id="ticket-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple class="sr-only"><button type="button" class="file-zone" data-action="choose-ticket-files">${icon('upload')}<span class="stack-sm"><span class="small ink">${S.tickets.fileChoose}</span><span class="caption muted">${S.tickets.fileHelp}</span></span></button><div id="ticket-file-list" class="file-list"></div></div>
             </div>
           </div>
@@ -1844,7 +1906,8 @@ function renderTicketFormPage() {
       toast(fmt(S.tickets.sent,{code:'HR-0499'}));
       go('tickets');
       return;
-    }if(!validText(fields.title,3,160)||!validText(fields.body,8,4000))return formError(form,S.common.required);
+    }
+    if (!validateTicketTextFields(form, fields)) return;
     if(state.ticketFiles.length>3||state.ticketFiles.some(f=>!allowedFileType(f.type)||f.size>1.5*1024*1024))return formError(form,S.tickets.fileLimit);
     const send = beginSendFeedback(form);
     if (!send) return;

@@ -213,6 +213,20 @@ function newsListForTab(tab, user = currentUser()) {
   function archiveNewsCategory(id) { return setNewsCategoryArchived(id, true); }
   function restoreNewsCategory(id) { return setNewsCategoryArchived(id, false); }
 
+  function renderFilteredNewsEmptyState() {
+    const title = tr('Không tìm thấy bản tin phù hợp', 'No matching posts found');
+    return `
+      <section class="news-empty-state">
+        <div class="news-empty-state-icon" aria-hidden="true">${icon('search', 'lg')}</div>
+        <div role="status">
+          <h3>${esc(title)}</h3>
+          <p>${esc(tr('Xóa bộ lọc để xem lại bản tin trong mục này.', 'Clear filters to see posts in this section again.'))}</p>
+        </div>
+        <button type="button" class="btn ghost" data-action="clear-news-filters">${esc(tr('Xóa bộ lọc', 'Clear filters'))}</button>
+      </section>
+    `;
+  }
+
   function renderNews() {
     const u = currentUser();
     const canCompose = newsWriter(u);
@@ -239,13 +253,16 @@ function newsListForTab(tab, user = currentUser()) {
       return normalize([n.title, tx(n.title), ...body.flatMap(p => [p, tx(p)]), n.category || '', articleCategoryName(n, categories)].join(' ')).includes(newsQ);
     };
     const activeList = newsListForTab('active', u);
+    const sharedFiltersActive = Boolean(newsQ || filterCategory);
+    const kindFilterActive = filterKind !== 'ALL';
 
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       const archiveList = newsListForTab('archive', u);
       const emgItem = view === 'active' && filterKind === 'ALL' && !filterCategory && !newsQ
         ? activeList.find(n => n.emergency || n.urgent) : null;
       let mobileList = view === 'pending' ? pendingItems : view === 'archive' ? archiveList : activeList;
-      if (view === 'active' && filterKind !== 'ALL') {
+      const unfilteredCount = mobileList.length;
+      if (view === 'active' && kindFilterActive) {
         mobileList = mobileList.filter(n => getArticleKind(n) === filterKind);
       }
       mobileList = mobileList.filter(n => n.id !== emgItem?.id && matchesCategory(n) && matchesSearch(n));
@@ -296,7 +313,9 @@ function newsListForTab(tab, user = currentUser()) {
             <div class="news-category-filter-mobile">${categoryFilter}</div>
           </div>
           <div class="m-pad stack gap12">
-            ${mobileList.length ? mobileList.map(n => storyHTML(n, categories)).join('') : mEmptyState({ iconName: 'news', title: tr('Chưa có bản tin trong mục này', 'No posts in this section') })}
+            ${mobileList.length ? mobileList.map(n => storyHTML(n, categories)).join('')
+              : unfilteredCount > 0 && (sharedFiltersActive || (view === 'active' && kindFilterActive)) ? renderFilteredNewsEmptyState()
+              : mEmptyState({ iconName: 'news', title: tr('Chưa có bản tin trong mục này', 'No posts in this section') })}
           </div>
         </div>
       `;
@@ -311,7 +330,9 @@ function newsListForTab(tab, user = currentUser()) {
       allNews = activeList.slice();
     }
 
-    if (filterDept !== 'ALL') {
+    const unfilteredCount = allNews.length;
+    const departmentFilterActive = filterDept !== 'ALL';
+    if (departmentFilterActive) {
       allNews = allNews.filter(n => n.dept === filterDept || n.audience === filterDept || n.dept === 'ALL');
     }
 
@@ -388,7 +409,7 @@ function newsListForTab(tab, user = currentUser()) {
           <div class="news-page-grid">
             ${allNews.map(n => storyHTML(n, categories)).join('')}
           </div>
-        ` : `
+        ` : unfilteredCount > 0 && (sharedFiltersActive || kindFilterActive || departmentFilterActive) ? renderFilteredNewsEmptyState() : `
           <div class="panel panel-pad text-center p-8" style="background:var(--surface);border-radius:8px;border:1px dashed var(--line);padding:40px 20px">
             <div class="news-empty-icon">📭</div>
             <h4 style="color:var(--ink);margin:0 0 4px">${view === 'pending' ? tr('Không có bản tin nào đang chờ duyệt', 'No posts pending approval') : tr('Không tìm thấy bản tin phù hợp', 'No matching posts found')}</h4>

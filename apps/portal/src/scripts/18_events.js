@@ -1277,6 +1277,15 @@ function resetKioskTimer() {
         renderPage(true);
         break;
       }
+      case 'reset-recruit-manage-filters': {
+        if (state.route !== 'recruitment') break;
+        state.jobStatusFilter = 'all';
+        state.recruitDeptFilter = 'all';
+        if (state.recruitFilter) state.recruitFilter.search = '';
+        renderPage(true);
+        document.querySelector('.recruit-overview-manage [data-action="set-job-status-filter"][data-status="all"]')?.focus();
+        break;
+      }
       case 'open-recruit-filter-sheet': {
         if (typeof openRecruitFilterSheet === 'function') openRecruitFilterSheet();
         break;
@@ -1576,6 +1585,15 @@ function resetKioskTimer() {
         showBrew(tr('Đang lọc thể loại', 'Filtering category'), '1013 → 0,5 mbar');
         setTimeout(() => { hideBrew(); renderPage(); }, 180);
         break;
+      case 'clear-news-filters': {
+        state.newsSearch = '';
+        state.newsCategoryFilter = '';
+        state.newsKind = 'ALL';
+        state.newsDept = 'ALL';
+        renderPage(true);
+        $('#news-search')?.focus({ preventScroll: true });
+        break;
+      }
       case 'clear-news-search':
         state.newsSearch = '';
         renderPage(true);
@@ -1619,7 +1637,12 @@ function resetKioskTimer() {
       case 'react-news':reactNews(id,index);break;
       case 'read-news':toggleReadNews(id);break;
       case 'birthday-prev':case 'birthday-next':{const date=new Date(Date.UTC(state.calendarYear,state.calendarMonth+(action==='birthday-next'?1:-1),1));state.calendarYear=date.getUTCFullYear();state.calendarMonth=date.getUTCMonth();state.calendarDay=null;renderPage(true);break;}
-      case 'birthday-day':state.calendarDay=control.dataset.date;renderPage(true);break;
+      case 'birthday-day': {
+        state.calendarDay = control.dataset.date;
+        renderPage(true);
+        $('#page .calendar-day.is-selected')?.focus({ preventScroll: true });
+        break;
+      }
       case 'birthday-week':state.calendarDay=null;renderPage(true);break;
       case 'birthday-wish':state.mobileFullStudio=false;openBirthdayWish(id);break;
       case 'wish-detail':openWishDetail(id);break;
@@ -1811,10 +1834,7 @@ function resetKioskTimer() {
         }
       }
     }
-    if(id==='ticket-body'){
-      const c=$('#ticket-body-count');
-      if(c) c.textContent=`(${(event.target.value||'').length} / 4000 ${tr('ký tự', 'chars')})`;
-    }
+    if (event.target.matches('[data-ticket-text]')) handleTicketTextInput(event.target, event.isComposing);
     if(id==='ticket-reply'){
       const c=$('#ticket-reply-count');
       if(c) c.textContent=`(${(event.target.value||'').length} / 4000 ${tr('ký tự', 'chars')})`;

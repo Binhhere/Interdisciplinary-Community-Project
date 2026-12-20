@@ -52,7 +52,9 @@ def ticket(page, kind, reduced):
     if kind=='request':
         then=page.evaluate('db.tickets.length')
         form.evaluate("form=>form.requestSubmit()")
-        expect(form.locator('.form-error')).to_be_visible()
+        expect(form.locator('#ticket-title')).to_be_focused()
+        for field in ('#ticket-title', '#ticket-body'):
+            expect(form.locator(field)).to_have_attribute('aria-invalid', 'true')
         assert page.evaluate('db.tickets.length')==then
         assert not page.evaluate("qaSendPhases.includes('success')")
     form.locator('#ticket-title').fill('QA '+kind+' needs follow-up')

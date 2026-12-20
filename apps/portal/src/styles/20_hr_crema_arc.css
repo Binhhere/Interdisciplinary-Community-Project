@@ -1,0 +1,203 @@
+/* UI Arc catalog patterns, adapted to the existing portal without a React dependency:
+   filter-toolbar, badge, timeline, radio-cards, form-field, file-dropzone,
+   chat-thread, accordion and empty-state. Keep rights, workflows and data untouched. */
+
+/* HR queue: distinguish the working file from the control rail. */
+#page[data-route="tickets"] .ticket-desk-tools {
+  padding-block: 16px 13px;
+  background: color-mix(in srgb, var(--desk-tint) 42%, var(--surface));
+}
+#page[data-route="tickets"] .ticket-desk-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--desk-accent);
+  background: var(--desk-tint);
+  font-weight: var(--fw-semibold);
+}
+#page[data-route="tickets"] .ticket-desk-search { background: var(--surface); }
+#page[data-route="tickets"] .ticket-desk-title { max-inline-size: 37ch; }
+#page[data-route="tickets"] .ticket-desk-detail-head .ticket-desk-status {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+}
+#page[data-route="tickets"] .ticket-desk-reference,
+#page[data-route="tickets"] .personal-ticket-meta .ticket-code {
+  color: var(--muted);
+  font-weight: var(--fw-semibold);
+  letter-spacing: .035em;
+  font-variant-numeric: tabular-nums;
+}
+#page[data-route="tickets"] .ticket-desk-facts {
+  padding: 13px 15px;
+  background: color-mix(in srgb, var(--soft) 58%, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#page[data-route="tickets"] .ticket-desk-facts > div + div {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 12px;
+}
+#page[data-route="tickets"] .ticket-desk-facts + .ticket-desk-section { border-top: 0; padding-top: 0; }
+#page[data-route="tickets"] .ticket-desk-actions { margin-top: 12px; }
+#page[data-route="tickets"] .m-flat-code,
+#page[data-route="library"] .m-flat-code {
+  color: var(--muted);
+  letter-spacing: .035em;
+  font-variant-numeric: tabular-nums;
+}
+#page[data-route="tickets"] .m-flat-body { gap: 5px; }
+#page[data-route="tickets"] .m-flat-row.is-urgent {
+  background: color-mix(in srgb, var(--st-amber-bg) 14%, var(--surface));
+}
+#page[data-route="tickets"] .m-flat-row.is-secure {
+  background: color-mix(in srgb, var(--st-violet-bg) 18%, var(--surface));
+}
+
+/* Service catalog: compact horizontal options rather than large empty cards. */
+#page[data-route="hr"] .hr-service-card {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 16px;
+  text-align: start;
+}
+#page[data-route="hr"] .hr-service-top { display: contents; }
+#page[data-route="hr"] .hr-service-top .badge { order: 2; margin-inline-start: auto; }
+#page[data-route="hr"] .hr-service-card h3 { margin: 0; }
+#page[data-route="hr"] .hr-service-icon {
+  width: 38px; height: 38px; flex: 0 0 38px;
+  border-radius: 10px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--soft) 75%, var(--surface));
+}
+#page[data-route="hr"] .hr-service-card.is-sensitive .hr-service-icon { background: var(--st-violet-bg); color: var(--st-violet-fg); }
+#page[data-route="hr"] .hr-section-label { letter-spacing: .025em; }
+#page[data-route="hr"] .m-flat-ico { border-radius: 9px; }
+
+/* Clear choice, quiet drop target, and a localized code lookup form. */
+#page[data-route="ticket-new"] .ticket-type-card.active {
+  background: color-mix(in srgb, var(--ticket-mode-bg) 46%, var(--surface));
+}
+#page[data-route="ticket-new"] .ticket-compose-page .file-zone {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--soft) 48%, var(--surface));
+}
+/* Arc Form Field: hints and errors share a predictable, in-flow slot. */
+#page[data-route="ticket-new"] .ticket-field-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-muted, var(--muted));
+  font-size: var(--fs-label);
+  line-height: 1.4;
+  min-block-size: 1.4em;
+}
+#page[data-route="ticket-new"] .ticket-field-meta #ticket-body-count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#page[data-route="ticket-new"] .ticket-text-field [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+#page[data-route="ticket-new"] .ticket-text-field [aria-invalid="true"] + .ticket-field-meta .ticket-field-feedback {
+  color: var(--danger);
+  font-weight: 600;
+}
+#page:is([data-route="ticket-lookup"],[data-route="scan"]) .subpage-container {
+  max-inline-size: 42rem;
+  margin-inline: auto;
+}
+#page:is([data-route="ticket-lookup"],[data-route="scan"]) .ticket-lookup-panel {
+  max-inline-size: none;
+  width: 100%;
+  margin-inline: 0;
+  padding: clamp(18px,3vw,32px);
+  border-radius: 12px;
+}
+#page:is([data-route="ticket-lookup"],[data-route="scan"]) input[name="code"] {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .045em;
+}
+#page[data-route="crema-admin"] .stat:first-child,
+#page[data-route="crema-admin"] .m-kpi-cell:first-child {
+  background: color-mix(in srgb, var(--st-green-bg) 47%, var(--surface));
+}
+
+/* Crema: only the voted-in new conversation canvas uses the new prompt styles. */
+#page[data-route="chatbot"] .crema-workspace.is-empty-state .crema-suggestion-pills {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+}
+#page[data-route="chatbot"] .crema-workspace.is-empty-state .crema-suggestion-pills .crema-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding-inline: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+}
+#page[data-route="chatbot"] .crema-workspace.is-empty-state .crema-pill .pill-icon { color: var(--crema-700); }
+#page[data-route="chatbot"] .crema-workspace.is-empty-state .crema-suggestion-pills .crema-pill:hover { background: var(--soft); }
+
+/* Turn the policy cards into a scan-friendly document ledger. */
+#page[data-route="library"] .doc-library-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+#page[data-route="library"] .doc-card {
+  display: grid; grid-template-columns: 38px minmax(0,1fr) auto;
+  align-items: center; gap: 4px 14px; width: 100%;
+  padding: 14px 12px; background: var(--surface);
+  border: 0; border-block-start: 1px solid var(--line); border-radius: 0;
+  color: var(--ink); font-family: inherit; text-align: start;
+  box-shadow: none;
+}
+#page[data-route="library"] .doc-card-icon {
+  display: grid; place-items: center; grid-column: 1; grid-row: 1 / 3;
+  width: 38px; height: 42px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--soft); color: var(--primary);
+}
+#page[data-route="library"] .doc-card-title { grid-row: 1; grid-column: 2; margin: 0; font-size: var(--fs-body-lg); }
+#page[data-route="library"] .doc-card-dates { grid-row: 2; grid-column: 2; margin: 0; }
+#page[data-route="library"] .doc-card-tags {
+  grid-row: 1 / 3; grid-column: 3; display: grid; justify-items: end;
+  gap: 4px; font-size: var(--fs-caption); color: var(--muted);
+}
+#page[data-route="library"] .doc-card .archive-note { grid-column: 2/-1; font-size: var(--fs-caption); color: var(--st-red-fg); }
+#page[data-route="library"] .doc-card:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (hover:hover) {
+  #page[data-route="library"] .doc-card:hover { background: var(--soft); transform: none; }
+}
+#page[data-route="doc"] .subpage-container { max-width: 52rem; margin-inline: auto; }
+#page[data-route="doc"] .subpage-container > .panel { padding: clamp(18px,3vw,36px); }
+#page[data-route="doc"] .clause-box {
+  padding-block: 8px; background: color-mix(in srgb, var(--surface) 70%, var(--soft));
+  padding-inline-end: 12px;
+}
+#page[data-route="doc"] .verbatim-vi { max-inline-size: 70ch; }
+#page[data-route="crema-admin"] .crema-admin-grid > .panel { min-width: 0; }
+#page[data-route="crema-admin"] .crema-admin-grid h3 { line-height: var(--lh-snug); }
+#page[data-route="crema-admin"] #ingestFile {
+  border: 1px dashed var(--line); background: var(--soft); border-radius: 8px; padding: 9px;
+  width: 100%; min-width: 0;
+}
+
+
+/* One border and one focus ring for the document query, with room for the hint. */
+#page[data-route="library"] .library-search-box {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 44px; width: min(100%,19rem);
+  padding-inline: 10px; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+}
+#page[data-route="library"] .library-search-box input[type="search"] {
+  width: 100%; min-width: 0; min-height: 42px; margin: 0;
+  border: 0; border-radius: 0; padding: 6px 0;
+  background: transparent; box-shadow: none;
+}
+#page[data-route="library"] .library-search-box:focus-within {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+#page[data-route="library"] .library-search-box input[type="search"]:focus { outline: none; }

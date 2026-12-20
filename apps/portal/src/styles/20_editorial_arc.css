@@ -1,0 +1,99 @@
+/* UI Arc principles applied to existing portal markup; no registry code or dependencies.
+   Card, Filter toolbar, File dropzone, Calendar, Radio cards, Metric card. */
+
+/* News lists retain the voted Before treatment. Filtered empty uses After. */
+body[data-route="news"] .news-empty-state {
+  display: grid; justify-items: center; gap: 12px; text-align: center;
+  padding: clamp(24px, 4vw, 44px) 16px; background: var(--surface);
+  border: 1px dashed var(--line); border-radius: 12px;
+}
+.news-empty-state-icon {
+  display: grid; place-items: center; width: 42px; height: 42px;
+  color: var(--ink); background: var(--soft); border-radius: 9px;
+}
+.news-empty-state h3 { margin: 0; font-size: var(--fs-h3); }
+.news-empty-state p { margin: 5px 0 0; color: var(--muted); }
+.news-empty-state button { min-height: 44px; }
+
+/* Article reading: constrain text, not the illustration. Preserve semantic statuses. */
+.news-article-container .news-article-headline {
+  max-inline-size: 34ch; font-size: clamp(var(--fs-h1), 3vw, var(--fs-hero)); text-wrap: balance;
+}
+.news-article-container .news-article-meta-row {
+  padding-block: 10px; border-block: 1px solid var(--line);
+}
+.news-article-container .news-article-content p { max-inline-size: 70ch; margin-inline: auto; }
+.news-article-reader .news-article-mobile-title { text-wrap: balance; }
+.news-editor-form .news-editor-photo:not(.has-image) {
+  border-color: color-mix(in srgb, var(--muted) 55%, var(--line));
+  background: color-mix(in srgb, var(--soft) 58%, var(--surface)); min-height: 5.75rem;
+}
+.news-editor-form .news-editor-photo-empty .icon {
+  box-sizing: content-box; padding: 8px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+}
+.news-editor-form .news-editor-routing { border-inline-start: 3px solid var(--muted); }
+
+/* Birthday calendar: distinct readable dates, toned-down grid, explicit actionable days. */
+body[data-route="birthday"] .calendar { overflow: hidden; border-radius: 12px; }
+body[data-route="birthday"] .calendar .day-name {
+  color: var(--muted); background: var(--soft); font-weight: var(--fw-semibold); padding-block: 9px;
+}
+body[data-route="birthday"] .calendar .calendar-day:not(.has-birthday) { color: var(--muted); }
+body[data-route="birthday"] .calendar .calendar-day.has-birthday {
+  background: color-mix(in srgb, var(--soft) 65%, var(--surface));
+  color: var(--ink); font-weight: var(--fw-semibold);
+}
+body[data-route="birthday"] .calendar .calendar-day.today > .num {
+  display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; margin-top: -.2em;
+  border-radius: 50%; background: var(--primary); color: var(--on-primary);
+}
+body[data-route="birthday"] .calendar .calendar-day.is-selected { box-shadow: inset 0 0 0 2px var(--primary); }
+body[data-route="birthday"] .calendar .calendar-day:focus-visible { outline: 2px dashed var(--primary); outline-offset: -5px; }
+.calendar-key {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0;
+  border-top: 1px solid var(--line); padding: 9px 12px; font-size: var(--fs-caption); color: var(--muted);
+}
+.calendar-key li { display: inline-flex; align-items: center; gap: 6px; }
+.calendar-key-today, .calendar-key-selected { width: .78em; height: .78em; color: var(--primary); }
+.calendar-key-today { border-radius: 50%; background: currentColor; }
+.calendar-key-selected { border-radius: 2px; border: 2px solid currentColor; }
+
+/* Recognition: preserve the custom thank-you wall/illustrations. Harden the
+   report, where SVG labels formerly collided with the plot and zero looked nonzero. */
+.rec-department-bars { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
+.rec-department-bars li { min-width: 0; }
+.rec-dept-values { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 5px; }
+.rec-dept-values strong { font-size: var(--fs-label); font-weight: var(--fw-semibold); color: var(--ink); }
+.rec-dept-values span { font-size: var(--fs-caption); color: var(--muted); }
+.rec-dept-values span b { color: var(--ink); font-weight: var(--fw-semibold); }
+.rec-bar-track { height: 6px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.rec-bar-track i { display: block; border-radius: inherit; height: 100%; background: var(--primary); }
+body[data-route="recognition-report"] .recognition-report-stats .stat:first-child,
+body[data-route="recognition-report"] .m-kpi-strip .m-kpi-cell:first-child { background: var(--soft); }
+body[data-route="recognition-report"] .report-panel h3 { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+
+/* Distinguish an editor toolbar from its artwork. No changes inside the editor iframe. */
+.editorial-studio-bar, .editorial-studio-footer {
+  border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink);
+}
+.editorial-studio-brand {
+  padding: 3px 8px; background: var(--soft); color: var(--ink);
+  border-radius: 5px; font-weight: var(--fw-semibold); font-size: var(--fs-label);
+}
+.editorial-studio-title { font-size: var(--fs-body); color: var(--muted); }
+:is(body[data-route="card-new"], body[data-route="birthday-new"]) .studio-header-card .studio-mode-btn {
+  min-height: 44px;
+}
+:is(body[data-route="card-new"], body[data-route="birthday-new"]) .studio-header-card .studio-mode-btn.is-active {
+  background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line);
+  font-weight: var(--fw-bold);
+}
+:is(body[data-route="card-new"], body[data-route="birthday-new"], body[data-route="birthday-secret"]) form[data-mobile-quick] {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px;
+}
+:is(body[data-route="card-new"], body[data-route="birthday-new"], body[data-route="birthday-secret"]) form[data-mobile-quick] .field {
+  min-width: 0;
+}
+body[data-route="wish"] .message { border-inline-start: 3px solid var(--tan); }

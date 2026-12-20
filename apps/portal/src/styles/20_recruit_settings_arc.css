@@ -1,0 +1,190 @@
+/* Arc-inspired working surfaces for recruitment and preferences.
+   Native portal implementation; no registry code, fonts or external dependencies. */
+#page[data-route="recruitment"] .recruit-overview-manage .jobin-job-list {
+  gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+}
+#page[data-route="recruitment"] .recruit-overview-manage .jobin-card {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+#page[data-route="recruitment"] .jobin-job-list .jobin-card + .jobin-card { border-block-start: 1px solid var(--line); }
+#page[data-route="recruitment"] .recruit-manage-empty { padding: 24px 16px; }
+#page[data-route="recruitment"] .recruit-manage-empty .m-empty-ico { width: 36px; height: 36px; }
+#page[data-route="recruitment"] .recruit-manage-empty .m-empty-title { margin: 0; }
+#page[data-route="recruitment"] .recruit-manage-empty .m-empty-sub { margin-block-start: 4px; }
+#page[data-route="recruitment"] .recruit-overview-position-list ul {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+}
+#page[data-route="recruitment"] .recruit-overview-position-list li + li {
+  margin: 0; border-block-start: 1px solid var(--line);
+}
+#page[data-route="recruitment"] .recruit-overview-position {
+  padding: 12px 14px; border: 0; border-radius: 0; background: transparent;
+}
+#page[data-route="recruitment"] .recruit-overview-position-header strong,
+#page[data-route="recruitment"] .jobin-title { font-size: var(--fs-h3); letter-spacing: var(--ls-snug); }
+#page[data-route="recruitment"] .recruit-overview-position-stats { justify-content: flex-start; gap: 12px; }
+#page[data-route="recruitment"] .recruit-overview-position-stats > span + span {
+  border-inline-start: 1px solid var(--line); padding-inline-start: 12px;
+}
+#page[data-route="recruitment"] .recruit-employee-jobs .recruit-overview-open-job .recruit-overview-criteria {
+  padding-block: 10px; border-block: 1px solid var(--line);
+}
+#page[data-route="recruitment"] .pool-table thead th,
+#page[data-route="recruitment"] .recruit-employee-jobs .employee-applications thead th {
+  background: var(--soft); color: var(--ink); font-size: var(--fs-caption); letter-spacing: normal;
+}
+#page[data-route="recruitment"] .pool-card-title {
+  border-block-end: 1px solid var(--line); padding-block-end: 10px;
+}
+#page[data-route="job-detail"] .jb-shell-info .jb-row-header {
+  border-block-end: 1px solid var(--line); padding-block-end: 14px;
+}
+#page[data-route="application"] .application-identity {
+  border-block-end: 1px solid var(--line); padding-block-end: 16px;
+}
+:is(#page[data-route="settings"] .settings-selected-design, #page:is([data-route="account"],[data-route="application"]), #page[data-route="job-detail"] .jb-shell-info) dl.detail-facts {
+  border: 1px solid var(--line); border-radius: 10px; padding: 5px clamp(10px, 2vw, 18px);
+  background: color-mix(in srgb, var(--soft) 40%, var(--surface)); column-gap: 14px; row-gap: 0;
+}
+:is(#page[data-route="settings"] .settings-selected-design, #page:is([data-route="account"],[data-route="application"]), #page[data-route="job-detail"] .jb-shell-info) dl.detail-facts > :is(dt,dd) {
+  padding-block: 8px; min-width: 0; margin-block: 0; overflow-wrap: anywhere;
+}
+:is(#page[data-route="settings"] .settings-selected-design, #page:is([data-route="account"],[data-route="application"]), #page[data-route="job-detail"] .jb-shell-info) dl.detail-facts > :nth-child(n+3) { border-block-start: 1px solid var(--line); }
+
+#page[data-route="settings"] .settings-selected-design .settings-nav-item {
+  min-height: 44px; border: 1px solid transparent; border-radius: 7px;
+  transition: background-color .14s ease,border-color .14s ease;
+}
+#page[data-route="settings"] .settings-selected-design .settings-nav-item.active {
+  background: var(--soft); color: var(--ink);
+  border-color: var(--line); box-shadow: inset 3px 0 var(--primary);
+}
+#page[data-route="settings"] .settings-selected-design .settings-group-title {
+  font-size: var(--fs-h2); line-height: var(--lh-snug); letter-spacing: var(--ls-snug); gap: 10px;
+}
+#page[data-route="settings"] .settings-selected-design .settings-group-desc { max-width: 65ch; line-height: var(--lh-normal); }
+#page[data-route="settings"] .settings-selected-design .settings-group + .settings-group {
+  border-block-start: 1px solid var(--line); padding-block-start: 22px;
+}
+#page[data-route="settings"] .settings-selected-design .settings-subsection {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 20px; padding-block: 12px; border-block-end: 1px solid var(--line);
+}
+#page[data-route="settings"] .settings-selected-design .settings-subsection .mode-segmented { margin: 0; }
+#page[data-route="settings"] .settings-selected-design .settings-subsection .mode-tab { min-height: 44px; }
+#page[data-route="settings"] .settings-selected-design .settings-subsection:has(+ dl) { margin-block-end: 16px; }
+#page[data-route="settings"] .settings-selected-design .setting-row .setting-label { font-size: var(--fs-body); }
+#page[data-route="settings"] .settings-selected-design .setting-row .setting-desc { max-width: 62ch; }
+#page[data-route="settings"] .settings-selected-design .settings-group :is(button,input):focus-visible,
+#page[data-route="more"] .mobile-more-action:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+/* Increase the switch hit zone without exaggerating the visual control. */
+#page[data-route="settings"] .settings-selected-design button[role="switch"] { position: relative; }
+#page[data-route="settings"] .settings-selected-design .setting-switch[role="switch"]::before {
+  content: ""; position: absolute; inset-inline: -3px; inset-block: min(0px,calc((100% - 44px)/2));
+}
+
+/* Flat, opaque settings surfaces on phone and tablet. Override the legacy mesh,
+   which is important, only while this route is open. */
+html:is([data-mobile="true"],[data-shell="tablet"]) #content-scroll[data-route="settings"]:has(> #page > .settings-selected-design) {
+  background-color: color-mix(in srgb, var(--page) 93%, var(--ink)) !important;
+  background-image: none !important;
+  --setting-divider: color-mix(in srgb, var(--line) 75%, var(--muted));
+  --setting-help: color-mix(in srgb, var(--muted) 75%, var(--ink));
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design :is(.m-sub-body,.settings-content) {
+  display: grid; align-content: start; gap: 16px;
+}
+:where(html[data-mobile="true"]) #page[data-route="settings"] .settings-selected-design .m-sub-body { padding: 16px 14px 24px; }
+:where(html[data-shell="tablet"]) #page[data-route="settings"] .settings-selected-design .settings-content {
+  min-height: 0; padding: 0; background: transparent !important;
+  border: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+:where(html[data-shell="tablet"]) #page[data-route="settings"] .settings-selected-design .settings-nav {
+  background: var(--surface) !important; box-shadow: none !important;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group {
+  min-width: 0; margin: 0; padding: 16px; border: 1px solid var(--setting-divider);
+  border-radius: 14px; background: var(--surface);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group-title {
+  gap: 10px; margin-bottom: 8px; font-size: var(--fs-h2); font-weight: var(--fw-extrabold);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group-title > .icon {
+  width: 32px; height: 32px; padding: 7px; flex: 0 0 32px;
+  border-radius: 8px; background: var(--st-amber-bg); color: var(--st-amber-fg);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design :is(.setting-desc,.settings-group-desc) {
+  font-size: var(--fs-label); line-height: var(--lh-normal); color: var(--setting-help);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group-desc { margin-bottom: 12px; }
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group > .setting-row {
+  gap: 12px; min-height: 62px; padding: 10px 0; border-block-start: 1px solid var(--setting-divider);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .setting-control label.check {
+  width: 44px; min-width: 44px; height: 44px; justify-content: center; margin-inline-end: -5px;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .setting-control label.check input {
+  width: 20px; height: 20px; margin: 0; accent-color: var(--primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group input[type="range"] {
+  display: block; min-height: 44px; margin-block: 0; accent-color: var(--primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .setting-switch[role="switch"] {
+  display: grid; align-items: center; width: 44px; height: 44px; padding: 2px;
+  border-radius: 8px; background: none;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .setting-switch[role="switch"]::before {
+  inset: 10px 0; border-radius: 12px; background: var(--muted);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .setting-switch[aria-checked="true"]::before {
+  background: var(--primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .setting-switch .switch-dot {
+  position: relative; background: var(--white);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group > .notice {
+  padding: 12px; border: 1px solid var(--setting-divider); border-inline-start-width: 4px;
+  border-inline-start-color: var(--primary); border-radius: 8px; line-height: var(--lh-normal);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group:has([data-action="toggle-notify-pref"]) > .notice {
+  margin: 6px 0 12px; border-color: var(--st-amber-bd); border-inline-start-color: var(--st-amber-fg);
+  background: var(--st-amber-bg); color: var(--st-amber-fg);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .btn {
+  min-height: 44px; white-space: normal; text-align: start;
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .mode-tab.active {
+  background: var(--primary); color: var(--on-primary);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .theme-preview-card {
+  border-color: var(--setting-divider); background: var(--surface);
+}
+:where(html:is([data-mobile="true"],[data-shell="tablet"])) #page[data-route="settings"] .settings-selected-design .settings-group .theme-preview-card.active {
+  border-color: var(--primary); box-shadow: inset 3px 0 var(--primary); background: var(--soft);
+}
+
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"]) .field > label {
+  font-size: var(--fs-label); line-height: var(--lh-snug); font-weight: var(--fw-semibold); color: var(--ink);
+}
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"]) .field > :is(input:not([type="radio"]):not([type="checkbox"]),textarea,select) {
+  border-color: color-mix(in srgb,var(--muted) 28%,var(--line)); border-radius: 7px;
+  background-color: var(--surface);
+}
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"]) .field > :is(input,textarea,select):focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+#page:is([data-route="job-new"],[data-route="application-new"],[data-route="talent-pool-new"]) .field > :is(input,textarea,select)[aria-invalid="true"] { border-color: var(--danger); }
+#page[data-route="more"] .mobile-more-action:not(.danger) > .icon:first-child {
+  width: 30px; height: 30px; padding: 6px; border-radius: 8px;
+  color: var(--ink); background: var(--soft); flex-shrink: 0;
+}
+@media (hover: hover) {
+  #page[data-route="recruitment"] :is(.jobin-card,.recruit-overview-position):hover {
+    background: color-mix(in srgb,var(--soft) 65%,var(--surface)); transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #page[data-route="settings"] .settings-selected-design .settings-nav-item { transition: none; }
+}

@@ -90,8 +90,23 @@ def run_case(page, width, lang, theme):
     form = content.locator("#ticket-form")
     expect(form).to_be_visible()
     expect(form.locator('[data-type="request"]')).to_have_attribute("aria-pressed", "true")
-    form.locator("#ticket-title").fill(title)
-    form.locator("#ticket-body").fill("Please verify the October allowance on the sample payroll record.")
+    title_field = form.locator("#ticket-title")
+    body_field = form.locator("#ticket-body")
+    initial_count = page.evaluate("db.tickets.length")
+    form.locator('button[type="submit"]').click()
+    expect(title_field).to_be_focused()
+    expect(title_field).to_have_attribute("aria-invalid", "true")
+    expect(body_field).to_have_attribute("aria-invalid", "true")
+    assert page.evaluate("db.tickets.length") == initial_count
+    title_field.fill(title)
+    expect(title_field).not_to_have_attribute("aria-invalid", "true")
+    expect(body_field).to_have_attribute("aria-invalid", "true")
+    body = "Please verify the October allowance on the sample payroll record."
+    body_field.fill(body)
+    expect(body_field).not_to_have_attribute("aria-invalid", "true")
+    expect(form.locator("#ticket-body-count")).to_contain_text(
+        f"{len(body)} / {body_field.get_attribute('maxlength')}"
+    )
     form.locator('button[type="submit"]').click()
     page.wait_for_url(re.compile(r"/#ticket/[^/]+$"))
     ticket_id = page.url.rsplit("/", 1)[-1]

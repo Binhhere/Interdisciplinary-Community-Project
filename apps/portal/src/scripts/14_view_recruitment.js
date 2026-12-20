@@ -366,9 +366,10 @@ function rewardLabel(a) {
       </div>` : empty(tr('Bạn chưa nộp hoặc giới thiệu hồ sơ nào.', 'You have not submitted or referred any applications yet.'));
 
       const openJobs = jobs.map((j, i) => ({ j, i })).filter(({ j }) => !isJobExpired(j) && (deptFilter === 'all' || j.department === deptFilter));
+      const jobsDesignClass = isManager ? '' : ' recruit-employee-jobs';
       if (isMob) {
         return `
-          <div class="m-page">
+          <div class="m-page${jobsDesignClass}">
             ${mTopbar({
               title: S.nav.recruitment,
               subRowHtml: renderRecruitSubnav(u, isManager, activeTab, true)
@@ -415,7 +416,7 @@ function rewardLabel(a) {
         `;
       }
       return `
-        <div class="tickets-page-container">
+        <div class="tickets-page-container${jobsDesignClass}">
           ${renderRecruitSubnav(u, isManager, activeTab, false, { jobs, deptFilter, jobsCount: openJobs.length })}
           ${openJobs.length ? `<div class="job-list">${openJobs.map(({ j, i }) => `<article class="job recruit-overview-open-job"><div class="between"><span class="job-icon">${icon(['factory','tools','flask','coffee','clipboard'][i%5],'lg')}</span><span class="badge success">${icon('check','sm')}${j.openings ? tr(j.openings + ' chỉ tiêu', j.openings + (j.openings > 1 ? ' openings' : ' opening')) : S.recruitment.openings}</span></div><span class="caption muted">${esc(tx(j.department)+S.common.dot+tx(j.schedule))}</span><h3>${esc(tx(j.title))}</h3><p>${esc(tx(j.description))}</p>${renderRecruitOverviewCriteria(j)}${j.deadline ? `<div class="caption muted mt8 inline-icon-text">${icon('clock','xs')}<span>${tr('Hạn nộp:', 'Deadline:')} <strong class="num">${esc(j.deadline)}</strong></span></div>` : ''}<div class="job-actions">${btn(tr('Tự ứng tuyển', 'Self-Apply'),'apply-job','user','primary',`data-index="${i}"`)}${btn(tr('Giới thiệu đồng nghiệp', 'Refer a Peer'),'refer-job','users','btn-referral',`data-index="${i}"`)}</div></article>`).join('')}</div>` : empty(tr('Không có vị trí đang mở thuộc phòng ban đã chọn.', 'No open positions in the selected department.'))}
           <section class="mt48">
@@ -443,6 +444,16 @@ function rewardLabel(a) {
       if (q && !normalize([j.title, tx(j.title), j.department, tx(j.department), j.field || '', tx(j.field || ''), j.workLocation || ''].join(' ')).includes(q)) return false;
       return true;
     });
+    const canClearPositionFilters = jobs.length > 0 && (q || jobFilter !== 'all' || deptFilter !== 'all');
+    const filteredPositionEmpty = `
+      <div class="m-empty recruit-manage-empty">
+        <div class="m-empty-ico" aria-hidden="true">${icon('search', 'sm')}</div>
+        <div class="recruit-manage-empty-copy" role="status">
+          <h3 class="m-empty-title">${tr('Không tìm thấy vị trí phù hợp', 'No matching positions found')}</h3>
+          <p class="m-empty-sub">${tr('Thử từ khóa khác hoặc xóa bộ lọc để xem lại tất cả vị trí.', 'Try a different search or clear filters to see all positions.')}</p>
+        </div>
+        <button type="button" class="btn m-empty-btn" data-action="reset-recruit-manage-filters">${tr('Xóa bộ lọc', 'Clear filters')}</button>
+      </div>`;
     if (isMob) {
       const probationApps = allApps.filter(a => canConfirmTrial(a));
       const filterChips = [
@@ -500,7 +511,7 @@ function rewardLabel(a) {
                 const jApps = allApps.filter(a => a.job === i);
                 const jHired = jApps.filter(a => getRecruitStatus(a).id === 'hired' || a.trialConfirmed).length;
                 return `<li>${renderRecruitOverviewPosition(j, i, jApps.length, jHired)}</li>`;
-              }).join('') : `<li>${mEmptyState({ iconName: 'briefcase', title: tr('Không tìm thấy vị trí phù hợp', 'No matching positions found') })}</li>`}
+              }).join('') : `<li>${canClearPositionFilters ? filteredPositionEmpty : mEmptyState({ iconName: 'briefcase', title: tr('Không tìm thấy vị trí phù hợp', 'No matching positions found') })}</li>`}
             </ul>
           </section>
         </div>
@@ -622,7 +633,7 @@ function rewardLabel(a) {
                 </div>
               </article>
             `;
-          }).join('') : empty(tr('Không tìm thấy vị trí tuyển dụng phù hợp.', 'No matching job openings found.'))}
+          }).join('') : (canClearPositionFilters ? filteredPositionEmpty : empty(tr('Không tìm thấy vị trí tuyển dụng phù hợp.', 'No matching job openings found.')))}
         </div>
       </div>
     `;
@@ -1212,7 +1223,7 @@ function rewardLabel(a) {
     const hasAnyFilter = activeChips.length > 0;
 
     return `
-      <div class="subpage-container jb-shell">
+      <div class="subpage-container jb-shell${tab === 'info' ? ' jb-shell-info' : ''}">
         <!-- Header Row -->
         <header class="jb-row-header">
           <div class="jb-header-left">
