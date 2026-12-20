@@ -584,7 +584,7 @@ function resetKioskTimer() {
         break;
       }
       case 'birthday-secret': {
-        go('birthday-secret');
+        openSecretBirthday();
         break;
       }
       case 'toggle-recruit-inline': {
@@ -1663,7 +1663,9 @@ function resetKioskTimer() {
       case 'nav-recognition-mine':state.recognitionTab='mine';go('recognition');break;
       case 'nav-recognition-sent':state.recognitionTab='sent';go('recognition');break;
       case 'new-card':state.recognitionSendMenuOpen=false;state.mobileFullStudio=false;openCardForm();break;
-      case 'm-open-card-studio':state.mobileFullStudio=true;renderPage(true);break;
+      case 'm-open-card-studio':
+        if (state.route === 'birthday-secret') rememberSecretBirthdayDraft(control.form);
+        state.mobileFullStudio=true;renderPage(true);break;
       case 'react-card':reactCard(id,control.dataset.kind);break;
       case 'reveal-card':revealCard(id);break;
       case 'home-primary':if(moderator(currentUser())){state.newsView='pending';state.newsTab='pending';go('news');}else go('tickets');break;
@@ -1907,8 +1909,12 @@ function resetKioskTimer() {
     if (el.name === 'visibility' && el.form?.id === 'card-form') {
       state.formContext = { ...state.formContext, visibility: el.value };
     }
+    if (el.name === 'gift' && el.form?.id === 'birthday-form') {
+      state.formContext = { ...state.formContext, gift: Number(el.value) };
+    }
     if(el.id==='wish-recipient'){
       const p=person(el.value);
+      if (p) state.formContext = { ...state.formContext, recipient: p.id };
       const recName = p?.name || '';
       cardDesignState.recipientName = recName;
       const recInput = $('#template-recipient-input');

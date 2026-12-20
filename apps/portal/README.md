@@ -9,15 +9,16 @@ Interactive web prototype and Node.js server for **iLD Coffee Vietnam** (~110 em
 ```text
 apps/portal/
 ├── server.mjs           # Zero-dependency Node.js server: static hosting, HMAC session cookies, Crema proxy
-├── build.py             # Combines sorted CSS/JS source and template.html into standalone index.html / index.demo.html
+├── build.py             # Combines manifest-ordered CSS/JS source and template.html into standalone index.html / index.demo.html
 ├── railway.json         # Railway deployment config (startCommand: node server.mjs, /healthz)
 ├── package.json         # Node >= 20 runtime config
 ├── cards/               # Interactive HTML kudos & birthday cards
 ├── editor/              # Built iLD Studio graphic editor (vue-fabric-editor iframe bundle)
 └── src/
     ├── template.html    # Base HTML shell
-    ├── styles/          # Shared and feature-scoped CSS in filename order
-    └── scripts/         # Shared JS and feature modules in filename order
+    ├── load-order.json  # Explicit JavaScript and CSS order
+    ├── styles/          # Shared and feature-scoped CSS
+    └── scripts/         # Shared JS and feature modules
 ```
 
 Detailed module map and architectural decisions:

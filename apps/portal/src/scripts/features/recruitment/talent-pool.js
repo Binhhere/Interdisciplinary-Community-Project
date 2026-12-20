@@ -38,22 +38,29 @@
     downloadBlob(makeTextPdf([{ title: S.recruitment.talentPool, lines: [tp.candidate, tp.phone, tp.desiredDept || '', tp.specialty || '', tp.note || ''] }]), name);
   }
 
-  function deleteTalentPoolEntry(id) {
+  async function deleteTalentPoolEntry(id) {
     const u = currentUser();
     const tp = (db?.talentPool || []).find(x => x.id === id);
     if (!canDeleteTalentPool(tp, u)) return toast(S.common.denied, true);
-    confirmDialog({
+    const session = epoch;
+    const confirmed = await confirmDialog({
       title: tr('Xóa hồ sơ', 'Delete Candidate'),
       message: `${S.recruitment.talentPoolDeleteConfirm} (${tx(tp.candidate)} · ${tp.phone})`,
-      confirmLabel: tr('Xóa hồ sơ', 'Delete'),
-      danger: true,
-      onConfirm: () => {
-        db.talentPool = (db.talentPool || []).filter(x => x.id !== id);
-        persist();
-        renderPage(true);
-        toast(S.recruitment.talentPoolDeleted);
-      }
+      confirmText: tr('Xóa hồ sơ', 'Delete'),
+      danger: true
     });
+    if (!confirmed || epoch !== session || currentUser()?.id !== u.id) return;
+
+    // The active session or list can change while the confirmation is open.
+    const before = db?.talentPool || [];
+    if (!canDeleteTalentPool(before.find(x => x.id === id), currentUser())) return;
+    db.talentPool = before.filter(x => x.id !== id);
+    if (!persist()) {
+      db.talentPool = before;
+      return;
+    }
+    renderPage(true);
+    toast(S.recruitment.talentPoolDeleted);
   }
 
   function openTalentPoolForm(editId = null) {

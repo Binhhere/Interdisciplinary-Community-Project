@@ -1,5 +1,6 @@
 """Tests for publishing complete portal HTML without losing the last good build."""
 import importlib.util
+import json
 from pathlib import Path
 import os
 import stat
@@ -11,6 +12,42 @@ BUILD_PATH = Path(__file__).resolve().parents[2] / 'apps/portal/build.py'
 SPEC = importlib.util.spec_from_file_location('ild_portal_build', BUILD_PATH)
 build = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(build)
+
+
+class LoadOrderTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.src = Path(temporary.name)
+        for name in ("styles/a.css", "styles/z.css", "scripts/boot.js", "scripts/features/a.js"):
+            p = self.src / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("", encoding="utf-8")
+        self.order = {"css": ["z.css", "a.css"], "js": ["features/a.js", "boot.js"]}
+
+    def resolve(self):
+        (self.src / "load-order.json").write_text(json.dumps(self.order), encoding="utf-8")
+        return build.ordered_sources(self.src)
+
+    def test_explicit_order_and_nested_modules(self):
+        ordered = self.resolve()
+        self.assertEqual([p.name for p in ordered["css"]], ["z.css", "a.css"])
+        self.assertEqual([p.parent.name for p in ordered["js"]], ["features", "scripts"])
+
+    def test_rejects_duplicate_path(self):
+        self.order["js"].append("boot.js")
+        with self.assertRaisesRegex(ValueError, "Duplicate paths"):
+            self.resolve()
+
+    def test_rejects_missing_and_unlisted_files(self):
+        self.order["js"] = ["features/missing.js", "boot.js"]
+        with self.assertRaisesRegex(ValueError, "missing=.*features/missing.js.*unlisted=.*features/a.js"):
+            self.resolve()
+
+    def test_rejects_paths_outside_the_directory(self):
+        self.order["css"][0] = "../z.css"
+        with self.assertRaisesRegex(ValueError, "missing=.*../z.css"):
+            self.resolve()
 
 
 class BuildPublishTests(unittest.TestCase):

@@ -4,7 +4,9 @@ BUILD SCRIPT: iLD Together Modular Interactive Prototype
 Compiles modular styles and scripts into a single standalone HTML file.
 """
 
+import json
 import os
+from pathlib import Path
 import shutil
 import stat
 import tempfile
@@ -13,8 +15,6 @@ import time
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(os.path.dirname(BASE_DIR))
 SRC_DIR = os.path.join(BASE_DIR, "src")
-STYLES_DIR = os.path.join(SRC_DIR, "styles")
-SCRIPTS_DIR = os.path.join(SRC_DIR, "scripts")
 TEMPLATE_PATH = os.path.join(SRC_DIR, "template.html")
 OUTPUT_PATH = os.path.join(BASE_DIR, "index.demo.html")
 
@@ -55,6 +55,40 @@ def distribution_path(repo_root):
     return expected
 
 
+def ordered_sources(src_dir):
+    """Keep JS dependency order and the CSS cascade explicit when files move."""
+    src_dir = Path(src_dir).resolve()
+    manifest = json.loads((src_dir / "load-order.json").read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or set(manifest) != {"css", "js"}:
+        raise ValueError("Load order must contain css and js lists.")
+
+    resolved = {}
+    for kind, folder in (("css", "styles"), ("js", "scripts")):
+        entries = manifest[kind]
+        if not isinstance(entries, list) or not entries or any(not isinstance(x, str) for x in entries):
+            raise ValueError(f"Load order {kind} must be a non-empty list of paths.")
+        if len(set(entries)) != len(entries):
+            raise ValueError(f"Duplicate paths in {kind} load order.")
+
+        root = src_dir / folder
+        actual = {p.relative_to(root).as_posix(): p for p in root.rglob(f"*.{kind}") if p.is_file()}
+        missing = set(entries) - actual.keys()
+        unlisted = actual.keys() - set(entries)
+        if missing or unlisted:
+            raise ValueError(f"Invalid {kind} load order: missing={sorted(missing)}, unlisted={sorted(unlisted)}.")
+
+        paths = [actual[name] for name in entries]
+        for path in paths:
+            try:
+                path.resolve().relative_to(src_dir)
+            except ValueError as error:
+                raise ValueError(f"A {kind} source redirects outside the portal source tree.") from error
+        if len({path.name.casefold() for path in paths}) != len(paths):
+            raise ValueError(f"Duplicate generated source labels in {kind} load order.")
+        resolved[kind] = paths
+    return resolved
+
+
 def build():
     print("==================================================")
     print("  iLD Together - Modular Prototype Build System   ")
@@ -64,29 +98,29 @@ def build():
     with open(TEMPLATE_PATH, "r", encoding="utf-8") as f:
         template = f.read()
         
-    # 2. Combine CSS in sorted order
-    css_files = sorted([f for f in os.listdir(STYLES_DIR) if f.endswith(".css")])
+    sources = ordered_sources(SRC_DIR)
+
+    # 2. Preserve the declared CSS cascade.
+    css_files = sources["css"]
     css_parts = []
     total_css_bytes = 0
-    for fname in css_files:
-        p = os.path.join(STYLES_DIR, fname)
+    for p in css_files:
         with open(p, "r", encoding="utf-8") as f:
             content = f.read()
             total_css_bytes += len(content)
-            css_parts.append(f"/* === STYLESHEET: {fname} === */\n" + content)
+            css_parts.append(f"/* === STYLESHEET: {p.name} === */\n" + content)
     combined_css = "\n\n".join(css_parts)
     print(f"[OK] Combined {len(css_files)} CSS stylesheets ({total_css_bytes:,} bytes)")
     
-    # 3. Combine JS in sorted order
-    js_files = sorted([f for f in os.listdir(SCRIPTS_DIR) if f.endswith(".js")])
+    # 3. Preserve JS dependency and startup order.
+    js_files = sources["js"]
     js_parts = []
     total_js_bytes = 0
-    for fname in js_files:
-        p = os.path.join(SCRIPTS_DIR, fname)
+    for p in js_files:
         with open(p, "r", encoding="utf-8") as f:
             content = f.read()
             total_js_bytes += len(content)
-            js_parts.append(f"// === MODULE: {fname} ===\n" + content)
+            js_parts.append(f"// === MODULE: {p.name} ===\n" + content)
     combined_js = "\n\n".join(js_parts)
     print(f"[OK] Combined {len(js_files)} JS modules ({total_js_bytes:,} bytes)")
     
