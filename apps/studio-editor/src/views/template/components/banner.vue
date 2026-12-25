@@ -6,7 +6,7 @@
  * @Description: 幻灯片
 -->
 <template>
-  <div class="banner">
+  <div v-if="banners.length" class="banner">
     <Carousel
       v-model="value"
       :height="250"
@@ -39,8 +39,8 @@ const setting = reactive({
 const banners = ref([]);
 
 commonBannerApi.find({ populate: '*' }).then((res) => {
-  banners.value = res.data;
-});
+  banners.value = Array.isArray(res.data) ? res.data : [];
+}).catch(() => { banners.value = []; });
 </script>
 <style lang="less" scoped>
 .banner {
@@ -59,4 +59,5 @@ commonBannerApi.find({ populate: '*' }).then((res) => {
     display: block;
   }
 }
+.banner{width:100%;max-width:100%;}
 </style>

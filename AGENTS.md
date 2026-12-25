@@ -95,3 +95,11 @@ Khi được yêu cầu sửa đổi hoặc tái tạo 2 file báo cáo `.docx`:
 - **Kiểm tra trực quan bắt buộc:** Sau khi chỉnh sửa mã nguồn giao diện và chạy `build.py`, phải khởi chạy server cục bộ và mở trình duyệt kiểm tra thực tế sự sắp xếp bố cục, nút bấm và hình ảnh ở đủ **4 độ rộng chuẩn: `1280px`, `1024px`, `768px`, và `390px`** (đảm bảo không tràn ngang, không che khuất bởi Tabbar/Header, vùng chạm tối thiểu `44px`).
 - **Quy chuẩn bắt buộc cho mọi ô `<select>` (Chống dính chữ lên mép trên, chống dư khoảng trống ngang & chống lặp 2 mũi tên):** Tuyệt đối **KHÔNG** viết `padding: 0 ...` (`padding-top: 0`) kết hợp `height` cố định, **KHÔNG** để `min-height` lớn hơn `padding-block + line-height`, **KHÔNG** ép `width: 100%` / `flex: 1` cho các dropdown lọc nhỏ trên di động, và **KHÔNG** thêm `appearance: none` + `background-image` SVG chevron trên thẻ `<select>`. Mọi `<select>` bắt buộc dùng **`height: auto; min-height: 0` + `padding-block` đối xứng (`7px 10px` với `width: auto; flex: 0 1 auto` cho dropdown lọc gọn ôm sát chữ + mũi tên, hoặc `10px 12px` / `11px 14px` cho ô form đầy chiều rộng) + `line-height: 20px–22px` + `background-image: none`**.
 
+
+---
+
+## 8. BIÊN TẬP NỘI DUNG VỚI HUMANIZER
+
+- Khi viết hoặc biên tập văn xuôi trong dự án, dùng skill `humanizer` tại `C:\Users\PC\.codex\skills\humanizer\SKILL.md` để câu chữ tự nhiên, rõ ràng và phù hợp người đọc.
+- Giữ nguyên sự thật có nguồn, số liệu, phạm vi, mức độ chắc chắn và tài liệu tham khảo. Không áp dụng máy móc cho mã, định danh, trích dẫn, tên riêng hoặc dữ liệu; tôn trọng yêu cầu mới nhất của người dùng và các quy tắc chuyên môn khác trong tệp này.
+- Khi sửa báo cáo iLD Portal, tuân thủ thêm `docs/deliverables/ICPC_FINAL_REPORT_RULES.md` và kiểm tra bản dựng trực quan sau chỉnh sửa.

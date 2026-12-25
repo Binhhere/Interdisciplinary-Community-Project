@@ -439,4 +439,5 @@ const onCloseEditor = () => {
     }
   }
 }
+@media(max-width:768px){.top-header:not(.top-header-embedded){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:48px 48px;height:96px !important;min-height:96px !important;max-height:96px !important;padding:0 8px;gap:0;overflow:visible;} .top-header:not(.top-header-embedded) .left,.top-header:not(.top-header-embedded) .right{width:100%;min-width:0;overflow:hidden;margin:0;gap:4px;} .top-header:not(.top-header-embedded) .left :deep(.brand-text),.top-header:not(.top-header-embedded) .left :deep(.brand-sub),.top-header:not(.top-header-embedded) .left :deep(.ivu-divider){display:none;} .top-header:not(.top-header-embedded) .right{border-top:1px solid #e2e8f0;} .top-header:not(.top-header-embedded) .studio-layers-button{margin-right:auto;width:auto;padding:0 10px;} .top-header:not(.top-header-embedded) .studio-layers-button > span{display:inline;} }
 </style>

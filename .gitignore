@@ -48,3 +48,9 @@ Thumbs.db
 logs/
 tmp/
 temp/
+
+# Large local video production renders & raw assets (exceed GitHub 100MB limit)
+story2/
+brag-output/
+video asset/
+*.wav

@@ -1,26 +1,106 @@
-# ICPC 200 — iLD Coffee Vietnam Internal Communications & AI HR Portal
+<div align="center">
 
-[![Course](https://img.shields.io/badge/Course-ICPC%20200%20%7C%20EIU-1F385C?style=flat-square)](docs/course-materials/icpc200-syllabus.pdf)
-[![Partner](https://img.shields.io/badge/Industry%20Partner-iLD%20Coffee%20Vietnam-6F4E37?style=flat-square)](#project-overview)
-[![Portal Live](https://img.shields.io/badge/Railway-Live%20Portal-0B0D0E?style=flat-square&logo=railway)](https://ild-portal-production.up.railway.app)
-[![Crema RAG](https://img.shields.io/badge/Crema%20AI-Hybrid%20RAG%20%7C%20FastAPI-009688?style=flat-square)](apps/crema-rag)
-[![License: Academic](https://img.shields.io/badge/Scope-Academic%20Capstone%20Prototype-4A5568?style=flat-square)](#academic-scope)
+<img src="assets/showcase/hero.jpg" alt="iLD Together — Desktop & Mobile Showcase" width="100%" />
 
-A unified monorepo containing the interactive web portal (**iLD Together**), grounded AI policy assistant (**Crema RAG**), embedded graphic card studio (**iLD Studio**), deployment infrastructure, field research, and final bilingual academic deliverables for **iLD Coffee Vietnam Limited** (Protrade International Industrial Park, Ben Cat, Binh Duong).
+<br />
+
+# ICPC 200 — iLD Together
+
+### Internal Communications, HR Ticketing & Grounded AI Policy Portal for **iLD Coffee Vietnam**
+
+[![Course](https://img.shields.io/badge/Course-ICPC%20200%20%7C%20EIU-1F385C?style=for-the-badge)](docs/course-materials/icpc200-syllabus.pdf)
+[![Partner](https://img.shields.io/badge/Partner-iLD%20Coffee%20Vietnam-6F4E37?style=for-the-badge)](#project-overview)
+[![Live Portal](https://img.shields.io/badge/Railway-Live%20Portal-0B0D0E?style=for-the-badge&logo=railway)](https://ild-portal-production.up.railway.app)
+[![Crema AI](https://img.shields.io/badge/Crema%20RAG-FastAPI%20%7C%20Hybrid%20Search-009688?style=for-the-badge)](apps/crema-rag)
+[![Scope](https://img.shields.io/badge/Scope-Academic%20Capstone-4A5568?style=for-the-badge)](#academic-scope)
+
+[Live Demo](https://ild-portal-production.up.railway.app) • [Watch Walkthrough](#-video-walkthrough) • [Screenshots](#-interface-showcase) • [Architecture](#-system-architecture) • [Final Report (PDF)](iLD%20Portal%20Report.pdf) • [Quickstart](#-quickstart)
+
+</div>
+
+---
+
+## Video Walkthrough
+
+<div align="center">
+
+<a href="assets/showcase/ild-together-demo.mp4">
+  <img src="assets/showcase/demo-preview.gif" alt="iLD Together animated walkthrough preview" width="85%" />
+</a>
+
+<br />
+
+**Click the preview above** or open directly:
+**[Full Walkthrough Video (720p MP4)](assets/showcase/ild-together-demo.mp4)** · **[Vertical Launch Promo (9:16 MP4)](assets/videos/launch-promo/brag.mp4)**
+
+</div>
+
+> **Note:** Heavy raw 2K60 production renders (`story2/`, `video asset/`) are excluded from Git to keep the repository fast and within GitHub's 100 MB file limit. Lightweight web-optimized showcase media live in [`assets/showcase/`](assets/showcase/).
 
 ---
 
 ## Project Overview
 
-iLD Coffee Vietnam operates an automated freeze-dried and spray-dried coffee plant (~110 personnel) where plant engineers work across production zones without individual corporate email accounts. Internal announcements, HR inquiries, safety policies, and recognition were fragmented across Zalo groups, paper noticeboards, and word-of-mouth.
+**iLD Coffee Vietnam Limited** (Protrade International Industrial Park, Ben Cat, Binh Duong) operates an automated freeze-dried and spray-dried coffee plant (~110 personnel). Plant engineers work regularly on factory computers and personal smartphones (BYOD), but without individual corporate email accounts, internal announcements, HR requests, and safety policies were fragmented across Zalo groups, paper noticeboards, and word-of-mouth.
 
-**iLD Together** consolidates internal workflows onto existing plant computers and personal BYOD smartphones (QR access):
-- **Anonymous & Tracked HR Ticketing (`HR-####`):** 3 request types (`Request`, `Complaint`, `Anonymous Report`), inter-departmental routing (`HR`, `ADMIN`, `FINANCE`, `TECHNICAL`, `HSE`, `PRODUCTION`), 2-tier SLA tracking (7-working-day freezeable SLA + 15-calendar-day hard cap), and a 3-day CSAT closure window.
-- **Crema AI Policy & HSE Assistant (`apps/crema-rag`):** Hybrid Vector (`gemini-embedding-001`) + `BM25Okapi` (RRF) RAG pipeline with a 5-layer anti-hallucination guardrail, deterministic verbatim & numerical grounding verifier, and $k$-anonymity FAQ backlog (`hit_count >= 3`).
-- **Internal News & Compliance Sign-off:** 2-step approval workflow, read-progress tracking, acknowledgement receipts, and emergency notices.
-- **Internal Recruitment Pipeline:** Position-based recruitment management with Table, Card, and Kanban views, internal applications, and external referrals.
-- **Engagement & iLD Studio:** Embedded Canva-style card designer (`vue-fabric-editor`) for peer kudos cards, public recognition wall moderation, department coffee-bean jar gamification, and weekly birthday wishes.
-- **Full VI / EN Bilingual Support & 4-Breakpoint Responsive UI:** Verified across `1280px`, `1024px`, `768px`, and `390px` viewports.
+**iLD Together** brings those workflows into one unified, bilingual (**VI / EN**) web portal — using 100% existing plant computers and personal BYOD smartphones via QR access:
+
+- **Anonymous & Tracked HR Ticketing (`#HR-####`):** 3 request types (`Request`, `Complaint`, `Anonymous Report`), inter-departmental routing (`HR`, `ADMIN`, `FINANCE`, `TECHNICAL`, `HSE`, `PRODUCTION`), freezeable 7-working-day SLA + 15-calendar-day hard cap, and a 3-day CSAT closure window.
+- **Crema AI Policy & HSE Assistant (`apps/crema-rag`):** Hybrid Vector (`gemini-embedding-001`) + `BM25Okapi` (RRF) RAG pipeline with a 5-layer anti-hallucination guardrail, deterministic verbatim & numerical grounding verifier, and *k*-anonymity FAQ backlog (`hit_count >= 3`).
+- **Internal News & Compliance Sign-off:** 2-step approval flow, read-progress tracking, acknowledgement receipts, and emergency notices.
+- **Internal Recruitment Pipeline:** Position-based hiring with Table, Card, and Kanban views, internal applications, and employee referrals.
+- **Engagement & iLD Studio:** Embedded Canva-style card designer (`vue-fabric-editor`) for peer kudos cards, recognition wall moderation, department coffee-bean jar gamification, and weekly birthday wishes.
+- **4-Breakpoint Responsive UI:** Verified across `1280px`, `1024px`, `768px`, and `390px` viewports.
+
+---
+
+## Interface Showcase
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/showcase/home.jpg" alt="Dashboard Overview" width="100%" /><br />
+      <b>Dashboard Overview & Quick Actions</b><br />
+      <sub>Live ticket status breakdown, urgent notices, and one-tap engineer actions.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/showcase/request.jpg" alt="HR Ticketing Form" width="100%" /><br />
+      <b>HR Ticketing & Anonymous Reporting</b><br />
+      <sub>Request, Complaint, and Anonymous Report flows with reference ID tracking.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/showcase/crema-ask.jpg" alt="Crema AI Dark Mode" width="100%" /><br />
+      <b>Crema AI — 24/7 Policy & HSE Assistant</b><br />
+      <sub>Dark-mode conversational workspace with quick safety & HR topic chips.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/showcase/crema-source.jpg" alt="Crema AI Grounded Citation" width="100%" /><br />
+      <b>Verbatim Legal & Policy Grounding</b><br />
+      <sub>Every answer is verified against exact clauses from the policy corpus.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/showcase/news.jpg" alt="Internal News Board" width="100%" /><br />
+      <b>Internal News & Compliance Notices</b><br />
+      <sub>Read status tracking, directives, policies, and archive filtering.</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/showcase/recruitment-kanban.jpg" alt="Recruitment Kanban Pipeline" width="100%" /><br />
+      <b>Internal Recruitment Kanban</b><br />
+      <sub>Switch seamlessly between Table, Card, and 7-stage Kanban views.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="assets/showcase/studio.jpg" alt="iLD Studio Card Designer" width="85%" /><br />
+      <b>iLD Studio — Embedded Kudos & Birthday Card Designer</b><br />
+      <sub>Drag-and-drop Fabric.js studio with custom templates, stickers, and instant peer sending.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -42,27 +122,30 @@ flowchart LR
 ```text
 Interdisciplinary-Community-Project/
 ├── apps/
-│   ├── portal/                 # iLD Together modular SPA (8 CSS + 19 JS), Node.js proxy server, & Railway config
-│   ├── crema-rag/              # FastAPI Hybrid RAG + Deterministic Verifier + RBAC + k-anonymity SQLite service
+│   ├── portal/                 # iLD Together modular SPA, Node.js proxy server, & Railway config
+│   ├── crema-rag/              # FastAPI Hybrid RAG + Deterministic Verifier + RBAC + SQLite service
 │   └── studio-editor/          # Customized Vue 3 + Fabric.js graphic editor source (iLD Studio)
 │
 ├── assets/
-│   ├── brand/                  # Brand wallpapers & card PNG templates
+│   ├── showcase/               # Optimized README screenshots, demo MP4 & animated GIF preview
+│   ├── brand/                  # Brand wallpapers & PNG card templates
 │   ├── design-concepts/        # Early regional UI/UX explorations (Asia, Europe, Japan, Origin)
-│   └── videos/                 # Media assets & launch showcase composition
+│   └── videos/                 # Vertical launch promo (brag.mp4) & composition source
 │
 ├── docs/
-│   ├── architecture/           # System decisions, DB schema, responsive design spec, code map, concurrency notes
-│   ├── course-materials/       # ICPC 200 syllabus, Project Brief, PID, Group Charter, Design Thinking slides
-│   ├── deliverables/           # Final bilingual reports (report_vn.docx, report_english.docx), WBS, Gantt, Personas
-│   └── field-research/         # Plant interview audio, transcripts, Miro boards, & recruitment UI captures
+│   ├── architecture/           # System decisions, DB schema, responsive design spec, code map
+│   ├── course-materials/       # ICPC 200 syllabus, Project Brief, PID, Group Charter, slides
+│   ├── deliverables/           # Final bilingual reports, report-builder, WBS, Gantt, rules
+│   └── field-research/         # Plant interview audio, transcripts, Miro boards, UI captures
 │
 ├── infra/
-│   └── netlify/                # Netlify serverless functions & automated bundle deployment script
+│   └── netlify/                # Netlify serverless functions & bundle deployment script
 │
 ├── scripts/
-│   └── audit/                  # Logic test suite (15/15), forbidden-term compliance checks, & UI audit metrics
+│   └── audit/                  # Logic test suite, forbidden-term checks, & UI audit metrics
 │
+├── iLD Portal Report.pdf       # Final compiled report (PDF)
+├── iLD Portal Report.docx      # Final compiled report (DOCX)
 ├── AGENTS.md                   # Grounded project rules & terminology standards
 └── netlify.toml                # Netlify build & routing configuration
 ```
@@ -121,10 +204,13 @@ python scripts/audit/audit_forbidden_terms.py   # Terminology & academic complia
 
 ## Academic Deliverables
 
-- **Final Report (Vietnamese):** [report_vn.docx](docs/deliverables/report_vn.docx)
-- **Final Report (English):** [report_english.docx](docs/deliverables/report_english.docx)
-- **Report Generators & Formatting Spec:** [docs/deliverables/report-builder/](docs/deliverables/report-builder/)
-- **Project Planning (WBS & Gantt):** [docs/deliverables/planning/](docs/deliverables/planning/)
+| Deliverable | Link |
+| :--- | :--- |
+| **Final Report (PDF)** | [iLD Portal Report.pdf](iLD%20Portal%20Report.pdf) |
+| **Final Report (DOCX)** | [iLD Portal Report.docx](iLD%20Portal%20Report.docx) |
+| **Bilingual Drafts (VN / EN)** | [report_vn.docx](docs/deliverables/report_vn.docx) · [report_english.docx](docs/deliverables/report_english.docx) |
+| **Report Builders & Rules** | [docs/deliverables/report-builder/](docs/deliverables/report-builder/) · [ICPC_FINAL_REPORT_RULES.md](docs/deliverables/ICPC_FINAL_REPORT_RULES.md) |
+| **Planning (WBS & Gantt)** | [docs/deliverables/planning/](docs/deliverables/planning/) |
 
 ---
 
@@ -135,6 +221,17 @@ python scripts/audit/audit_forbidden_terms.py   # Terminology & academic complia
 
 ---
 
+## Security & Cleanup Note
+
+- All local `.env` files, API keys (`GEMINI_API_KEY`, `HR_API_KEY`, `ADMIN_API_KEY`), dependencies (`node_modules/`, `.venv/`), local build caches, and raw multi-gigabyte video renders are **excluded from Git** via `.gitignore`.
+- Archive snapshot prepared cleanly before local workspace cleanup — safe to clone and re-run from scratch using the Quickstart instructions above.
+
+---
+
 ## Academic Scope
 
-Developed for **ICPC 200 — Interdisciplinary Capstone Project** at **Eastern International University (EIU)**. The web portal is an interactive academic prototype for design validation and defense demonstration; any future enterprise rollout is subject to separate commercial agreements with iLD Coffee Vietnam.
+Developed for **ICPC 200 — Interdisciplinary Capstone Project** at **Eastern International University (EIU)** in collaboration with **iLD Coffee Vietnam Limited**. The portal is an interactive academic prototype built for design validation and capstone defense; any enterprise rollout or source-code handover is subject to separate commercial agreements.
+
+<div align="center">
+  <sub>Built with care for iLD Coffee Vietnam · Eastern International University (EIU) · ICPC 200</sub>
+</div>

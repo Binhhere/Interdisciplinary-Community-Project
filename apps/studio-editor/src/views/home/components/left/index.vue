@@ -10,7 +10,7 @@ import { useRoute } from 'vue-router';
 
 const state = reactive({
   menuActive: 1,
-  toolsBarShow: true,
+  toolsBarShow: !window.matchMedia('(max-width: 768px)').matches,
 });
 // 左侧菜单渲染
 const menuActive = ref('importTmpl');
@@ -70,7 +70,11 @@ const showToolsBar = (val) => {
   }
 };
 
+const viewport = window.matchMedia('(max-width: 768px)');
+const resizeDrawer = (event: MediaQueryListEvent) => { state.toolsBarShow = !event.matches; };
+onBeforeUnmount(() => viewport.removeEventListener('change', resizeDrawer));
 onMounted(() => {
+  viewport.addEventListener('change', resizeDrawer);
   // 有ID时，打开作品面板
   const route = useRoute();
   if (route?.query?.id) {
@@ -100,6 +104,7 @@ onMounted(() => {
     <button
       type="button"
       :class="['sidebar-toggle-btn left-toggle', state.toolsBarShow && 'is-open']"
+      :aria-expanded="state.toolsBarShow"
       :title="state.toolsBarShow ? 'Thu gọn thanh công cụ' : 'Mở rộng thanh công cụ'"
       @click="hideToolsBar"
     >
@@ -214,4 +219,5 @@ onMounted(() => {
     transform: translateY(-50%) scale(0.94);
   }
 }
+@media(max-width:768px){.left-bar,.left-bar.show-tools-bar{width:var(--studio-tool-rail-width); flex:none;} .left-bar .content{position:absolute;left:100%;top:0;width:min(290px,calc(100vw - 95px));height:100%;background:#fff;box-shadow:8px 0 18px #192b3a22;} .left-toggle{width:44px;height:44px;right:-22px !important;} .left-toggle.is-open{right:calc(-1 * min(290px,calc(100vw - 95px)) - 18px) !important;} }
 </style>
