@@ -1,0 +1,38 @@
+Eastern International University (EIU) — Academic Capstone License
+All Rights Reserved
+
+Copyright (c) 2026 Eastern International University (EIU)
+School of Computing and Information Technology & Interdisciplinary Capstone Program (ICPC 200)
+Binh Duong, Vietnam
+
+1. Ownership
+   All source code, UI/UX designs, system architecture specifications, evaluation datasets,
+   documentation, reports, and showcase media contained in this repository (collectively,
+   the "Work") are the intellectual property of Eastern International University (EIU).
+   The project was developed as an academic capstone prototype under course ICPC 200 in
+   collaboration with iLD Coffee Vietnam Limited (industry partner).
+
+2. Permitted Use
+   Permission is granted solely to view, inspect, and reference this repository for:
+   - Academic evaluation, grading, and archival purposes at Eastern International University.
+   - Portfolio review and non-commercial educational reference with proper attribution to
+     Eastern International University (EIU) and the project contributors.
+
+3. Restrictions
+   Without prior written authorization from Eastern International University (EIU), you may NOT:
+   - Use, deploy, sublicense, or redistribute the Work (in whole or in part) for commercial purposes.
+   - Reproduce, modify, or publish derivative works representing them as an official product
+     of Eastern International University or iLD Coffee Vietnam Limited.
+   - Use the trademarks, names, or logos of Eastern International University (EIU) or
+     iLD Coffee Vietnam Limited for endorsement or external promotion.
+
+4. Third-Party Components
+   Third-party open-source packages referenced in this repository (such as Vue, Fabric.js,
+   FastAPI, and other dependencies declared in package manifests) remain governed by their
+   respective upstream licenses.
+
+5. Disclaimer
+   THE WORK IS PROVIDED "AS IS", AS AN ACADEMIC PROTOTYPE, WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE, AND NONINFRINGEMENT. ANY ENTERPRISE DEPLOYMENT OR COMMERCIAL
+   TRANSFER IS SUBJECT TO SEPARATE WRITTEN AGREEMENT.
