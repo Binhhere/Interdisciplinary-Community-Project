@@ -9,13 +9,18 @@ import { createPortalStore, StoreError } from "./server/portal-store.server.mjs"
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname);
 const PORT = Number(process.env.PORT || 3000);
-const NEWS_DEMO_ENABLED = process.env.NEWS_DEMO_SYNC === "1" &&
+const CUSTOMER_DEMO = process.argv.includes("--customer-demo");
+const NEWS_DEMO_ENABLED = !CUSTOMER_DEMO && process.env.NEWS_DEMO_SYNC === "1" &&
   process.env.NODE_ENV !== "production" &&
   !process.env.RAILWAY_ENVIRONMENT_ID && !process.env.RAILWAY_PROJECT_ID;
 const newsDemo = NEWS_DEMO_ENABLED ? createNewsDemoHandler() : null;
 
-const SESSION_COOKIE_NAME = "ild_portal_session";
+const SESSION_COOKIE_NAME = CUSTOMER_DEMO ? "ild_preview_session" : "ild_portal_session";
+const DEMO_BROWSER_COOKIE = "ild_preview_browser";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
+const DEMO_ACCOUNTS = new Set(["ILD-001", "ILD-002", "ILD-003", "ILD-004", "ILD-008"]);
+const MAX_DEMO_BROWSERS = 128;
+const demoBrowsers = new Map();
 const ROLE_C_PROTECTED_ROUTES = new Set(["backlog", "ingest"]);
 const PROVIDER_STATUS_ROLES = new Set(["HR_MANAGER", "SUPER_ADMIN"]);
 const ALLOWED_CREMA_ROUTES = new Set(["health", "chat", "ask", "backlog", "ingest", "provider/status"]);
@@ -77,14 +82,18 @@ function readEnv(name, fallback = "") {
   return v && String(v).trim() !== "" ? String(v).trim() : fallback;
 }
 
-const PORTAL_DEMO_AUTH = process.env.PORTAL_DEMO_AUTH === "1";
+const LOCAL_DEMO_AUTH = !CUSTOMER_DEMO && process.env.PORTAL_DEMO_AUTH === "1";
+const PORTAL_DEMO_AUTH = CUSTOMER_DEMO || LOCAL_DEMO_AUTH;
 const PLATFORM_DEPLOYMENT = Boolean(process.env.RAILWAY_ENVIRONMENT_ID || process.env.RAILWAY_PROJECT_ID);
-if (PORTAL_DEMO_AUTH && (process.env.NODE_ENV === "production" || PLATFORM_DEPLOYMENT)) {
+if (LOCAL_DEMO_AUTH && (process.env.NODE_ENV === "production" || PLATFORM_DEPLOYMENT)) {
   throw new Error("PORTAL_DEMO_AUTH is only available for local non-production use.");
 }
 const PORTAL_DATA_DIR = readEnv("PORTAL_DATA_DIR") || path.join(ROOT_DIR, ".portal-data");
-const PORTAL_AUTH_DATA_DIR = PORTAL_DEMO_AUTH ? path.join(PORTAL_DATA_DIR, ".demo-auth") : PORTAL_DATA_DIR;
-const portalStore = createPortalStore({ dataDir: PORTAL_AUTH_DATA_DIR, demoAuth: PORTAL_DEMO_AUTH });
+const PORTAL_AUTH_DATA_DIR = LOCAL_DEMO_AUTH ? path.join(PORTAL_DATA_DIR, ".demo-auth") : PORTAL_DATA_DIR;
+const persistentPortalStore = CUSTOMER_DEMO ? null : createPortalStore({
+  dataDir: PORTAL_AUTH_DATA_DIR,
+  demoAuth: LOCAL_DEMO_AUTH,
+});
 
 function parseCookieHeader(cookieHeader) {
   const out = {};
@@ -105,14 +114,32 @@ function parseCookieHeader(cookieHeader) {
   return out;
 }
 
-async function getSessionFromNodeReq(req) {
-  const cookies = parseCookieHeader(req.headers.cookie || "");
-  return portalStore.getSession(cookies[SESSION_COOKIE_NAME] || "");
+function getPortalStore(cookies) {
+  if (!CUSTOMER_DEMO) return persistentPortalStore;
+  const browser = demoBrowsers.get(cookies[DEMO_BROWSER_COOKIE]);
+  return browser && browser.expiresAt > Date.now() ? browser.store : null;
 }
 
-function buildSessionCookieHeader(token, isHttps, maxAge = SESSION_TTL_SECONDS) {
+function createDemoBrowser() {
+  const now = Date.now();
+  for (const [id, browser] of demoBrowsers) {
+    if (browser.expiresAt <= now) demoBrowsers.delete(id);
+  }
+  if (demoBrowsers.size >= MAX_DEMO_BROWSERS) return null;
+  const id = crypto.randomBytes(32).toString("base64url");
+  const store = createPortalStore({ dataDir: null, demoAuth: true });
+  demoBrowsers.set(id, { store, expiresAt: now + SESSION_TTL_SECONDS * 1000 });
+  return { id, store };
+}
+
+async function getSessionFromNodeReq(req) {
+  const cookies = parseCookieHeader(req.headers.cookie || "");
+  return getPortalStore(cookies)?.getSession(cookies[SESSION_COOKIE_NAME] || "") ?? null;
+}
+
+function buildPortalCookieHeader(name, token, isHttps, maxAge) {
   const parts = [
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    `${name}=${encodeURIComponent(token)}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
@@ -120,6 +147,10 @@ function buildSessionCookieHeader(token, isHttps, maxAge = SESSION_TTL_SECONDS) 
   if (maxAge !== null) parts.push(`Max-Age=${maxAge}`);
   if (isHttps) parts.push("Secure");
   return parts.join("; ");
+}
+
+function buildSessionCookieHeader(token, isHttps, maxAge = SESSION_TTL_SECONDS) {
+  return buildPortalCookieHeader(SESSION_COOKIE_NAME, token, isHttps, maxAge);
 }
 
 function isHttpsRequest(req) {
@@ -264,12 +295,14 @@ async function handlePortalAuth(req, res, pathname) {
     }
   }
 
-  const session = await getSessionFromNodeReq(req);
+  const cookies = parseCookieHeader(req.headers.cookie || "");
+  const token = cookies[SESSION_COOKIE_NAME] || "";
+  let portalStore = getPortalStore(cookies);
+  const session = await portalStore?.getSession(token);
   if (method === "GET" && (subPath === "session" || subPath === "")) {
     const user = session ? await portalStore.getUserByIdentifier(session.userId) : null;
-    const cookieToken = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
-    if (cookieToken && (!session || !user || user.locked || user.role !== session.role)) {
-      await portalStore.logout(cookieToken);
+    if (token && (!session || !user || user.locked || user.role !== session.role)) {
+      await portalStore?.logout(token);
     }
     const active = user && !user.locked && user.role === session?.role;
     return sendJson(res, 200, active ? {
@@ -290,14 +323,18 @@ async function handlePortalAuth(req, res, pathname) {
       isHrManager: false,
       isSuperAdmin: false,
       demoAuth: PORTAL_DEMO_AUTH,
-    }, cookieToken && !active ? { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) } : {});
+    }, token && !active ? { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) } : {});
   }
 
   if (method === "DELETE" || (method === "POST" && subPath === "logout")) {
-    const token = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
-    await portalStore.logout(token);
+    await portalStore?.logout(token);
+    const logoutCookies = [buildSessionCookieHeader("", isHttps, 0)];
+    if (CUSTOMER_DEMO && session?.sharedDevice) {
+      demoBrowsers.delete(cookies[DEMO_BROWSER_COOKIE]);
+      logoutCookies.push(buildPortalCookieHeader(DEMO_BROWSER_COOKIE, "", isHttps, 0));
+    }
     return sendJson(res, 200, { authenticated: false, userId: null, role: null, isHrManager: false, demoAuth: PORTAL_DEMO_AUTH },
-      { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) });
+      { "Set-Cookie": logoutCookies });
   }
 
   if (method === "POST" && (subPath === "session" || subPath === "login" || subPath === "")) {
@@ -311,16 +348,26 @@ async function handlePortalAuth(req, res, pathname) {
     }
 
     const identifier = body.userId || body.username || body.email || body.identifier;
-    if (typeof identifier !== "string" || (!PORTAL_DEMO_AUTH && typeof body.password !== "string")) {
+    if (typeof identifier !== "string" || (!PORTAL_DEMO_AUTH && typeof body.password !== "string") ||
+        (CUSTOMER_DEMO && !DEMO_ACCOUNTS.has(identifier))) {
       return sendJson(res, 401, { error: "Thông tin đăng nhập chưa đúng.", code: "INVALID_CREDENTIALS" });
     }
-    const token = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
+    let newDemoBrowser;
+    if (!portalStore) {
+      newDemoBrowser = createDemoBrowser();
+      if (!newDemoBrowser) return sendJson(res, 503, { error: "Bản demo đang bận. Hãy thử lại sau." });
+      portalStore = newDemoBrowser.store;
+    }
     const sharedDevice = body.sharedDevice === true;
     const authenticated = await portalStore.login(identifier, String(body.password || ""), token, sharedDevice);
     if (!authenticated) {
       return sendJson(res, 401, { error: "Thông tin đăng nhập chưa đúng.", code: "INVALID_CREDENTIALS" });
     }
     const user = await portalStore.getUserByIdentifier(authenticated.userId);
+    const loginCookies = [buildSessionCookieHeader(authenticated.token, isHttps, sharedDevice ? null : SESSION_TTL_SECONDS)];
+    if (newDemoBrowser) {
+      loginCookies.push(buildPortalCookieHeader(DEMO_BROWSER_COOKIE, newDemoBrowser.id, isHttps, null));
+    }
     return sendJson(res, 200, {
       authenticated: true,
       userId: authenticated.userId,
@@ -331,7 +378,7 @@ async function handlePortalAuth(req, res, pathname) {
       demoAuth: PORTAL_DEMO_AUTH,
       sharedDevice,
       user,
-    }, { "Set-Cookie": buildSessionCookieHeader(authenticated.token, isHttps, sharedDevice ? null : SESSION_TTL_SECONDS) });
+    }, { "Set-Cookie": loginCookies });
   }
 
   if (method === "POST" && subPath === "password") {
@@ -344,7 +391,6 @@ async function handlePortalAuth(req, res, pathname) {
       return sendJson(res, 400, { error: "Dữ liệu không hợp lệ.", code: "INVALID_JSON" });
     }
     try {
-      const token = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
       await portalStore.changePassword(token, body?.currentPassword, body?.newPassword);
       return sendJson(res, 200, { changed: true, authenticated: false },
         { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) });
@@ -357,7 +403,9 @@ async function handlePortalAuth(req, res, pathname) {
 }
 
 async function handlePortalApi(req, res, urlObj) {
-  const session = await getSessionFromNodeReq(req);
+  const cookies = parseCookieHeader(req.headers.cookie || "");
+  const portalStore = getPortalStore(cookies);
+  const session = await portalStore?.getSession(cookies[SESSION_COOKIE_NAME] || "");
   if (!session) {
     return sendJson(res, 401, {
       error: "Phiên đăng nhập chưa hợp lệ hoặc đã hết hạn.",
@@ -780,7 +828,8 @@ async function serveStatic(req, res, pathname) {
     let contentLength = st.size;
     if (isHtml) {
       content = await fs.readFile(filePath);
-      const html = content.toString("utf8").replace(/<html\b/i, '<html data-portal-runtime="server"');
+      const runtimeAttributes = CUSTOMER_DEMO ? 'data-portal-runtime="server" data-portal-customer-demo="true"' : 'data-portal-runtime="server"';
+      const html = content.toString("utf8").replace(/<html\b/i, `<html ${runtimeAttributes}`);
       content = Buffer.from(html, "utf8");
       contentLength = content.length;
     }
@@ -805,7 +854,7 @@ const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     const p = urlObj.pathname;
     applySecurityHeaders(res, isHttps, p);
-    if (PORTAL_DEMO_AUTH && (
+    if (LOCAL_DEMO_AUTH && (
       !/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(req.headers.host || "") ||
       ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip"].some((name) => name in req.headers)
     )) {
@@ -827,6 +876,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, result.status, result.body);
     }
     if (p === "/api/crema" || p.startsWith("/api/crema/")) {
+      if (CUSTOMER_DEMO) return sendJson(res, 503, { detail: "Crema dùng dữ liệu mẫu trong bản demo." });
       if (newsDemo) return sendJson(res, 404, { detail: "Crema is not available in the local news demo." });
       return await handleCremaProxy(req, res, urlObj);
     }
@@ -839,7 +889,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const bindHost = NEWS_DEMO_ENABLED || PORTAL_DEMO_AUTH
+const bindHost = NEWS_DEMO_ENABLED || LOCAL_DEMO_AUTH
   ? "127.0.0.1"
   : readEnv("PORTAL_BIND_HOST", PLATFORM_DEPLOYMENT || process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 server.listen(PORT, bindHost, () => {

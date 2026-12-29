@@ -2399,7 +2399,7 @@ function toggleCremaCitation(control) {
     renderPage(true);
     scrollChat();
 
-    const useLiveBackend = typeof fetch === 'function' && ENV.cremaApiBase && (typeof location === 'undefined' || location.protocol !== 'file:');
+    const useLiveBackend = !CUSTOMER_DEMO && typeof fetch === 'function' && ENV.cremaApiBase && (typeof location === 'undefined' || location.protocol !== 'file:');
 
     if (!useLiveBackend) {
       later(() => {

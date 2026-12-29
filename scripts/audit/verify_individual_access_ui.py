@@ -37,7 +37,7 @@ RECEIPT_KEY = "#ticket-lookup-key-value"
 
 
 @contextmanager
-def local_portal(passwords):
+def local_portal(passwords, *, customer_demo=False):
     with tempfile.TemporaryDirectory(prefix="ild-access-ui-") as temporary:
         directory = Path(temporary)
         env = {
@@ -62,10 +62,17 @@ def local_portal(passwords):
             )
             assert result.returncode == 0, f"Could not provision test account {employee_id}"
 
+        state_file = directory / "data" / "portal-state.json"
+        secure_state = state_file.read_bytes() if customer_demo else None
+        launch = ["node", str(PORTAL / "server.mjs")]
+        if customer_demo:
+            launch.append("--customer-demo")
+            env.update(NODE_ENV="production", RAILWAY_PROJECT_ID="fixture-only")
+
         log_path = directory / "server.log"
         with log_path.open("wb") as log:
             with subprocess.Popen(
-                ["node", str(PORTAL / "server.mjs")], env=env, stdout=log,
+                launch, env=env, stdout=log,
                 stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
             ) as server:
                 try:
@@ -74,9 +81,11 @@ def local_portal(passwords):
                         match = re.search(r"listening on (http://127\.0\.0\.1:\d+)", log_path.read_text(encoding="utf-8", errors="replace"))
                         if match:
                             yield match[1]
+                            if customer_demo:
+                                assert state_file.read_bytes() == secure_state, "Customer demo modified the secure data directory"
                             return
                         time.sleep(0.05)
-                    raise RuntimeError("The secure test server failed to start on loopback")
+                    raise RuntimeError("The test server failed to start on loopback")
                 finally:
                     if server.poll() is None:
                         server.kill()
@@ -319,6 +328,50 @@ def verify_shared_device_reload(browser, base, password):
     print("390px: shared-device session is revoked on reload PASS", flush=True)
 
 
+def select_demo_role(page, base, employee_id, role):
+    page.goto(base, wait_until="domcontentloaded")
+    expect(page.locator(LOGIN_USER)).to_have_js_property("tagName", "SELECT")
+    expect(page.locator(LOGIN_PASSWORD)).to_have_count(0)
+    roles = page.locator(LOGIN_USER + " option").evaluate_all("options => options.map(option => option.value)")
+    assert roles == ["ILD-001", "ILD-002", "ILD-003", "ILD-004", "ILD-008"], roles
+    page.select_option(LOGIN_USER, employee_id)
+    with post_response(page, base, SESSION) as signed_in:
+        page.locator(LOGIN + ' button[type="submit"]').click()
+    assert signed_in.value.ok
+    session = signed_in.value.json()
+    assert session["demoAuth"] is True and session["role"] == role
+    expect(page.locator("#page")).to_be_visible()
+
+
+def verify_customer_demo(browser, base, shots):
+    for width, employee, role in (
+        (1280, "ILD-004", "GENERAL_DIRECTOR"),
+        (1024, "ILD-002", "HR_HANDLER"),
+        (768, "ILD-008", "SUPER_ADMIN"),
+        (390, SENDER, "EMPLOYEE_FACTORY"),
+    ):
+        with new_page(browser, base, width) as page:
+            page.goto(base, wait_until="domcontentloaded")
+            assert_layout(page, width, LOGIN_USER, LOGIN + ' button[type="submit"]')
+            shot(page, shots, width, "customer-demo-login")
+            select_demo_role(page, base, employee, role)
+            print(f"{width}px: customer demo role picker signs in as {role} without a password PASS", flush=True)
+
+    title = "Kiểm tra khu vực demo riêng trên cùng trình duyệt"
+    with new_page(browser, base, 390) as customer, new_page(browser, base, 390) as visitor:
+        select_demo_role(customer, base, SENDER, "EMPLOYEE_FACTORY")
+        create_anonymous_ticket(customer, base, 390, title, None)
+        assert customer.request.delete(base + SESSION).ok
+        select_demo_role(customer, base, "ILD-003", "HR_MANAGER")
+        tickets = customer.request.get(base + TICKETS).json()
+        assert any(ticket["title"] == title for ticket in tickets), "Changing roles lost the demo ticket"
+        select_demo_role(visitor, base, "ILD-003", "HR_MANAGER")
+        tickets = visitor.request.get(base + TICKETS).json()
+        assert all(ticket["title"] != title for ticket in tickets), "A separate visitor can see the demo ticket"
+        assert visitor.request.get(base + "/api/crema/health").status == 503
+    print("390px: demo ticket survives role change and stays in its browser sandbox PASS", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shots", type=Path, help="Write masked screenshots outside the repository")
@@ -339,6 +392,8 @@ def main():
             for width in (1280, 1024, 768, 390):
                 run_case(browser, base, width, passwords, shots)
             verify_shared_device_reload(browser, base, passwords[SENDER])
+            with local_portal(passwords, customer_demo=True) as demo_base:
+                verify_customer_demo(browser, demo_base, shots)
         finally:
             browser.close()
 

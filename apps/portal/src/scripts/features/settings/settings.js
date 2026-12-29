@@ -237,7 +237,8 @@ async function authenticate(form) {
     const result = await portalAuthRequest('/session', 'POST', { userId: identifier, password, sharedDevice: state.kiosk });
     if (!form.isConnected) return;
     if (result?.ok && result.data?.authenticated === true && completeLogin(result.data)) return;
-    form.elements.password.value = '';
+    const passwordInput = form.elements.namedItem('password');
+    if (passwordInput) passwordInput.value = '';
     const message = result?.status === 429
       ? tr('Bạn đã thử quá nhiều lần. Hãy thử lại sau.', 'Too many attempts. Try again later.')
       : result?.status === 401 || result?.status === 403

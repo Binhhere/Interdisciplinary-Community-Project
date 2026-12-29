@@ -62,7 +62,9 @@ For individual sign-in, set `PORTAL_DEMO_AUTH` to `0` and provision an account f
 
 The portal uses bundled Be Vietnam Pro for interface text; identifiers and the login wordmark are deliberate exceptions. Use the existing role tokens in `01_variables.css` instead of new pixel sizes or intermediate weights. News reading and card artwork can keep intentionally distinct roles. `verify_portal_typography.py` checks the actual fonts Chromium uses for Vietnamese, without external font requests.
 
-## Live Production
+## Hosted Preview
 
-- **Railway Portal:** https://ild-portal-production.up.railway.app (Root Directory: `/apps/portal`)
+- **Railway Portal:** https://ild-portal-production.up.railway.app (Root Directory: `/apps/portal`). The checked-in Railway start command enables `--customer-demo`. Visitors choose a sample role and sign in without a password. Changes stay in a browser-specific demo workspace and expire when the demo restarts or the workspace expires. Crema uses the built-in sample rules.
 - **Netlify Mirror:** https://ildtodaycofffe.netlify.app (`infra/netlify/deploy.py`)
+
+Run `node server.mjs` from `apps/portal` for password-based access with the configured data directory.

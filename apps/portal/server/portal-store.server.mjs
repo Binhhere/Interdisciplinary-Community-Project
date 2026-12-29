@@ -342,8 +342,9 @@ export function createInitialServerState() {
 }
 
 export function createPortalStore({ dataDir, demoAuth = false }) {
-  const stateDir = path.resolve(dataDir);
-  const stateFile = path.join(stateDir, "portal-state.json");
+  const inMemory = demoAuth && dataDir === null;
+  const stateDir = inMemory ? null : path.resolve(dataDir);
+  const stateFile = inMemory ? null : path.join(stateDir, "portal-state.json");
   let cachedState = null;
   let loadPromise = null;
   let writeQueue = Promise.resolve();
@@ -356,6 +357,10 @@ export function createPortalStore({ dataDir, demoAuth = false }) {
   }
 
   async function loadState() {
+    if (inMemory) {
+      cachedState = createInitialServerState();
+      return cachedState;
+    }
     await fs.mkdir(stateDir, { recursive: true, mode: 0o700 });
     let state;
     try {
@@ -372,6 +377,7 @@ export function createPortalStore({ dataDir, demoAuth = false }) {
   }
 
   async function persistLocked(stateObj) {
+    if (inMemory) return;
     await fs.mkdir(stateDir, { recursive: true });
     const tmpFile = `${stateFile}.${process.pid}.${Date.now()}.${crypto.randomBytes(3).toString("hex")}.tmp`;
     const serialized = JSON.stringify(stateObj, null, 2);

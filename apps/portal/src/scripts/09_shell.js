@@ -31,10 +31,10 @@ function renderDemo() {
             ${coreAccounts.map(p => `<option value="${esc(p.id)}" ${p.id === chosen.id ? 'selected' : ''}>${esc(roleTags[p.role] || generalRoleTitle(p))} — ${esc(tx(p.name))}</option>`).join('')}
           </select>` : '<input id="login-username" name="username" class="login-input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" required>'}
         </div>
-        <div class="field">
+        ${demo ? '' : `<div class="field">
           <label for="login-password">${esc(S.login.password)}</label>
-          <input id="login-password" name="password" type="password" class="login-input" placeholder="${esc(tr('Nhập mật khẩu', 'Enter password'))}" autocomplete="current-password" ${demo ? '' : 'required'}>
-        </div>
+          <input id="login-password" name="password" type="password" class="login-input" placeholder="${esc(tr('Nhập mật khẩu', 'Enter password'))}" autocomplete="current-password" required>
+        </div>`}
         <button type="submit" class="btn primary login-submit"><span>${esc(S.login.title)}</span>${icon('arrow')}</button>
       </form></div></div></main>`;
     updateStatusbar();

@@ -17576,6 +17576,7 @@ html[data-mobile="true"] .cc-bcc-chip-remove {
  * Bản mẫu học thuật (Academic Prototype), không dùng cho mục đích thương mại.
  */
 'use strict';
+const CUSTOMER_DEMO = typeof document !== 'undefined' && document.documentElement.dataset.portalCustomerDemo === 'true';
 const ENV = {
   showDemo:false,
   version:5,
@@ -17642,7 +17643,8 @@ const SYSTEM_CONFIG_DEFAULTS = Object.freeze({
   }
 });
 if (typeof window !== 'undefined') window.SYSTEM_CONFIG_DEFAULTS = SYSTEM_CONFIG_DEFAULTS;
-const STORAGE = {data:'ild-together-demo-data',session:'ild-together-demo-session',prefs:'ild-together-demo-prefs',draft:'ild-together-demo-draft'};
+const storagePrefix = CUSTOMER_DEMO ? 'ild-together-customer-preview' : 'ild-together-demo';
+const STORAGE = {data:storagePrefix+'-data',session:storagePrefix+'-session',prefs:storagePrefix+'-prefs',draft:storagePrefix+'-draft'};
   const DEMO_LOCK = false;
   const DEMO_BLOCKED_ACTIONS = new Set();
   const DEMO_BLOCKED_FORMS = new Set();
@@ -21789,10 +21791,10 @@ function renderDemo() {
             ${coreAccounts.map(p => `<option value="${esc(p.id)}" ${p.id === chosen.id ? 'selected' : ''}>${esc(roleTags[p.role] || generalRoleTitle(p))} — ${esc(tx(p.name))}</option>`).join('')}
           </select>` : '<input id="login-username" name="username" class="login-input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" required>'}
         </div>
-        <div class="field">
+        ${demo ? '' : `<div class="field">
           <label for="login-password">${esc(S.login.password)}</label>
-          <input id="login-password" name="password" type="password" class="login-input" placeholder="${esc(tr('Nhập mật khẩu', 'Enter password'))}" autocomplete="current-password" ${demo ? '' : 'required'}>
-        </div>
+          <input id="login-password" name="password" type="password" class="login-input" placeholder="${esc(tr('Nhập mật khẩu', 'Enter password'))}" autocomplete="current-password" required>
+        </div>`}
         <button type="submit" class="btn primary login-submit"><span>${esc(S.login.title)}</span>${icon('arrow')}</button>
       </form></div></div></main>`;
     updateStatusbar();
@@ -35599,7 +35601,7 @@ function toggleCremaCitation(control) {
     renderPage(true);
     scrollChat();
 
-    const useLiveBackend = typeof fetch === 'function' && ENV.cremaApiBase && (typeof location === 'undefined' || location.protocol !== 'file:');
+    const useLiveBackend = !CUSTOMER_DEMO && typeof fetch === 'function' && ENV.cremaApiBase && (typeof location === 'undefined' || location.protocol !== 'file:');
 
     if (!useLiveBackend) {
       later(() => {
@@ -39053,7 +39055,8 @@ async function authenticate(form) {
     const result = await portalAuthRequest('/session', 'POST', { userId: identifier, password, sharedDevice: state.kiosk });
     if (!form.isConnected) return;
     if (result?.ok && result.data?.authenticated === true && completeLogin(result.data)) return;
-    form.elements.password.value = '';
+    const passwordInput = form.elements.namedItem('password');
+    if (passwordInput) passwordInput.value = '';
     const message = result?.status === 429
       ? tr('Bạn đã thử quá nhiều lần. Hãy thử lại sau.', 'Too many attempts. Try again later.')
       : result?.status === 401 || result?.status === 403

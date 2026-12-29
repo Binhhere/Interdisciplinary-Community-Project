@@ -4,6 +4,7 @@
  * Bản mẫu học thuật (Academic Prototype), không dùng cho mục đích thương mại.
  */
 'use strict';
+const CUSTOMER_DEMO = typeof document !== 'undefined' && document.documentElement.dataset.portalCustomerDemo === 'true';
 const ENV = {
   showDemo:false,
   version:5,
@@ -70,7 +71,8 @@ const SYSTEM_CONFIG_DEFAULTS = Object.freeze({
   }
 });
 if (typeof window !== 'undefined') window.SYSTEM_CONFIG_DEFAULTS = SYSTEM_CONFIG_DEFAULTS;
-const STORAGE = {data:'ild-together-demo-data',session:'ild-together-demo-session',prefs:'ild-together-demo-prefs',draft:'ild-together-demo-draft'};
+const storagePrefix = CUSTOMER_DEMO ? 'ild-together-customer-preview' : 'ild-together-demo';
+const STORAGE = {data:storagePrefix+'-data',session:storagePrefix+'-session',prefs:storagePrefix+'-prefs',draft:storagePrefix+'-draft'};
   const DEMO_LOCK = false;
   const DEMO_BLOCKED_ACTIONS = new Set();
   const DEMO_BLOCKED_FORMS = new Set();
