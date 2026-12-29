@@ -191,6 +191,7 @@
     .toast-stack { position:fixed; bottom:24px; right:24px; z-index:260; display:flex; flex-direction:column; gap:8px; max-width:420px; pointer-events:none; }
     html[data-mobile="true"] .toast-stack { left:12px; right:12px; bottom:calc(80px + env(safe-area-inset-bottom,0px)); max-width:none; }
     html[data-shell="mobile-landscape"] .toast-stack { left:72px; right:16px; bottom:16px; max-width:420px; }
+    html[data-mobile="true"] body[data-route="chatbot"]:has(#crema-form) .toast-stack { bottom:calc(156px + env(safe-area-inset-bottom,0px)); }
     .toast { display:flex; align-items:flex-start; gap:12px; padding:16px 20px; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--success); border-radius:var(--r-input); font-size:14px; line-height:1.8; pointer-events:none; }
     .toast:not(.is-leaving) :is(.toast-action-btn, .toast-close-btn) { pointer-events:auto; }
     .toast.error { border-left-color:var(--danger); }
