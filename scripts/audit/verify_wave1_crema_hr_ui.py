@@ -297,13 +297,27 @@ def run_pass(browser, width: int, theme: str, shots: Path | None) -> None:
         if mobile:
             tb = pe.locator(".crema-canvas-topbar").first.bounding_box()
             check(tb is not None and tb["height"] <= 72, f"{tag}: Crema topbar stays one row ({tb and round(tb['height'])}px)")
+        intro = pe.locator(".crema-style-intro")
+        expect(intro.locator("[data-action=select-crema-style]")).to_have_count(4)
+        shot(pe, shots, f"w1_{width}_{theme}_crema_first_style.png")
+        with pe.expect_response(lambda r: r.url.endswith("/api/portal/ai-profile") and r.request.method == "PUT") as first:
+            intro.locator("[data-style=professional]").click()
+        first_profile = first.value.json()
+        assert (first_profile["stylePreset"], first_profile["length"], first_profile["tone"]) == ("professional", "detailed", "formal")
+        expect(intro).to_have_count(0)
         toggle.click()
         drawer = pe.locator("#crema-ai-profile-drawer")
         expect(drawer).to_be_visible()
         check(pe.evaluate("!!state.modal") is False, f"{tag}: personalization panel is inline (no modal)")
-        pe.locator("[data-action=set-ai-profile-chip][data-field=length][data-value=short]").click()
-        expect(pe.locator("[data-action=set-ai-profile-chip][data-field=length][data-value=short]")).to_have_attribute("aria-pressed", "true")
-        pe.locator("[data-action=set-ai-profile-chip][data-field=format][data-value=table]").click()
+        expect(drawer.locator("[data-style=professional]")).to_have_attribute("aria-pressed", "true")
+        expect(drawer.locator("#ai-style-length")).to_have_value("2")
+        if theme == "dark":
+            check_contrast(pe, "#crema-ai-profile-drawer .ai-style-chip.is-active", f"{tag} active preset")
+        pe.locator("#ai-style-length").press("Home")
+        expect(pe.locator("#ai-style-length")).to_have_value("0")
+        pe.locator("#ai-style-format").press("ArrowRight")
+        expect(pe.locator("#ai-style-format")).to_have_value("1")
+        expect(pe.locator("#ai-style-current")).to_have_text("Tự chọn")
         pe.fill("#ai-profile-custom-instructions", CUSTOM)
         check(pe.locator("#ai-profile-custom-instructions").get_attribute("maxlength") == "300", f"{tag}: custom instructions maxlength=300")
         pe.fill("#ai-memory-new-input", MEMORY)
@@ -318,7 +332,7 @@ def run_pass(browser, width: int, theme: str, shots: Path | None) -> None:
         check_reachable(pe, "[data-action=save-ai-profile]", f"{tag} ILD-001", 44 if mobile else None)
         if theme == "dark":
             check_contrast(pe, "#crema-ai-profile-drawer .ai-profile-row-label", f"{tag} drawer label")
-            check_contrast(pe, "#crema-ai-profile-drawer .ai-style-chip.is-active", f"{tag} active chip")
+        shot(pe, shots, f"w1_{width}_{theme}_crema_behavior.png")
         # Reload -> persisted values come back
         pe.reload(wait_until="domcontentloaded")
         pe.wait_for_function("id => state.userId === id", arg="ILD-001")
@@ -327,6 +341,9 @@ def run_pass(browser, width: int, theme: str, shots: Path | None) -> None:
             pe.locator("[data-action=toggle-ai-profile-drawer]").first.click()
         expect(pe.locator(".ai-memory-chip", has_text=MEMORY)).to_be_visible()
         expect(pe.locator("#ai-profile-custom-instructions")).to_have_value(CUSTOM)
+        expect(pe.locator("#ai-style-current")).to_have_text("Tự chọn")
+        expect(pe.locator("#ai-style-format")).to_have_value("1")
+        expect(pe.locator("#ai-style-length")).to_have_value("0")
         pe.locator("#crema-ai-profile-drawer [data-action=toggle-ai-profile-drawer]").click()
         expect(pe.locator("#crema-ai-profile-drawer")).to_have_count(0)
 
@@ -376,6 +393,10 @@ def run_pass(browser, width: int, theme: str, shots: Path | None) -> None:
         ph.set_default_timeout(7000)
         watch_errors(ph, errors, f"{tag} ILD-002")
         login(ph, base, "ILD-002", theme)
+        second_profile = ph.request.get(base + "api/portal/ai-profile").json()
+        assert second_profile["stylePreset"] is None and not second_profile["customInstructions"] and not second_profile["memories"]
+        go(ph, "chatbot")
+        expect(ph.locator(".crema-style-intro")).to_be_visible()
         go(ph, "tickets")
         tab = ph.locator("[data-action=set-tickets-workspace-tab][data-tab=hr-chat]").first
         expect(tab).to_be_visible()
@@ -497,6 +518,48 @@ def run_pass(browser, width: int, theme: str, shots: Path | None) -> None:
         priv_div = pe.locator(".hr-chat-divider:not(.is-escalated)").filter(has_text=re.compile("HR chỉ xem được nội dung từ câu hỏi này trở đi|HR đang ngoài giờ trực"))
         check(esc_count == 1, f"{tag}: ILD-001 sees exactly 1 escalated divider for #{code} (found {esc_count})")
         check(priv_div.count() == 1, f"{tag}: ILD-001 preserves original privacy divider after escalation (found {priv_div.count()})")
+        # Send two new Crema messages in the same conversation after HR stopped.
+        next_queries = ("Tiếp tục hỏi Crema sau khi chuyển phiếu", "Câu hỏi kế tiếp cho Crema")
+        for question in next_queries:
+            with pe.expect_response(lambda r: r.url.endswith("/api/crema/chat") and r.request.method == "POST"):
+                pe.fill("#crema-input", question)
+                pe.locator("#crema-form button[type=submit]").click()
+            expect(pe.locator(".chat-msg.user-msg", has_text=question)).to_be_visible()
+        order = pe.locator(".hr-chat-divider, .chat-msg.user-msg").all_text_contents()
+        handoff = next(i for i, line in enumerate(order) if "HR chỉ xem" in line)
+        escalated = next(i for i, line in enumerate(order) if "Đã chuyển thành Phiếu" in line)
+        assert handoff < escalated < next(i for i, line in enumerate(order) if next_queries[0] in line)
+        expect(priv_div).to_have_count(1)
+
+        # Close an actual second HR session at 5/5 and check placement after further chat.
+        with pe.expect_response(lambda r: r.url.endswith("/api/portal/hr-chat/start") and r.request.method == "POST") as reopened:
+            pe.locator(".assistant-msg").last.locator("[data-action=start-hr-chat]").click()
+        second_id = reopened.value.json()["id"]
+        assert second_id != new_id
+        pe.locator("[data-action=toggle-hr-close-rating]").click()
+        with pe.expect_response(lambda r: r.url.endswith(f"/api/portal/hr-chat/{second_id}/close")) as closed:
+            pe.locator("[data-action=confirm-close-hr-chat][data-rating='5']").click()
+        assert closed.value.json()["session"]["rating"] == 5
+        closing = pe.locator(".hr-chat-divider", has_text="đã kết thúc (5/5")
+        expect(closing).to_have_count(1)
+        for question in ("Nhắn tiếp sau khi đóng phiên", "Tiếp tục cùng Crema"):
+            with pe.expect_response(lambda r: r.url.endswith("/api/crema/chat") and r.request.method == "POST"):
+                pe.fill("#crema-input", question)
+                pe.locator("#crema-form button[type=submit]").click()
+            expect(pe.locator(".chat-msg.user-msg", has_text=question)).to_be_visible()
+            assert closing.evaluate("""(marker, text) => [...document.querySelectorAll('.chat-msg.user-msg')]
+                .some(message => message.textContent.includes(text) &&
+                    (marker.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING))""", question)
+            expect(closing).to_have_count(1)
+
+        with browser.new_context(**ctx_args) as director:
+            install_routes(director, base, [])
+            pd = director.new_page()
+            login(pd, base, "ILD-004", theme)
+            go(pd, "tickets")
+            expect(pd.locator("[data-action=toggle-hr-presence]")).to_have_count(0)
+            expect(pd.locator("[data-action=set-tickets-workspace-tab][data-tab=hr-chat]")).to_be_visible()
+
         ctx_h.close()
 
         # ---------- ILD-003 HR Manager: anonymous + crema-admin tabs ----------

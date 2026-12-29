@@ -599,8 +599,8 @@ const STRINGS = {
       presenceToggle:'Trạng thái trực tuyến HR'
     },
     ccBcc:{
-      ccLabel:'CC (Đồng nhận công khai)',
-      bccLabel:'BCC (Đồng nhận ẩn danh sách)',
+      ccLabel:'CC',
+      bccLabel:'BCC',
       addPlaceholder:'Chọn đồng nghiệp…',
       addBtn:'Thêm',
       remove:'Gỡ',

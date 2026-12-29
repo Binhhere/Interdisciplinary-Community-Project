@@ -658,13 +658,14 @@ export function createPortalStore({ dataDir, demoAuth = false }) {
       return {
         length: roleDefault.length,
         tone: "auto",
+        stylePreset: null,
         format: roleDefault.format,
         customInstructions: "",
         memories: [],
         resolvedDefault: roleDefault,
       };
     }
-    return { ...clone(existing), resolvedDefault: roleDefault };
+    return { ...clone(existing), stylePreset: existing.stylePreset || "custom", resolvedDefault: roleDefault };
   }
 
   return {
@@ -1511,7 +1512,7 @@ export function createPortalStore({ dataDir, demoAuth = false }) {
     },
 
     async updateHrPresence(session, online) {
-      if (!HR_STAFF_ROLES.has(session.role)) {
+      if (session.role !== "HR_HANDLER" && session.role !== "HR_MANAGER") {
         throw new StoreError(403, "FORBIDDEN", "Chỉ bộ phận Nhân sự mới được đổi trạng thái trực tuyến.");
       }
       return runSerialized((state) => {
@@ -1585,6 +1586,8 @@ export function createPortalStore({ dataDir, demoAuth = false }) {
       const length = allowedLen.has(body?.length) ? body.length : "balanced";
       const tone = allowedTone.has(body?.tone) ? body.tone : "auto";
       const format = allowedFmt.has(body?.format) ? body.format : "bullets";
+      const allowedPresets = new Set(["default", "professional", "friendly", "concise", "custom"]);
+      const stylePreset = allowedPresets.has(body?.stylePreset) ? body.stylePreset : "custom";
       const customInstructions = String(body?.customInstructions || "").trim().slice(0, 300);
       const rawMemories = Array.isArray(body?.memories) ? body.memories : [];
       const memories = rawMemories
@@ -1600,7 +1603,7 @@ export function createPortalStore({ dataDir, demoAuth = false }) {
         if (!state.systemConfig.features?.enableAiPersonalization) {
           throw new StoreError(403, "FEATURE_DISABLED", "Quản trị IT đang tắt tính năng cá nhân hóa AI.");
         }
-        state.aiProfiles[session.userId] = { length, tone, format, customInstructions, memories, updatedAt: nowIso() };
+        state.aiProfiles[session.userId] = { length, tone, format, stylePreset, customInstructions, memories, updatedAt: nowIso() };
         return getUserAiProfile(state, session);
       });
     },

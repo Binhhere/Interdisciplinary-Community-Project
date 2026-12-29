@@ -60,17 +60,79 @@
   gap: 10px;
 }
 
-.ai-profile-chip-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.ai-profile-section,
+.crema-style-intro {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
 }
 
-.ai-profile-chip-row {
+.crema-style-intro {
+  margin: 8px 12px 0;
+  background: var(--soft);
+  flex: 0 0 auto;
+}
+
+.ai-profile-section-head,
+.ai-profile-range-row {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 12px;
+  gap: 0 8px;
+}
+
+.ai-profile-section-head h3 {
+  margin: 0;
+  font-size: var(--fs-label);
+}
+
+.ai-style-current {
+  padding: 2px 8px;
+  border-radius: var(--r-round);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+}
+
+.ai-profile-ranges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 14px;
+}
+
+.ai-profile-range-row output {
+  font-size: var(--fs-caption);
+  color: var(--ink);
+}
+
+.ai-style-range {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.ai-profile-drawer-head .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 768px) {
+  .crema-style-intro .ai-chip-set {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-profile-ranges {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ai-profile-row-label {
@@ -89,7 +151,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
+  min-height: 44px;
   padding: 5px 11px;
   border: 1px solid var(--line);
   border-radius: var(--r-round);
@@ -133,19 +195,6 @@
   font-size: var(--fs-label);
   line-height: 1.45;
   resize: vertical;
-}
-
-.ai-profile-select {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  padding: 10px 12px;
-  line-height: 20px;
-  background-image: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-input);
-  background-color: var(--surface);
-  color: var(--ink);
 }
 
 .ai-memory-list {
@@ -1012,11 +1061,6 @@
 @media (max-width: 768px) {
   .ai-profile-drawer-inner {
     padding: 12px 14px 14px;
-  }
-
-  .ai-profile-chip-row {
-    grid-template-columns: 1fr;
-    gap: 5px;
   }
 
   .hr-inbox-layout {

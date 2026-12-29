@@ -16088,17 +16088,79 @@ html[data-mobile="true"] .itc-form-actions .btn {
   gap: 10px;
 }
 
-.ai-profile-chip-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.ai-profile-section,
+.crema-style-intro {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
 }
 
-.ai-profile-chip-row {
+.crema-style-intro {
+  margin: 8px 12px 0;
+  background: var(--soft);
+  flex: 0 0 auto;
+}
+
+.ai-profile-section-head,
+.ai-profile-range-row {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px 12px;
+  gap: 0 8px;
+}
+
+.ai-profile-section-head h3 {
+  margin: 0;
+  font-size: var(--fs-label);
+}
+
+.ai-style-current {
+  padding: 2px 8px;
+  border-radius: var(--r-round);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+}
+
+.ai-profile-ranges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 14px;
+}
+
+.ai-profile-range-row output {
+  font-size: var(--fs-caption);
+  color: var(--ink);
+}
+
+.ai-style-range {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.ai-profile-drawer-head .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 768px) {
+  .crema-style-intro .ai-chip-set {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ai-profile-ranges {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ai-profile-row-label {
@@ -16117,7 +16179,7 @@ html[data-mobile="true"] .itc-form-actions .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
+  min-height: 44px;
   padding: 5px 11px;
   border: 1px solid var(--line);
   border-radius: var(--r-round);
@@ -16161,19 +16223,6 @@ html[data-mobile="true"] .itc-form-actions .btn {
   font-size: var(--fs-label);
   line-height: 1.45;
   resize: vertical;
-}
-
-.ai-profile-select {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  padding: 10px 12px;
-  line-height: 20px;
-  background-image: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-input);
-  background-color: var(--surface);
-  color: var(--ink);
 }
 
 .ai-memory-list {
@@ -17042,11 +17091,6 @@ html[data-mobile="true"] .itc-form-actions .btn {
     padding: 12px 14px 14px;
   }
 
-  .ai-profile-chip-row {
-    grid-template-columns: 1fr;
-    gap: 5px;
-  }
-
   .hr-inbox-layout {
     grid-template-columns: 1fr;
     min-height: 460px;
@@ -17164,27 +17208,24 @@ html[data-mobile="true"] .hr-bar-btn {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-  background: var(--soft);
+  padding: 0;
+  background: transparent;
   min-width: 0;
 }
 
 .cc-bcc-picker.is-compact {
   gap: 8px;
-  padding: 8px 12px;
 }
 
 .cc-bcc-picker.is-disabled {
-  border-style: dashed;
-  background: color-mix(in srgb, var(--soft) 80%, var(--surface));
-  opacity: 0.92;
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
 }
 
 .cc-bcc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 880px;
   gap: 12px;
   min-width: 0;
 }
@@ -17196,7 +17237,11 @@ html[data-mobile="true"] .hr-bar-btn {
 .cc-bcc-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
   min-width: 0;
 }
 
@@ -17221,6 +17266,13 @@ html[data-mobile="true"] .hr-bar-btn {
 }
 
 .cc-bcc-count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 5px;
+  border-radius: var(--r-round);
+  background: var(--soft);
   flex: 0 0 auto;
   font-size: var(--fs-caption);
   font-weight: var(--fw-bold);
@@ -17262,14 +17314,12 @@ html[data-mobile="true"] .hr-bar-btn {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  min-height: 26px;
   align-items: center;
   min-width: 0;
 }
 
-.cc-bcc-empty {
-  font-size: var(--fs-caption);
-  color: var(--muted);
+.cc-bcc-chips:empty {
+  display: none;
 }
 
 .cc-bcc-chip {
@@ -17404,7 +17454,7 @@ html[data-mobile="true"] .hr-bar-btn {
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-input);
-  background: var(--soft);
+  background: var(--surface);
   font-size: var(--fs-caption);
   min-width: 0;
   max-width: 100%;
@@ -17475,7 +17525,6 @@ html[data-mobile="true"] .hr-bar-btn {
   font-weight: var(--fw-semibold);
 }
 
-[data-night="true"] .cc-bcc-picker,
 [data-night="true"] .cc-bcc-meta {
   background: var(--soft);
   border-color: var(--line);
@@ -17547,9 +17596,6 @@ html[data-mobile="true"] .cc-bcc-chip-remove {
 }
 
 @media (max-width: 420px) {
-  .cc-bcc-picker {
-    padding: 10px;
-  }
 
   .cc-bcc-controls {
     flex-wrap: wrap;
@@ -18255,8 +18301,8 @@ const STRINGS = {
       presenceToggle:'Trạng thái trực tuyến HR'
     },
     ccBcc:{
-      ccLabel:'CC (Đồng nhận công khai)',
-      bccLabel:'BCC (Đồng nhận ẩn danh sách)',
+      ccLabel:'CC',
+      bccLabel:'BCC',
       addPlaceholder:'Chọn đồng nghiệp…',
       addBtn:'Thêm',
       remove:'Gỡ',
@@ -22884,10 +22930,6 @@ function renderPage(keepScroll=false) {
   }
 
   function renderChipList(ids, peopleById, group) {
-    if (!ids.length) {
-      const emptyLabel = (typeof S !== 'undefined' && S.ccBcc?.empty) || 'Chưa chọn người nhận phụ.';
-      return `<span class="cc-bcc-empty">${esc(emptyLabel)}</span>`;
-    }
     const rmLabel = (typeof S !== 'undefined' && S.ccBcc?.remove) || 'Gỡ';
     return ids.map(id => {
       const p = peopleById.get(id);
@@ -22914,14 +22956,14 @@ function renderPage(keepScroll=false) {
             ${isBcc ? icon('lock', 'xs') : icon('users', 'xs')}
             <span>${esc(label)}</span>
           </label>
-          <span class="cc-bcc-count num" data-cc-bcc-count="${esc(group)}">${selectedIds.length}</span>
+          <span class="cc-bcc-count num" aria-live="polite" data-cc-bcc-count="${esc(group)}">${selectedIds.length}</span>
         </div>
         <div class="cc-bcc-controls">
           <select id="${esc(selectId)}" class="cc-bcc-select" data-cc-bcc-select="${esc(group)}">
             <option value="">${esc(placeholder)}</option>
             ${options}
           </select>
-          <button type="button" class="btn ghost sm cc-bcc-add-btn" data-action="cc-bcc-add" data-group="${esc(group)}">${icon('plus', 'xs')}<span>${esc(addLabel)}</span></button>
+          <button type="button" class="btn soft sm cc-bcc-add-btn" data-action="cc-bcc-add" data-group="${esc(group)}">${icon('plus', 'xs')}<span>${esc(addLabel)}</span></button>
         </div>
         <div class="cc-bcc-chips" data-cc-bcc-chips="${esc(group)}">${renderChipList(selectedIds, peopleById, group)}</div>
         <input type="hidden" name="${esc(inputName)}" value="${esc(csvValue)}" data-original-cc-bcc="${esc(csvValue)}" data-cc-bcc-input="${esc(group)}">
@@ -22961,8 +23003,8 @@ function renderPage(keepScroll=false) {
     const selectedAll = new Set([...ccIds, ...bccIds]);
     const availablePeople = allPeople.filter(p => !selectedAll.has(String(p.id)));
 
-    const ccLabel = opts.ccLabel || (typeof S !== 'undefined' && S.ccBcc?.ccLabel) || 'CC (Đồng nhận công khai)';
-    const bccLabel = opts.bccLabel || (typeof S !== 'undefined' && S.ccBcc?.bccLabel) || 'BCC (Đồng nhận ẩn danh sách)';
+    const ccLabel = opts.ccLabel || (typeof S !== 'undefined' && S.ccBcc?.ccLabel) || 'CC';
+    const bccLabel = opts.bccLabel || (typeof S !== 'undefined' && S.ccBcc?.bccLabel) || 'BCC';
     const bccNote = (typeof S !== 'undefined' && S.ccBcc?.bccHiddenNotice) || 'Danh sách BCC chỉ hiển thị với người gửi và quản lý có thẩm quyền.';
 
     return `
@@ -25397,7 +25439,7 @@ function statusBadge(t) {
 
   function toggleHrPresence() {
     const u = currentUser();
-    if (!u || !hrStaff(u) || hrInboxState.presenceBusy) return Promise.resolve(null);
+    if (!hasRole(u, 'HR_HANDLER', 'HR_MANAGER') || hrInboxState.presenceBusy) return Promise.resolve(null);
     const nextOnline = !isHrInboxPresenceOnline();
     if (!isHrInboxHttpMode()) {
       if (db) db.hrPresence = { ...(db.hrPresence || {}), online: nextOnline, updatedBy: u.id, updatedAt: new Date().toISOString() };
@@ -25567,7 +25609,7 @@ function statusBadge(t) {
             <span class="hr-tab-count num ${openCount > 0 ? 'has-open' : ''}">${openCount}</span>
           </button>
         </div>
-        <div class="hr-workspace-controls">
+        ${hasRole(u, 'HR_HANDLER', 'HR_MANAGER') ? `<div class="hr-workspace-controls">
           <button
             type="button"
             role="switch"
@@ -25577,10 +25619,10 @@ function statusBadge(t) {
             ${hrInboxState.presenceBusy ? 'disabled' : ''}
           >
             <span class="hr-presence-dot" aria-hidden="true"></span>
-            <span>${esc(tr('HR đang trực', 'HR Online'))}</span>
+            <span>${esc(online ? tr('HR đang trực', 'HR online') : tr('HR ngoài giờ', 'HR offline'))}</span>
             <span class="hr-switch-track" aria-hidden="true"><span class="hr-switch-thumb"></span></span>
           </button>
-        </div>
+        </div>` : ''}
       </div>
     `;
   }
@@ -33370,8 +33412,10 @@ function renderCremaComposerForm({ isMobile = false, isDock = false, hrSessionOp
 // Note: HR live chat sessions remain strictly in memory (never written to localStorage).
 const cremaAiProfileState = {
   fetchedForUser: null,
+  fetchedEpoch: null,
+  loadedEpoch: null,
   loading: false,
-  saving: false,
+  saveQueue: Promise.resolve(),
   saveSeq: 0,
   byUser: {}
 };
@@ -33444,11 +33488,13 @@ function getActiveAiProfile(u = currentUser()) {
       resolvedDefault: roleDefault
     };
   }
-  const serverCached = cremaAiProfileState.byUser[u.id] ||
+  const serverCached = (cremaAiProfileState.loadedEpoch === epoch ? cremaAiProfileState.byUser[u.id] : null) ||
     (state?.serverState?.me?.id === u.id ? state.serverState.aiProfile : null);
   const localSaved = db?.aiProfiles?.[u.id] || null;
-  const src = serverCached || localSaved || {};
+  const saved = serverCached || (!isCremaPortalHttpMode() ? localSaved : null);
+  const src = saved || {};
   return {
+    stylePreset: src.stylePreset ?? (saved && !Object.hasOwn(src, 'stylePreset') ? 'custom' : null),
     length: ['short', 'balanced', 'detailed'].includes(src.length) ? src.length : roleDefault.length,
     tone: ['auto', 'direct', 'formal', 'friendly'].includes(src.tone) ? src.tone : 'auto',
     format: ['bullets', 'table', 'paragraphs'].includes(src.format) ? src.format : roleDefault.format,
@@ -33462,7 +33508,9 @@ function loadUserAiProfile(userId) {
   if (!userId || !isCremaPortalHttpMode() || cremaAiProfileState.loading) return Promise.resolve(null);
   cremaAiProfileState.loading = true;
   cremaAiProfileState.fetchedForUser = userId;
+  cremaAiProfileState.fetchedEpoch = epoch;
   const seqAtStart = cremaAiProfileState.saveSeq;
+  const requestEpoch = epoch;
   return fetch(`${ENV.portalApiBase}/ai-profile`, {
     method: 'GET',
     credentials: 'same-origin',
@@ -33470,21 +33518,11 @@ function loadUserAiProfile(userId) {
   })
     .then(r => (r.ok ? r.json().catch(() => null) : null))
     .then(data => {
-      if (data && typeof data === 'object' && state.userId === userId && cremaAiProfileState.saveSeq === seqAtStart) {
+      if (data && typeof data === 'object' && state.userId === userId && epoch === requestEpoch && cremaAiProfileState.saveSeq === seqAtStart) {
+        cremaAiProfileState.loadedEpoch = requestEpoch;
         cremaAiProfileState.byUser[userId] = data;
-        if (db) {
-          db.aiProfiles = db.aiProfiles || {};
-          db.aiProfiles[userId] = {
-            length: data.length,
-            tone: data.tone,
-            format: data.format,
-            customInstructions: data.customInstructions || '',
-            memories: normalizeAiMemories(data.memories)
-          };
-        }
-        const activeId = document.activeElement?.id;
-        const typingInDrawer = activeId === 'ai-profile-custom-instructions' || activeId === 'ai-memory-new-input';
-        if (state.route === 'chatbot' && !typingInDrawer) renderPage(true);
+        const active = document.activeElement;
+        if (state.route === 'chatbot' && !active?.closest('#crema-ai-profile-drawer')) renderPage(true);
       }
       return data;
     })
@@ -33499,6 +33537,7 @@ function saveUserAiProfile(patch, { showToast = true, toastText = '' } = {}) {
   if (!u) return Promise.resolve(null);
   const current = getActiveAiProfile(u);
   const next = {
+    stylePreset: patch?.stylePreset || current.stylePreset || "custom",
     length: ['short', 'balanced', 'detailed'].includes(patch?.length) ? patch.length : current.length,
     tone: ['auto', 'direct', 'formal', 'friendly'].includes(patch?.tone) ? patch.tone : current.tone,
     format: ['bullets', 'table', 'paragraphs'].includes(patch?.format) ? patch.format : current.format,
@@ -33507,54 +33546,61 @@ function saveUserAiProfile(patch, { showToast = true, toastText = '' } = {}) {
       : current.customInstructions,
     memories: patch?.memories !== undefined ? normalizeAiMemories(patch.memories) : current.memories
   };
+  const previous = cremaAiProfileState.byUser[u.id];
   const mySeq = ++cremaAiProfileState.saveSeq;
-  cremaAiProfileState.byUser[u.id] = { ...next, resolvedDefault: current.resolvedDefault };
-  if (db) {
+  const requestEpoch = epoch;
+  const sameSession = () => state.userId === u.id && epoch === requestEpoch;
+  const cache = profile => {
+    cremaAiProfileState.loadedEpoch = requestEpoch;
+    cremaAiProfileState.byUser[u.id] = profile;
+  };
+  const rerender = () => {
+    if (state.route !== 'chatbot') return;
+    const focusId = document.activeElement?.id;
+    const drawerTop = $('#crema-ai-profile-drawer')?.scrollTop;
+    renderPage(true);
+    const drawer = $('#crema-ai-profile-drawer');
+    if (drawer && drawerTop !== undefined) drawer.scrollTop = drawerTop;
+    if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
+  };
+  cache({ ...next, resolvedDefault: current.resolvedDefault });
+  rerender();
+
+  if (!isCremaPortalHttpMode()) {
     db.aiProfiles = db.aiProfiles || {};
     db.aiProfiles[u.id] = clone(next);
     persist();
-  }
-  if (state.route === 'chatbot') renderPage(true);
-
-  if (!isCremaPortalHttpMode()) {
     if (showToast) toast(toastText || S.aiProfile?.saved || tr('Đã lưu cá nhân hóa AI.', 'AI preferences saved.'));
     return Promise.resolve(next);
   }
 
-  return fetch(`${ENV.portalApiBase}/ai-profile`, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(next)
-  })
-    .then(async resp => {
-      const body = await resp.json().catch(() => ({}));
-      if (!resp.ok) {
-        if (mySeq === cremaAiProfileState.saveSeq) toast(body?.error || S.common.error, true);
-        return null;
-      }
-      if (state.userId === u.id && mySeq === cremaAiProfileState.saveSeq) {
-        cremaAiProfileState.byUser[u.id] = body;
-        if (db) {
-          db.aiProfiles = db.aiProfiles || {};
-          db.aiProfiles[u.id] = {
-            length: body.length,
-            tone: body.tone,
-            format: body.format,
-            customInstructions: body.customInstructions || '',
-            memories: normalizeAiMemories(body.memories)
-          };
-        }
+  const save = async () => {
+    if (!sameSession()) return null;
+    try {
+      const resp = await fetch(`${ENV.portalApiBase}/ai-profile`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(next)
+      });
+      const body = await resp.json();
+      if (!resp.ok) throw new Error(body.error || S.common.error);
+      if (sameSession() && mySeq === cremaAiProfileState.saveSeq) {
+        cache(body);
         if (showToast) toast(toastText || S.aiProfile?.saved || tr('Đã lưu cá nhân hóa AI.', 'AI preferences saved.'));
       }
       return body;
-    })
-    .catch(() => {
-      if (showToast && mySeq === cremaAiProfileState.saveSeq) {
-        toast(toastText || S.aiProfile?.saved || tr('Đã lưu cá nhân hóa AI cục bộ.', 'AI preferences saved locally.'));
+    } catch (err) {
+      if (sameSession() && mySeq === cremaAiProfileState.saveSeq) {
+        cache(previous);
+        rerender();
+        toast(err.message || S.common.error, true);
       }
-      return next;
-    });
+      return null;
+    }
+  };
+  cremaAiProfileState.saveQueue = cremaAiProfileState.saveQueue.then(save);
+  return cremaAiProfileState.saveQueue;
 }
 
 function getAiProfileLabels() {
@@ -33578,61 +33624,74 @@ function getAiProfileLabels() {
   };
 }
 
+function cremaStylePresets(u) {
+  return {
+    default: { label: tr('Mặc định', 'Default'), ...getCremaRoleDefaultStyle(u.role), tone: 'auto' },
+    professional: { label: tr('Chuyên nghiệp', 'Professional'), length: 'detailed', tone: 'formal', format: 'bullets' },
+    friendly: { label: tr('Thân thiện', 'Friendly'), length: 'balanced', tone: 'friendly', format: 'paragraphs' },
+    concise: { label: tr('Ngắn gọn', 'Concise'), length: 'short', tone: 'direct', format: 'bullets' }
+  };
+}
+
+function renderCremaStyleChoices(u, selected) {
+  return Object.entries(cremaStylePresets(u)).map(([key, preset]) =>
+    `<button type="button" class="ai-style-chip ${key === selected ? 'is-active' : ''}"
+      data-action="select-crema-style" data-style="${key}" aria-pressed="${key === selected}">
+      ${esc(preset.label)}
+    </button>`
+  ).join('');
+}
+
+function renderCremaFirstStyle(u) {
+  if (!isAiPersonalizationEnabled() || state.cremaAiProfileOpen === u.id || getActiveAiProfile(u).stylePreset) return '';
+  const loaded = cremaAiProfileState.loadedEpoch === epoch && cremaAiProfileState.byUser[u.id];
+  if (isCremaPortalHttpMode() && !loaded && state.serverState?.me?.id !== u.id) return '';
+  return `
+    <section class="crema-style-intro" aria-label="${esc(tr('Chọn phong cách Crema', 'Choose a Crema style'))}">
+      <strong>${esc(tr('Bạn muốn Crema trả lời theo phong cách nào?', 'How would you like Crema to respond?'))}</strong>
+      <div class="ai-chip-set">${renderCremaStyleChoices(u, null)}</div>
+    </section>`;
+}
+
 function renderAiProfileDrawer(u) {
-  if (!state.cremaAiProfileOpen || !isAiPersonalizationEnabled()) return '';
+  if (state.cremaAiProfileOpen !== u.id || !isAiPersonalizationEnabled()) return '';
   const profile = getActiveAiProfile(u);
   const labels = getAiProfileLabels();
-  const def = profile.resolvedDefault || getCremaRoleDefaultStyle(u?.role);
-  const defLenLabel = labels.lengths.find(x => x.key === def.length)?.label || def.length;
-  const defToneLabel = labels.tones.find(x => x.key === def.tone)?.label || def.tone;
-  const customLen = (profile.customInstructions || '').length;
+  const customLen = profile.customInstructions.length;
+  const styleName = cremaStylePresets(u)[profile.stylePreset]?.label ||
+    tr(profile.stylePreset === 'custom' ? 'Tự chọn' : 'Mặc định', profile.stylePreset === 'custom' ? 'Custom' : 'Default');
+  const rows = [
+    ['length', tr('Độ dài', 'Length'), labels.lengths],
+    ['tone', tr('Giọng điệu', 'Tone'), labels.tones],
+    ['format', tr('Định dạng', 'Format'), labels.formats]
+  ];
 
   return `
-    <section id="crema-ai-profile-drawer" class="ai-profile-drawer" aria-label="${esc(tr('Cá nhân hóa Crema AI', 'Crema AI Personalization'))}">
+    <section id="crema-ai-profile-drawer" class="ai-profile-drawer" aria-label="${esc(tr('Cá nhân hóa Crema', 'Crema personalization'))}">
       <div class="ai-profile-drawer-inner">
         <div class="ai-profile-drawer-head">
-          <div class="row gap8 items-center wrap">
-            <strong>${icon('palette', 'xs')} ${esc(tr('Cá nhân hóa Crema AI', 'Crema AI Style'))}</strong>
-            <span class="badge st-slate sm">${esc(tr(`Mặc định vai trò: ${defLenLabel} · ${defToneLabel}`, `Role default: ${defLenLabel} · ${defToneLabel}`))}</span>
-          </div>
+          <strong>${icon('palette', 'xs')} ${esc(tr('Cá nhân hóa', 'Personalization'))}</strong>
           <button type="button" class="icon-btn xs" data-action="toggle-ai-profile-drawer" aria-label="${esc(S.common.close)}">${icon('close', 'xs')}</button>
         </div>
-
-        <div class="ai-profile-chip-groups">
-          <div class="ai-profile-chip-row">
-            <span class="ai-profile-row-label">${esc(tr('Độ dài', 'Length'))}</span>
-            <div class="ai-chip-set" role="group" aria-label="${esc(tr('Độ dài câu trả lời', 'Response length'))}">
-              ${labels.lengths.map(opt => `
-                <button type="button" class="ai-style-chip ${profile.length === opt.key ? 'is-active' : ''}" data-action="set-ai-profile-chip" data-field="length" data-value="${opt.key}" aria-pressed="${profile.length === opt.key}">
-                  ${esc(opt.label)}
-                </button>
-              `).join('')}
-            </div>
+        <section class="ai-profile-section" aria-labelledby="crema-behavior-heading">
+          <div class="ai-profile-section-head">
+            <h3 id="crema-behavior-heading">${esc(tr('Hành vi', 'Behavior'))}</h3>
+            <span class="ai-style-current" id="ai-style-current">${esc(styleName)}</span>
           </div>
-
-          <div class="ai-profile-chip-row">
-            <span class="ai-profile-row-label">${esc(tr('Giọng điệu', 'Tone'))}</span>
-            <div class="ai-chip-set" role="group" aria-label="${esc(tr('Giọng điệu', 'Tone'))}">
-              ${labels.tones.map(opt => `
-                <button type="button" class="ai-style-chip ${profile.tone === opt.key ? 'is-active' : ''}" data-action="set-ai-profile-chip" data-field="tone" data-value="${opt.key}" aria-pressed="${profile.tone === opt.key}">
-                  ${esc(opt.label)}
-                </button>
-              `).join('')}
-            </div>
+          <div class="ai-chip-set" role="group" aria-label="${esc(tr('Phong cách', 'Style'))}">
+            ${renderCremaStyleChoices(u, profile.stylePreset)}
           </div>
-
-          <div class="ai-profile-chip-row">
-            <span class="ai-profile-row-label">${esc(tr('Định dạng', 'Format'))}</span>
-            <div class="ai-chip-set" role="group" aria-label="${esc(tr('Định dạng ưu tiên', 'Preferred format'))}">
-              ${labels.formats.map(opt => `
-                <button type="button" class="ai-style-chip ${profile.format === opt.key ? 'is-active' : ''}" data-action="set-ai-profile-chip" data-field="format" data-value="${opt.key}" aria-pressed="${profile.format === opt.key}">
-                  ${esc(opt.label)}
-                </button>
-              `).join('')}
-            </div>
+          <div class="ai-profile-ranges">
+            ${rows.map(([field, label, options]) => {
+              const value = Math.max(0, options.findIndex(option => option.key === profile[field]));
+              return `<div class="ai-profile-range-row">
+                <label class="ai-profile-row-label" for="ai-style-${field}">${esc(label)}</label>
+                <output for="ai-style-${field}">${esc(options[value].label)}</output>
+                <input type="range" class="ai-style-range" id="ai-style-${field}" data-ai-style-field="${field}"
+                  min="0" max="${options.length - 1}" step="1" value="${value}" aria-valuetext="${esc(options[value].label)}">
+              </div>`;
+            }).join('')}
           </div>
-        </div>
-
         <div class="ai-profile-custom-block">
           <div class="between items-center gap8">
             <label for="ai-profile-custom-instructions" class="ai-profile-row-label">${esc(tr('Chỉ dẫn riêng cho Crema', 'Custom Instructions'))}</label>
@@ -33647,10 +33706,11 @@ function renderAiProfileDrawer(u) {
           >${esc(profile.customInstructions || '')}</textarea>
         </div>
 
-        <div class="ai-profile-memory-block">
-          <div class="between items-center gap8 wrap">
-            <span class="ai-profile-row-label">${esc(tr('Ghi nhớ trình bày (GDPR)', 'Preference Memory (GDPR)'))} <span class="muted num">(${profile.memories.length}/8)</span></span>
-            <span class="caption muted">${esc(tr('Không thay đổi số liệu hay quy định gốc', 'Style only; policy facts stay immutable'))}</span>
+        </section>
+        <section class="ai-profile-section ai-profile-memory-block" aria-labelledby="crema-memory-heading">
+          <div class="ai-profile-section-head">
+            <h3 id="crema-memory-heading">${esc(tr('Bộ nhớ', 'Memory'))}</h3>
+            <span class="caption muted num">${profile.memories.length}/8</span>
           </div>
           <div class="ai-memory-list" id="ai-memory-list">
             ${profile.memories.length ? profile.memories.map(mem => `
@@ -33672,7 +33732,7 @@ function renderAiProfileDrawer(u) {
             >
             <button type="button" class="btn ghost sm" data-action="add-ai-memory" ${profile.memories.length >= 8 ? 'disabled' : ''}>${icon('plus', 'xs')}<span>${esc(tr('Thêm', 'Add'))}</span></button>
           </div>
-        </div>
+        </section>
 
         <div class="ai-profile-drawer-foot">
           <button type="button" class="btn primary sm" data-action="save-ai-profile">
@@ -34040,7 +34100,7 @@ function renderHrStreamMessageMarkup(hm, hrSession) {
     const isAnonDivider = Boolean(hrSession?.anonymous && String(hm.text || '').toLowerCase().includes('ẩn danh'));
     if (isEscalatedDivider && linkedCode) {
       return `
-        <div class="hr-chat-divider is-escalated" role="status">
+        <div class="hr-chat-divider is-escalated">
           <span class="hr-chat-divider-pill">
             ${icon('ticket', 'xs')}
             <span>${esc(tr(`Đã chuyển thành Phiếu #${linkedCode}`, `Escalated to Ticket #${linkedCode}`))}</span>
@@ -34052,7 +34112,7 @@ function renderHrStreamMessageMarkup(hm, hrSession) {
       `;
     }
     return `
-      <div class="hr-chat-divider ${isAnonDivider ? 'is-confidential' : ''}" role="status">
+      <div class="hr-chat-divider ${isAnonDivider ? 'is-confidential' : ''}">
         <span class="hr-chat-divider-pill">
           ${icon(isAnonDivider ? 'lock' : 'shield', 'xs')}
           <span>${esc(hm.text)}</span>
@@ -34200,7 +34260,7 @@ function renderCrema(convIdParam) {
 
   // Event-driven server sync for AI Profile and User HR Live Sessions (zero polling timers)
   if (isCremaPortalHttpMode()) {
-    if (cremaAiProfileState.fetchedForUser !== u.id && !cremaAiProfileState.loading) {
+    if ((cremaAiProfileState.fetchedForUser !== u.id || cremaAiProfileState.fetchedEpoch !== epoch) && !cremaAiProfileState.loading) {
       loadUserAiProfile(u.id);
     }
     if ((cremaHrChatState.needsRefresh || cremaHrChatState.fetchedForUser !== u.id) && !cremaHrChatState.loading) {
@@ -34258,7 +34318,7 @@ function renderCrema(convIdParam) {
   const recentConvs = userConvs.filter(c => !c.isPinned);
   const openOwnedHr = ownedHrSessions.find(s => s.status === 'open') || null;
   const aiPersonalizationOn = isAiPersonalizationEnabled();
-  const aiProfileOpen = Boolean(state.cremaAiProfileOpen && aiPersonalizationOn);
+  const aiProfileOpen = state.cremaAiProfileOpen === u.id && aiPersonalizationOn;
 
   // P2: Calculate number of active published rule documents in news/regulations
   const newRulesCount = (db.news || []).filter(n =>
@@ -34268,15 +34328,24 @@ function renderCrema(convIdParam) {
   ).length;
   const unresolvedFaqCount = (db.faqs || []).filter(f => !f.resolved).length;
 
-  // Render post-handoff HR messages appended to a local Crema conversation
-  const appendedHrHtml = !isStandaloneHrView && convHrSessions.length
-    ? convHrSessions.map(sess => {
-        const list = Array.isArray(sess.messages) ? sess.messages : [];
-        const firstDivIdx = list.findIndex(item => item.senderType === 'divider');
-        const tail = firstDivIdx >= 0 ? list.slice(firstDivIdx) : list;
-        return tail.map(hm => renderHrStreamMessageMarkup(hm, sess)).join('');
-      }).join('')
-    : '';
+  const mixedChatMarkup = () => {
+    const events = convHrSessions.flatMap(session => {
+      const list = Array.isArray(session.messages) ? session.messages : [];
+      const dividerIndex = list.findIndex(message => message.senderType === 'divider');
+      return list.slice(Math.max(0, dividerIndex)).map(message => ({
+        time: Date.parse(message.createdAt) || 0,
+        render: () => renderHrStreamMessageMarkup(message, session)
+      }));
+    });
+    messages.forEach((message, index) => {
+      events.push({
+        time: Date.parse(message.createdAt) || 0,
+        render: () => chatMessageMarkup(message, index === messages.length - 1,
+          message.id === arrivingId, index, { hasOpenHr: Boolean(openHrSession) })
+      });
+    });
+    return events.sort((a, b) => a.time - b.time).map(event => event.render()).join('');
+  };
 
   const standaloneHrHtml = isStandaloneHrView && matchingStandaloneHr
     ? (matchingStandaloneHr.messages || []).map(hm => renderHrStreamMessageMarkup(hm, matchingStandaloneHr)).join('')
@@ -34419,6 +34488,7 @@ function renderCrema(convIdParam) {
         </header>
 
         ${renderAiProfileDrawer(u)}
+        ${renderCremaFirstStyle(u)}
 
         ${!hasMessages && openOwnedHr ? `
           <div class="crema-active-hr-strip">
@@ -34493,7 +34563,7 @@ function renderCrema(convIdParam) {
               <div class="crema-messages-column">
                 ${isStandaloneHrView
                   ? standaloneHrHtml
-                  : `${messages.map((m, idx) => chatMessageMarkup(m, idx === messages.length - 1, m.id === arrivingId, idx, { hasOpenHr: Boolean(openHrSession) })).join('')}${appendedHrHtml}`}
+                  : mixedChatMarkup()}
                 ${pendingTurn ? `
                   <div class="chat-msg crema-turn-feedback" role="status">
                     <span class="crema-waiting-pill" aria-hidden="true">
@@ -35240,21 +35310,17 @@ function toggleCremaCitation(control) {
       .map(s => s.trim())
       .filter(Boolean);
 
-    let core = rawText;
-    if (length === 'short' && sentences.length > 1) {
-      core = sentences[0];
-    }
+    let core = length === 'short' ? sentences.join(' ') : rawText;
 
     if (format === 'bullets') {
-      const items = (length === 'short' ? sentences.slice(0, 1) : sentences);
+      const items = length === 'short' ? [core] : sentences;
       core = items.map(s => `• ${s}`).join('\n');
     } else if (format === 'table' && doc && clause) {
-      const items = (length === 'short' ? sentences.slice(0, 1) : sentences);
       core = [
         `${tr('Hạng mục', 'Item')} | ${tr('Nội dung quy định', 'Policy Detail')}`,
         `--- | ---`,
         `${tr('Nguồn', 'Source')} | ${doc.id} · ${clause.code}`,
-        `${tr('Trọng tâm', 'Key Rule')} | ${items.join(' ')}`
+        `${tr('Trọng tâm', 'Key Rule')} | ${sentences.join(' ')}`
       ].join('\n');
     }
 
@@ -35264,6 +35330,9 @@ function toggleCremaCitation(control) {
 
     if (tone === 'formal' && doc && clause) {
       return `[${doc.id} · ${clause.code}]\n${core}`;
+    }
+    if (tone === 'friendly') {
+      return `${tr('Bạn có thể đối chiếu quy định sau.', 'You can refer to this guidance.')}\n\n${core}`;
     }
     return core;
   }
@@ -35720,19 +35789,22 @@ function toggleCremaCitation(control) {
     const action = control.dataset.action;
 
     if (action === 'toggle-ai-profile-drawer') {
-      state.cremaAiProfileOpen = !state.cremaAiProfileOpen;
+      const userId = currentUser()?.id;
+      if (!userId) return;
+      state.cremaAiProfileOpen = state.cremaAiProfileOpen === userId ? null : userId;
       renderPage(true);
       return;
     }
 
-    if (action === 'set-ai-profile-chip') {
-      const field = control.dataset.field;
-      const value = control.dataset.value;
-      if (!['length', 'tone', 'format'].includes(field) || !value) return;
-      const customEl = $('#ai-profile-custom-instructions');
-      const patch = { [field]: value };
-      if (customEl) patch.customInstructions = customEl.value;
-      saveUserAiProfile(patch, { showToast: false });
+    if (action === 'select-crema-style') {
+      const u = currentUser();
+      if (!u) return;
+      const preset = cremaStylePresets(u)[control.dataset.style];
+      if (!preset) return;
+      const { length, tone, format } = preset;
+      const input = $('#ai-profile-custom-instructions');
+      saveUserAiProfile({ length, tone, format, stylePreset: control.dataset.style,
+        customInstructions: input?.value }, { showToast: false });
       return;
     }
 
@@ -35880,7 +35952,37 @@ function toggleCremaCitation(control) {
     }
   });
 
+  function cremaRangeOption(control) {
+    const fields = { length: 'lengths', tone: 'tones', format: 'formats' };
+    const field = control.dataset.aiStyleField;
+    return getAiProfileLabels()[fields[field]]?.[Number(control.value)];
+  }
+
+  document.addEventListener('change', event => {
+    const control = event.target;
+    if (!control.matches?.('[data-ai-style-field]')) return;
+    const option = cremaRangeOption(control);
+    if (!option) return;
+    saveUserAiProfile({
+      [control.dataset.aiStyleField]: option.key,
+      stylePreset: 'custom',
+      customInstructions: $('#ai-profile-custom-instructions')?.value
+    }, { showToast: false });
+  });
+
   document.addEventListener('input', event => {
+    const control = event.target;
+    if (control.matches?.('[data-ai-style-field]')) {
+      const option = cremaRangeOption(control);
+      if (!option) return;
+      control.setAttribute('aria-valuetext', option.label);
+      control.previousElementSibling.textContent = option.label;
+      $('#ai-style-current').textContent = tr('Tự chọn', 'Custom');
+      control.closest('.ai-profile-section').querySelectorAll('.ai-style-chip.is-active').forEach(button => {
+        button.classList.remove('is-active');
+        button.setAttribute('aria-pressed', 'false');
+      });
+    }
     if (event.target?.id === 'ai-profile-custom-instructions') {
       const counter = $('#ai-custom-inst-count');
       if (counter) counter.textContent = `${(event.target.value || '').length} / 300`;
@@ -40274,6 +40376,8 @@ function renderSettingsPage(tabParam) {
     try {
       let deletedSessions = 0;
       if (isSettingsHttpMode()) {
+        await cremaAiProfileState.saveQueue;
+        if (currentUser()?.id !== u.id) return;
         const res = await fetch(`${ENV.portalApiBase}/gdpr/crema-history`, {
           method: 'DELETE',
           credentials: 'same-origin',
@@ -40291,6 +40395,8 @@ function renderSettingsPage(tabParam) {
       if (db && db.aiProfiles && db.aiProfiles[u.id]) {
         delete db.aiProfiles[u.id];
       }
+      delete cremaAiProfileState.byUser[u.id];
+      cremaAiProfileState.fetchedForUser = null;
       state.cremaActiveConvId = null;
       if (state.serverState) {
         if (Array.isArray(state.serverState.hrLiveSessions)) {

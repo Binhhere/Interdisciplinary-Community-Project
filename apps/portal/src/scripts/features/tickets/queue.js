@@ -929,7 +929,7 @@ function statusBadge(t) {
 
   function toggleHrPresence() {
     const u = currentUser();
-    if (!u || !hrStaff(u) || hrInboxState.presenceBusy) return Promise.resolve(null);
+    if (!hasRole(u, 'HR_HANDLER', 'HR_MANAGER') || hrInboxState.presenceBusy) return Promise.resolve(null);
     const nextOnline = !isHrInboxPresenceOnline();
     if (!isHrInboxHttpMode()) {
       if (db) db.hrPresence = { ...(db.hrPresence || {}), online: nextOnline, updatedBy: u.id, updatedAt: new Date().toISOString() };
@@ -1099,7 +1099,7 @@ function statusBadge(t) {
             <span class="hr-tab-count num ${openCount > 0 ? 'has-open' : ''}">${openCount}</span>
           </button>
         </div>
-        <div class="hr-workspace-controls">
+        ${hasRole(u, 'HR_HANDLER', 'HR_MANAGER') ? `<div class="hr-workspace-controls">
           <button
             type="button"
             role="switch"
@@ -1109,10 +1109,10 @@ function statusBadge(t) {
             ${hrInboxState.presenceBusy ? 'disabled' : ''}
           >
             <span class="hr-presence-dot" aria-hidden="true"></span>
-            <span>${esc(tr('HR đang trực', 'HR Online'))}</span>
+            <span>${esc(online ? tr('HR đang trực', 'HR online') : tr('HR ngoài giờ', 'HR offline'))}</span>
             <span class="hr-switch-track" aria-hidden="true"><span class="hr-switch-thumb"></span></span>
           </button>
-        </div>
+        </div>` : ''}
       </div>
     `;
   }

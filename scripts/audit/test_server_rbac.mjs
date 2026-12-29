@@ -445,6 +445,21 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
     assert.equal(dupCase.data.code, "DUPLICATE_EMAIL");
   });
 
+  test("Only HR roles can manage availability without changing director chat access", async () => {
+    const path = "/api/portal/hr-chat/presence";
+    for (const user of ["ILD-001", "ILD-004"]) {
+      const denied = await api(path, { method: "PATCH", cookie: cookies[user], body: { online: false } });
+      assert.equal(denied.status, 403);
+    }
+    const directorChats = await api("/api/portal/hr-chat", { cookie: cookies["ILD-004"] });
+    assert.equal(directorChats.status, 200);
+    for (const [user, online] of [["ILD-002", false], ["ILD-003", true]]) {
+      const changed = await api(path, { method: "PATCH", cookie: cookies[user], body: { online } });
+      assert.equal(changed.status, 200);
+      assert.equal(changed.data.online, online);
+    }
+  });
+
   test("(f) State Machine + Serialized Concurrent Writes (10 parallel POST /api/portal/tickets)", async () => {
     const escalated = await api("/api/portal/hr-chat/HRC-001/escalate", {
       method: "POST",

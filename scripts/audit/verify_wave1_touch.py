@@ -41,7 +41,7 @@ def audit(browser, width, rows, out):
                         p.locator(".crema-ai-profile-toggle:visible").first.click()
                         p.fill("#ai-memory-new-input","Short answers")
                         p.locator("[data-action=add-ai-memory]").click()
-                        measure(p,width,"Profile",[".ai-style-chip","[data-action=save-ai-profile]",
+                        measure(p,width,"Profile",[".ai-style-chip",".ai-style-range","[data-action=save-ai-profile]",
                                 "[data-action=add-ai-memory]",".ai-memory-chip-del"],rows)
                         p.screenshot(path=out/f"profile-{width}.png")
                     else:

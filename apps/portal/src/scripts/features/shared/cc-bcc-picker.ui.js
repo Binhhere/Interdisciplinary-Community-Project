@@ -456,10 +456,6 @@
   }
 
   function renderChipList(ids, peopleById, group) {
-    if (!ids.length) {
-      const emptyLabel = (typeof S !== 'undefined' && S.ccBcc?.empty) || 'Chưa chọn người nhận phụ.';
-      return `<span class="cc-bcc-empty">${esc(emptyLabel)}</span>`;
-    }
     const rmLabel = (typeof S !== 'undefined' && S.ccBcc?.remove) || 'Gỡ';
     return ids.map(id => {
       const p = peopleById.get(id);
@@ -486,14 +482,14 @@
             ${isBcc ? icon('lock', 'xs') : icon('users', 'xs')}
             <span>${esc(label)}</span>
           </label>
-          <span class="cc-bcc-count num" data-cc-bcc-count="${esc(group)}">${selectedIds.length}</span>
+          <span class="cc-bcc-count num" aria-live="polite" data-cc-bcc-count="${esc(group)}">${selectedIds.length}</span>
         </div>
         <div class="cc-bcc-controls">
           <select id="${esc(selectId)}" class="cc-bcc-select" data-cc-bcc-select="${esc(group)}">
             <option value="">${esc(placeholder)}</option>
             ${options}
           </select>
-          <button type="button" class="btn ghost sm cc-bcc-add-btn" data-action="cc-bcc-add" data-group="${esc(group)}">${icon('plus', 'xs')}<span>${esc(addLabel)}</span></button>
+          <button type="button" class="btn soft sm cc-bcc-add-btn" data-action="cc-bcc-add" data-group="${esc(group)}">${icon('plus', 'xs')}<span>${esc(addLabel)}</span></button>
         </div>
         <div class="cc-bcc-chips" data-cc-bcc-chips="${esc(group)}">${renderChipList(selectedIds, peopleById, group)}</div>
         <input type="hidden" name="${esc(inputName)}" value="${esc(csvValue)}" data-original-cc-bcc="${esc(csvValue)}" data-cc-bcc-input="${esc(group)}">
@@ -533,8 +529,8 @@
     const selectedAll = new Set([...ccIds, ...bccIds]);
     const availablePeople = allPeople.filter(p => !selectedAll.has(String(p.id)));
 
-    const ccLabel = opts.ccLabel || (typeof S !== 'undefined' && S.ccBcc?.ccLabel) || 'CC (Đồng nhận công khai)';
-    const bccLabel = opts.bccLabel || (typeof S !== 'undefined' && S.ccBcc?.bccLabel) || 'BCC (Đồng nhận ẩn danh sách)';
+    const ccLabel = opts.ccLabel || (typeof S !== 'undefined' && S.ccBcc?.ccLabel) || 'CC';
+    const bccLabel = opts.bccLabel || (typeof S !== 'undefined' && S.ccBcc?.bccLabel) || 'BCC';
     const bccNote = (typeof S !== 'undefined' && S.ccBcc?.bccHiddenNotice) || 'Danh sách BCC chỉ hiển thị với người gửi và quản lý có thẩm quyền.';
 
     return `

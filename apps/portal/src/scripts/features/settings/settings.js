@@ -1454,6 +1454,8 @@ function renderSettingsPage(tabParam) {
     try {
       let deletedSessions = 0;
       if (isSettingsHttpMode()) {
+        await cremaAiProfileState.saveQueue;
+        if (currentUser()?.id !== u.id) return;
         const res = await fetch(`${ENV.portalApiBase}/gdpr/crema-history`, {
           method: 'DELETE',
           credentials: 'same-origin',
@@ -1471,6 +1473,8 @@ function renderSettingsPage(tabParam) {
       if (db && db.aiProfiles && db.aiProfiles[u.id]) {
         delete db.aiProfiles[u.id];
       }
+      delete cremaAiProfileState.byUser[u.id];
+      cremaAiProfileState.fetchedForUser = null;
       state.cremaActiveConvId = null;
       if (state.serverState) {
         if (Array.isArray(state.serverState.hrLiveSessions)) {

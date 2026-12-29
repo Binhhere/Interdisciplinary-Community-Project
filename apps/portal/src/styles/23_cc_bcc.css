@@ -6,27 +6,24 @@
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-  background: var(--soft);
+  padding: 0;
+  background: transparent;
   min-width: 0;
 }
 
 .cc-bcc-picker.is-compact {
   gap: 8px;
-  padding: 8px 12px;
 }
 
 .cc-bcc-picker.is-disabled {
-  border-style: dashed;
-  background: color-mix(in srgb, var(--soft) 80%, var(--surface));
-  opacity: 0.92;
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
 }
 
 .cc-bcc-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 880px;
   gap: 12px;
   min-width: 0;
 }
@@ -38,7 +35,11 @@
 .cc-bcc-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
   min-width: 0;
 }
 
@@ -63,6 +64,13 @@
 }
 
 .cc-bcc-count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 5px;
+  border-radius: var(--r-round);
+  background: var(--soft);
   flex: 0 0 auto;
   font-size: var(--fs-caption);
   font-weight: var(--fw-bold);
@@ -104,14 +112,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  min-height: 26px;
   align-items: center;
   min-width: 0;
 }
 
-.cc-bcc-empty {
-  font-size: var(--fs-caption);
-  color: var(--muted);
+.cc-bcc-chips:empty {
+  display: none;
 }
 
 .cc-bcc-chip {
@@ -246,7 +252,7 @@
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-input);
-  background: var(--soft);
+  background: var(--surface);
   font-size: var(--fs-caption);
   min-width: 0;
   max-width: 100%;
@@ -317,7 +323,6 @@
   font-weight: var(--fw-semibold);
 }
 
-[data-night="true"] .cc-bcc-picker,
 [data-night="true"] .cc-bcc-meta {
   background: var(--soft);
   border-color: var(--line);
@@ -389,9 +394,6 @@ html[data-mobile="true"] .cc-bcc-chip-remove {
 }
 
 @media (max-width: 420px) {
-  .cc-bcc-picker {
-    padding: 10px;
-  }
 
   .cc-bcc-controls {
     flex-wrap: wrap;
