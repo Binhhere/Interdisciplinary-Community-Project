@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "wave": "3",
+  "crema_methodology": {
+    "retrieval_script": "scripts/audit/verify_crema_retrieval.py",
+    "measurement_type": "BM25 lexical retrieval measurement on the local corpus and frozen held-out labels (NOT live LLM accuracy).",
+    "summary": "verify_crema_retrieval.py measures BM25 lexical retrieval on 34 frozen held-out items (NOT live LLM accuracy), preserving baseline hit@1>=21, hit@3>=32, hit@5>=32, and invalid_gold_labels==0, with offline mock strictly separated from live provider calls (CREMA_ALLOW_LIVE_LLM=0) and held-out test set and existing assertions preserved.",
+    "baseline": {
+      "items": 34,
+      "hit_at_1_min": 21,
+      "hit_at_3_min": 32,
+      "hit_at_5_min": 32,
+      "invalid_gold_labels": 0
+    },
+    "mock_live_separation": "Offline mock evaluation is strictly separated from live provider calls with CREMA_ALLOW_LIVE_LLM=0 and pytest -m \"not live\".",
+    "heldout_and_assertions": "The frozen held-out test set (apps/crema-rag/eval/heldout_test_set.json) and all existing retrieval and mock assertions are preserved unchanged."
+  },
+  "journeys": [
+    {
+      "id": "individual_login_and_shared_device",
+      "title": "Individual Login and Shared-Device Session Management",
+      "actor": "Plant Engineer and IT Admin",
+      "actions": [
+        "Sign in to the portal using an individual employee account on a personal device or a shared plant computer.",
+        "Sign in with shared-device mode enabled, then reload. Verify normal sign-out and check role-based access to the five IT Console tabs."
+      ],
+      "expected_outcomes": [
+        "Individual authentication issues a valid scoped session and enforces role-based access boundaries.",
+        "Reload on a shared device and normal sign-out revoke the authenticated session.",
+        "IT Console shows the permitted tabs and actions for each verified role."
+      ],
+      "required_gates": [
+        {
+          "source": "official",
+          "gate": "test_portal_auth.mjs"
+        },
+        {
+          "source": "official",
+          "gate": "verify_individual_access_ui.py"
+        },
+        {
+          "source": "official",
+          "gate": "verify_it_console_ui.py"
+        }
+      ],
+      "evidence": [
+        "official.log",
+        "official_gates.json"
+      ],
+      "notes": "Verifies backend portal authentication, individual access UI flows, shared-device safety behavior, and IT Console governance."
+    },
+    {
+      "id": "anonymous_ticket_lookup",
+      "title": "Anonymous Ticket Submission and Reference Code Lookup",
+      "actor": "Plant Engineer",
+      "actions": [
+        "Submit a support or feedback ticket anonymously through the portal without exposing personal identity.",
+        "While signed in, use the Ticket ID / Reference Code and the separate private lookup key. Verify that the author can reissue the key and that leaving the lookup view clears it."
+      ],
+      "expected_outcomes": [
+        "Lookup requires both the reference code and its valid private key. A reference code by itself or paired with an invalid key is rejected.",
+        "The lookup view excludes internal HR metadata and operations. Only the original author can reissue the key through the self-service flow."
+      ],
+      "required_gates": [
+        {
+          "source": "official",
+          "gate": "test_server_rbac.mjs"
+        },
+        {
+          "source": "official",
+          "gate": "test_portal_auth.mjs"
+        },
+        {
+          "source": "official",
+          "gate": "verify_individual_access_ui.py"
+        }
+      ],
+      "evidence": [
+        "official.log",
+        "official_gates.json"
+      ],
+      "notes": "Verifies that anonymous tracking requires a reference code and a private key under the signed-in portal access policy."
+    },
+    {
+      "id": "hr_live_chat_and_ticket_escalation",
+      "title": "HR Live Chat and Ticket Escalation",
+      "actor": "Plant Engineer and HR Specialist",
+      "actions": [
+        "Open a live HR conversation from the portal and progress through active, waiting, and resolved conversation states.",
+        "Escalate an unresolved live HR conversation into a tracked HR ticket across desktop, tablet, and mobile viewports."
+      ],
+      "expected_outcomes": [
+        "HR conversation state transitions follow the lifecycle rules. Messages from before the handoff stay private from HR.",
+        "Live HR chat UI renders conversation controls, status indicators, and inline ticket escalation without layout overflow.",
+        "Layout is checked at 1280px, 1024px, 768px, and 390px. Mobile touch targets are measured at 768px and 390px."
+      ],
+      "required_gates": [
+        {
+          "source": "official",
+          "gate": "verify_hr_states.mjs"
+        },
+        {
+          "source": "official",
+          "gate": "verify_live_hr_chat_ui.py"
+        },
+        {
+          "source": "job",
+          "gate": "ui"
+        },
+        {
+          "source": "job",
+          "gate": "touch"
+        }
+      ],
+      "evidence": [
+        "official.log",
+        "official_gates.json",
+        "ui.log",
+        "touch.log"
+      ],
+      "notes": "Combines HR state-machine tests, live HR chat browser checks, multi-viewport visual checks, and touch target checks."
+    },
+    {
+      "id": "cc_bcc_permissions",
+      "title": "CC and BCC Visibility for News, Cards and Wishes, and Ticket CC",
+      "actor": "Sender, recipient, CC recipient, BCC recipient, and authorized reviewer",
+      "actions": [
+        "Check CC and BCC visibility on news, cards and wishes as sender, recipient, CC, BCC and authorized reviewer.",
+        "Check ticket CC when the feature flag is enabled. Verify that the anonymous ticket flow excludes CC."
+      ],
+      "expected_outcomes": [
+        "Only the sender and eligible reviewer can see the full BCC list. A BCC recipient sees their own status without the other BCC recipients.",
+        "Named tickets support CC with the feature flag enabled. Anonymous tickets hide the CC picker and discard supplied CC values at the server."
+      ],
+      "required_gates": [
+        {
+          "source": "official",
+          "gate": "test_server_rbac.mjs"
+        },
+        {
+          "source": "official",
+          "gate": "verify_cc_bcc_ui.py"
+        }
+      ],
+      "evidence": [
+        "official.log",
+        "official_gates.json"
+      ],
+      "notes": "Verifies CC/BCC on news, cards and wishes, and CC on eligible named tickets, using server and browser checks."
+    },
+    {
+      "id": "crema_citations_and_hr_fallback",
+      "title": "Crema Policy Citations and HR Escalation Fallback",
+      "actor": "Plant Engineer",
+      "actions": [
+        "Query Crema for HR policy answers grounded in the local document corpus and verify returned citations and feedback controls.",
+        "Exercise prompt-injection guards, unanswerable queries, and HR handoff fallback in deterministic offline mock mode."
+      ],
+      "expected_outcomes": [
+        "Offline Crema RAG tests (pytest -m \"not live\") and deterministic mock evaluation pass with CREMA_ALLOW_LIVE_LLM=0.",
+        "BM25 lexical retrieval baseline holds on 34 held-out items (hit@1 >= 21, hit@3 >= 32, hit@5 >= 32, invalid_gold_labels == 0).",
+        "Crema feedback controls, HR handoff UI, and touch targets render cleanly across desktop and mobile viewports."
+      ],
+      "required_gates": [
+        {
+          "source": "official",
+          "gate": "pytest apps/crema-rag/tests -m \"not live\" -q"
+        },
+        {
+          "source": "official",
+          "gate": "verify_crema_feedback.py"
+        },
+        {
+          "source": "job",
+          "gate": "mock"
+        },
+        {
+          "source": "job",
+          "gate": "retrieval"
+        },
+        {
+          "source": "job",
+          "gate": "ui"
+        },
+        {
+          "source": "job",
+          "gate": "touch"
+        }
+      ],
+      "evidence": [
+        "official.log",
+        "official_gates.json",
+        "mock.log",
+        "retrieval.log",
+        "ui.log",
+        "touch.log"
+      ],
+      "notes": "Measures offline mocked Crema behavior and BM25 lexical retrieval baseline (NOT live LLM accuracy); live provider tests remain strictly separated."
+    }
+  ]
+}
