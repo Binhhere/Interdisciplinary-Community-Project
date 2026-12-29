@@ -1,4 +1,8 @@
   function renderTicketLookupPage() {
+    const requireLookupKey = !(typeof isPortalStaticDemo === 'function' && isPortalStaticDemo());
+    const prefillCode = state.lookupPrefillCode || '';
+    state.lookupPrefillCode = null;
+    const lookupKeyField = requireLookupKey ? `<div class="field"><label for="lookup-key">${esc(tr('Mã tra cứu bảo mật', 'Private lookup key'))}</label><input name="lookupKey" id="lookup-key" type="password" autocomplete="off" spellcheck="false"></div><button type="button" class="btn ghost" id="ticket-lookup-renew" data-action="ticket-lookup-renew">${esc(tr('Cấp lại khóa tra cứu', 'Reissue lookup key'))}</button>` : '';
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return `
         <div>
@@ -7,11 +11,12 @@
             <form id="lookup-form" class="stack gap14" novalidate>
               <div class="field">
                 <label for="lookup-code">${S.tickets.code}</label>
-                <input name="code" id="lookup-code" autocomplete="off" autocapitalize="characters" enterkeyhint="search" placeholder="${S.tickets.codePlaceholder}" autofocus required>
+                <input name="code" id="lookup-code" value="${esc(prefillCode)}" autocomplete="off" autocapitalize="characters" enterkeyhint="search" placeholder="${S.tickets.codePlaceholder}" autofocus required>
               </div>
+              ${lookupKeyField}
               <button type="submit" class="btn primary w100">${icon('search', 'sm')}<span>${S.qr.lookup}</span></button>
             </form>
-            <div class="notice mt16">${icon('qr', 'sm')}<span>${tr('Dùng mã tra cứu in trên phiếu xác nhận (ví dụ: HR-0412) để theo dõi ẩn danh.', 'Use the reference code on your receipt (e.g. HR-0412) for anonymous tracking.')}</span></div>
+            <div class="notice mt16">${icon('qr', 'sm')}<span>${tr('Nhập mã phiếu và mã tra cứu bảo mật trên phiếu xác nhận.', 'Enter the ticket ID and private lookup key from your receipt.')}</span></div>
           </div>
         </div>
       `;
@@ -23,8 +28,9 @@
           <form id="lookup-form" novalidate>
             <div class="field">
               <label for="lookup-code">${S.tickets.code}</label>
-              <input name="code" id="lookup-code" autocomplete="off" autocapitalize="characters" placeholder="${S.tickets.codePlaceholder}" autofocus required>
+              <input name="code" id="lookup-code" value="${esc(prefillCode)}" autocomplete="off" autocapitalize="characters" placeholder="${S.tickets.codePlaceholder}" autofocus required>
             </div>
+            ${lookupKeyField}
             <div class="row gap12 mt20" style="justify-content:flex-end">
               <button type="submit" class="btn primary">${icon('search','sm')}${S.qr.lookup}</button>
             </div>
@@ -36,7 +42,8 @@
 
   /* === SCANNER / QUICK CODE LOOKUP PAGE === */
   function renderScannerPage() {
-    if (typeof isMobileShell === 'function' && isMobileShell()) {
+    if (!(typeof isPortalStaticDemo === 'function' && isPortalStaticDemo()) ||
+        (typeof isMobileShell === 'function' && isMobileShell())) {
       return renderTicketLookupPage();
     }
     return `

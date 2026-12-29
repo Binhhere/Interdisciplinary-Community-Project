@@ -44,7 +44,7 @@ def sign_in(page, role):
 def open_queue(page, mobile):
     nav = ".tabbar" if mobile else ".topnav-links"
     page.locator(f'{nav} a[href="#tickets"]').click()
-    page.wait_for_url("**/#tickets")
+    page.wait_for_url(lambda url: url.endswith("#tickets"))
 
 
 def sign_out(page, mobile):
@@ -108,7 +108,7 @@ def run_case(page, width, lang, theme):
         f"{len(body)} / {body_field.get_attribute('maxlength')}"
     )
     form.locator('button[type="submit"]').click()
-    page.wait_for_url(re.compile(r"/#ticket/[^/]+$"))
+    page.wait_for_url(re.compile(r"#ticket/[^/]+$"))
     ticket_id = page.url.rsplit("/", 1)[-1]
     expect(content.get_by_text(title, exact=True)).to_be_visible()
     assert_ticket(page, ticket_id, dict(
@@ -148,7 +148,7 @@ def run_case(page, width, lang, theme):
     ))
     if not mobile:
         content.locator(f'.ticket-desk-actions [data-action="open-ticket"][data-id="{ticket_id}"]').click()
-    page.wait_for_url(f"**/#ticket/{ticket_id}")
+    page.wait_for_url(lambda url: url.endswith(f"#ticket/{ticket_id}"))
     expect(content.locator('[data-action="complete-triage"]')).to_have_count(0)
 
     print(f"{width}px: HR replies, adds private note and requests CSAT", flush=True)
@@ -174,7 +174,7 @@ def run_case(page, width, lang, theme):
     row = content.locator(f'[data-action="open-ticket"][data-id="{ticket_id}"]')
     expect(row).to_contain_text(title)
     row.click()
-    page.wait_for_url(f"**/#ticket/{ticket_id}")
+    page.wait_for_url(lambda url: url.endswith(f"#ticket/{ticket_id}"))
     expect(content.get_by_text(PUBLIC_REPLY, exact=True)).to_be_visible()
     expect(content.get_by_text(PRIVATE_NOTE, exact=True)).to_have_count(0)
     expect(content.locator(INTERNAL_TAB)).to_have_count(0)
@@ -237,7 +237,7 @@ def main():
                     page.set_default_timeout(6000)
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
-                    page.goto(base, wait_until="domcontentloaded")
+                    page.goto(base + "?demo=1", wait_until="domcontentloaded")
                     run_case(page, width, lang, theme)
                     assert not errors, errors
                     context.close()

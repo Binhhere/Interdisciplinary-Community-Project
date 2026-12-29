@@ -4,6 +4,7 @@ function renderDemo() {
   }
   function renderLogin() {
     renderDemo();
+    const demo = isPortalStaticDemo() || portalDemoAuth;
     const coreAccounts = (db||makeSeed()).people.filter(p => ['ILD-001','ILD-002','ILD-003','ILD-004','ILD-008'].includes(p.id));
     const selected = state.loginAccount || 'ILD-001';
     const chosen = coreAccounts.find(p => p.id === selected) || coreAccounts[0];
@@ -22,15 +23,17 @@ function renderDemo() {
       </div>
       <div class="login-side"><div class="sheet-handle"></div><div class="login-form-wrap"><div class="login-eyebrow">${S.portal}</div><h1 class="login-title">${wordmark(null,'ink')}${togetherMark()}</h1>
       <form id="login-form" class="login-form" novalidate>
+        ${demo ? `<div class="small muted">${esc(tr('Bản demo', 'Demo mode'))}</div>` : ''}
+        ${state.kiosk ? `<div class="small muted">${esc(tr('Thiết bị dùng chung', 'Shared device'))}</div>` : ''}
         <div class="field">
-          <label for="login-username">${esc(tr('Vai trò truy cập', 'Access role'))}</label>
-          <select id="login-username" name="username" class="login-select">
+          <label for="login-username">${esc(demo ? tr('Vai trò truy cập', 'Access role') : tr('Tên đăng nhập hoặc mã nhân viên', 'Username or employee ID'))}</label>
+          ${demo ? `<select id="login-username" name="username" class="login-select">
             ${coreAccounts.map(p => `<option value="${esc(p.id)}" ${p.id === chosen.id ? 'selected' : ''}>${esc(roleTags[p.role] || generalRoleTitle(p))} — ${esc(tx(p.name))}</option>`).join('')}
-          </select>
+          </select>` : '<input id="login-username" name="username" class="login-input" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" required>'}
         </div>
         <div class="field">
           <label for="login-password">${esc(S.login.password)}</label>
-          <input id="login-password" name="password" type="password" class="login-input" placeholder="${esc(tr('Nhập mật khẩu', 'Enter password'))}" autocomplete="off">
+          <input id="login-password" name="password" type="password" class="login-input" placeholder="${esc(tr('Nhập mật khẩu', 'Enter password'))}" autocomplete="current-password" ${demo ? '' : 'required'}>
         </div>
         <button type="submit" class="btn primary login-submit"><span>${esc(S.login.title)}</span>${icon('arrow')}</button>
       </form></div></div></main>`;
@@ -344,7 +347,7 @@ function renderDemo() {
   const NAV_HISTORY = [];
 
 function renderShell() {
-    if(!currentUser()){state.standby?renderStandby():renderLogin();return;}
+    if(!currentUser()){renderLogin();return;}
     renderDemo();$('#app').innerHTML=`<div class="shell no-sidebar"><header id="topnav" class="topnav morph-header ${state.headerCondensed?'is-condensed':''} ${(state.popover||state.profileMenuOpen||state.dragShelfOpen)?'has-tray-open':''}"></header><div id="maintenance-banner-slot" hidden></div><div class="workspace"><div id="content-scroll" class="content-scroll"><main id="page" class="page"></main></div></div><button type="button" id="scroll-top-btn" class="scroll-top-btn" data-action="scroll-to-top" aria-label="${esc(tr('Cuộn lên đầu trang', 'Scroll to top'))}" title="${esc(tr('Lên đầu trang', 'Back to top'))}" hidden>${icon('chevronUp','sm')}</button>${tabbarMarkup()}</div>`;
     renderHeader();renderPage();updateStatusbar();
   }

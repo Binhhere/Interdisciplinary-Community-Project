@@ -118,7 +118,7 @@ if __name__ == "__main__":
                                           color_scheme=theme,reduced_motion="reduce")
                     page.set_default_timeout(5500)
                     page.route("**/*",lambda req:req.continue_() if req.request.url.startswith(base) else req.abort())
-                    page.goto(base,wait_until="domcontentloaded",timeout=20000)
+                    page.goto(base+"?demo=1",wait_until="domcontentloaded",timeout=20000)
                     verify(page,width,lang,theme)
                     page.close()
         finally:

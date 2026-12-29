@@ -10,6 +10,33 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { canSetPortalPassword, createPortalCredential, verifyPortalCredential } from "./portal-credentials.server.mjs";
+
+export const SESSION_TTL_SECONDS = 8 * 60 * 60;
+const MAX_SESSIONS_PER_USER = 10;
+
+function sessionDigest(token) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function findLoginUser(state, identifier) {
+  if (typeof identifier !== "string" || identifier.length > 100) return null;
+  const lower = identifier.trim().toLowerCase();
+  if (!lower) return null;
+  return state.users.find((u) => u.id.toLowerCase() === lower || u.username.toLowerCase() === lower) || null;
+}
+
+function revokeUserSessions(state, user) {
+  user.authEpoch = crypto.randomUUID();
+  state.authSessions = (state.authSessions || []).filter((entry) => entry.userId !== user.id);
+}
+
+function resetUserCredential(state, user) {
+  delete user.credential;
+  user.mustChange = true;
+  revokeUserSessions(state, user);
+}
 
 export const SENSITIVE_ROLES = new Set(["HR_MANAGER", "GENERAL_DIRECTOR"]);
 export const AUDIT_VIEWER_ROLES = new Set(["SUPER_ADMIN", "HR_MANAGER", "GENERAL_DIRECTOR"]);
@@ -314,27 +341,33 @@ export function createInitialServerState() {
   };
 }
 
-export function createPortalStore({ dataDir }) {
+export function createPortalStore({ dataDir, demoAuth = false }) {
   const stateDir = path.resolve(dataDir);
   const stateFile = path.join(stateDir, "portal-state.json");
   let cachedState = null;
+  let loadPromise = null;
   let writeQueue = Promise.resolve();
 
   async function ensureLoaded() {
     if (cachedState) return cachedState;
-    await fs.mkdir(stateDir, { recursive: true });
+    if (loadPromise) return loadPromise;
+    loadPromise = loadState().finally(() => { loadPromise = null; });
+    return loadPromise;
+  }
+
+  async function loadState() {
+    await fs.mkdir(stateDir, { recursive: true, mode: 0o700 });
+    let state;
     try {
       const raw = await fs.readFile(stateFile, "utf8");
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && Array.isArray(parsed.users)) {
-        cachedState = parsed;
-        return cachedState;
-      }
-    } catch {
-      // Seed cleanly on first run or empty dir
+      state = JSON.parse(raw);
+      if (!state || !Array.isArray(state.users)) throw new Error("Invalid portal state");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      state = createInitialServerState();
+      await persistLocked(state);
     }
-    cachedState = createInitialServerState();
-    await persistLocked(cachedState);
+    cachedState = state;
     return cachedState;
   }
 
@@ -342,7 +375,7 @@ export function createPortalStore({ dataDir }) {
     await fs.mkdir(stateDir, { recursive: true });
     const tmpFile = `${stateFile}.${process.pid}.${Date.now()}.${crypto.randomBytes(3).toString("hex")}.tmp`;
     const serialized = JSON.stringify(stateObj, null, 2);
-    await fs.writeFile(tmpFile, serialized, "utf8");
+    await fs.writeFile(tmpFile, serialized, { encoding: "utf8", mode: 0o600 });
     let lastErr = null;
     for (let attempt = 0; attempt < 6; attempt++) {
       try {
@@ -373,9 +406,11 @@ export function createPortalStore({ dataDir }) {
 
   function runSerialized(mutator) {
     const task = writeQueue.then(async () => {
-      const state = await ensureLoaded();
-      const result = await mutator(state);
-      await persistLocked(state);
+      const currentState = await ensureLoaded();
+      const nextState = clone(currentState);
+      const result = await mutator(nextState);
+      await persistLocked(nextState);
+      cachedState = nextState;
       return result;
     });
     // Keep queue alive even if one operation rejects
@@ -432,9 +467,21 @@ export function createPortalStore({ dataDir }) {
     };
   }
 
+  function findActiveSession(state, digest) {
+    if (!digest) return null;
+    const entry = (state.authSessions || []).find((candidate) => candidate.digest === digest);
+    if (!entry || entry.expiresAt <= Date.now() || entry.demoAuth !== demoAuth) return null;
+    const user = state.users.find((candidate) => candidate.id === entry.userId);
+    if (!user || user.locked || !VALID_ROLES.has(user.role) || user.role !== entry.role ||
+        (user.authEpoch || null) !== entry.authEpoch || (!demoAuth && !user.credential)) return null;
+    return { user, sharedDevice: entry.sharedDevice === true };
+  }
+
   function projectTicketOutput(ticket) {
     const copy = clone(ticket);
     delete copy.lookupOwnerId;
+    delete copy.lookupKeyDigest;
+    if (copy.anonymous) copy.creator = null;
     copy.slaPaused = Boolean(copy.slaPaused);
     copy.pauseReason = typeof copy.pauseReason === "string" ? copy.pauseReason : "";
     copy.pauses = Array.isArray(copy.pauses) ? copy.pauses : [];
@@ -451,6 +498,14 @@ export function createPortalStore({ dataDir }) {
     copy.ratedAt = copy.ratedAt || null;
     copy.cc = copy.anonymous ? [] : (Array.isArray(copy.cc) ? copy.cc : []);
     copy.messages = Array.isArray(copy.messages) ? copy.messages : [];
+    if (copy.anonymous) {
+      for (const message of copy.messages) {
+        if (!message.senderId || message.senderId === ticket.lookupOwnerId || message.senderRole === "ANONYMOUS") {
+          message.senderId = null;
+          message.senderRole = "ANONYMOUS";
+        }
+      }
+    }
     return copy;
   }
 
@@ -461,13 +516,53 @@ export function createPortalStore({ dataDir }) {
     return state.tickets.find((t) => t.id === raw || t.code === upper) || null;
   }
 
-  function projectTicketForSession(ticket, session, lookupCode = null) {
+  function isAnonymousTicketOwner(ticket, session) {
+    return Boolean(ticket?.anonymous && ticket.lookupOwnerId && ticket.lookupOwnerId === session?.userId);
+  }
+
+  function digestLookupKey(lookupKey) {
+    return crypto.createHash("sha256").update(lookupKey).digest();
+  }
+
+  function issueTicketLookupKey(ticket) {
+    const lookupKey = crypto.randomBytes(32).toString("base64url");
+    ticket.lookupKeyDigest = digestLookupKey(lookupKey).toString("hex");
+    return lookupKey;
+  }
+
+  function matchesTicketLookupKey(ticket, lookupKey) {
+    if (!ticket?.anonymous || typeof lookupKey !== "string" || !/^[\w-]{43}$/.test(lookupKey)) return false;
+    if (!/^[a-f0-9]{64}$/.test(ticket.lookupKeyDigest || "")) return false;
+    return crypto.timingSafeEqual(digestLookupKey(lookupKey), Buffer.from(ticket.lookupKeyDigest, "hex"));
+  }
+
+  function projectAnonymousRequesterTicket(ticket, viewerScope) {
+    const output = projectTicketOutput(ticket);
+    const fields = [
+      "id", "code", "title", "body", "anonymous", "creator", "ticketType", "serviceType", "status",
+      "slaPaused", "closeRequested", "closureRequestedAt", "closedAt", "received", "receivedAt",
+      "rating", "ratingComment", "ratedAt", "createdAt", "updatedAt",
+    ];
+    const projected = Object.fromEntries(fields.map((field) => [field, output[field]]));
+    if (ticket.linkedChatId && projected.title === `Chuyển tiếp từ Chat HR (${ticket.linkedChatId})`) {
+      projected.title = "Chuyển tiếp từ Chat HR";
+    }
+    return {
+      ...projected,
+      assignee: null,
+      receivedBy: null,
+      pauses: output.pauses.map(({ from, to }) => ({ from, to })),
+      messages: output.messages.map(({ id, senderId, senderRole, text, createdAt }) => ({ id, senderId, senderRole, text, createdAt })),
+      viewerScope,
+    };
+  }
+
+  function projectTicketForSession(ticket, session, { includeAnonymousOwner = false } = {}) {
     if (!ticket || !session) return null;
     if (ticket.anonymous) {
-      const allowedRole = SENSITIVE_ROLES.has(session.role);
-      const allowedCode = Boolean(lookupCode) && String(lookupCode).trim().toUpperCase() === ticket.code;
-      if (!allowedRole && !allowedCode) return null;
-      return projectTicketOutput(ticket);
+      const isOwner = includeAnonymousOwner && isAnonymousTicketOwner(ticket, session);
+      if (!isOwner && !SENSITIVE_ROLES.has(session.role)) return null;
+      return isOwner ? projectAnonymousRequesterTicket(ticket, "owner") : projectTicketOutput(ticket);
     }
     const isOwner = ticket.creator === session.userId;
     const isHr = HR_STAFF_ROLES.has(session.role);
@@ -571,27 +666,120 @@ export function createPortalStore({ dataDir }) {
 
     async getUserByIdentifier(identifier) {
       const state = await ensureLoaded();
-      const raw = String(identifier || "").trim();
-      if (!raw) return null;
-      const lower = raw.toLowerCase();
-      const found = state.users.find(
-        (u) =>
-          u.id.toLowerCase() === lower ||
-          u.username.toLowerCase() === lower ||
-          (u.email && u.email.toLowerCase() === lower)
-      );
-      return found ? sanitizeUser(found) : null;
+      const user = findLoginUser(state, identifier);
+      return user ? sanitizeUser(user) : null;
     },
 
-    async recordLoginAudit(user, outcome, summary) {
+    async getSession(token) {
+      const state = await ensureLoaded();
+      const active = findActiveSession(state, sessionDigest(token));
+      if (!active) return null;
+      const { user, sharedDevice } = active;
+      return { userId: user.id, username: user.username, role: user.role, sharedDevice };
+    },
+
+    async login(identifier, password, previousToken, sharedDevice = false) {
+      const state = await ensureLoaded();
+      const candidate = findLoginUser(state, identifier);
+      const checkedEpoch = candidate?.authEpoch;
+      const verified = demoAuth || await verifyPortalCredential(password, candidate?.credential);
+      return runSerialized((live) => {
+        const user = findLoginUser(live, identifier);
+        const allowed = verified && user && user.id === candidate?.id && user.authEpoch === checkedEpoch &&
+          !user.locked && VALID_ROLES.has(user.role) && (demoAuth || user.credential);
+        appendAudit(live, {
+          actorId: allowed ? user.id : "UNKNOWN",
+          actorRole: allowed ? user.role : "GUEST",
+          action: allowed ? "AUTH_LOGIN" : "AUTH_LOGIN_DENIED",
+          target: allowed ? user.id : "session",
+          outcome: allowed ? "OK" : "DENIED",
+          summary: allowed ? "Đăng nhập thành công." : "Thông tin xác thực không hợp lệ.",
+        });
+        if (!allowed) return null;
+
+        const token = crypto.randomBytes(32).toString("base64url");
+        const previousDigest = sessionDigest(previousToken);
+        const now = Date.now();
+        let ownSessions = 0;
+        const sessions = (live.authSessions || []).filter((entry) => {
+          if (entry.expiresAt <= now || entry.digest === previousDigest) return false;
+          return entry.userId !== user.id || ++ownSessions < MAX_SESSIONS_PER_USER;
+        });
+        live.authSessions = [{
+          digest: sessionDigest(token),
+          userId: user.id,
+          role: user.role,
+          authEpoch: user.authEpoch || null,
+          expiresAt: now + SESSION_TTL_SECONDS * 1000,
+          demoAuth,
+          sharedDevice,
+        }, ...sessions];
+        return { token, userId: user.id, username: user.username, role: user.role };
+      });
+    },
+
+    async logout(token) {
+      const digest = sessionDigest(token);
+      if (!digest) return;
       return runSerialized((state) => {
+        state.authSessions = (state.authSessions || []).filter((entry) => entry.digest !== digest);
+      });
+    },
+
+    async provisionCredential(identifier, password) {
+      if (demoAuth) throw new StoreError(400, "DEMO_AUTH", "Kho bản demo không dùng mật khẩu cá nhân.");
+      if (!canSetPortalPassword(password)) {
+        throw new StoreError(400, "INVALID_PASSWORD", "Mật khẩu cần ít nhất 15 ký tự và tối đa 256 byte.");
+      }
+      const credential = await createPortalCredential(password);
+      return runSerialized((state) => {
+        const user = findLoginUser(state, identifier);
+        if (!user) throw new StoreError(404, "UNKNOWN_ACCOUNT", "Không tìm thấy tài khoản.");
+        if (user.credential) throw new StoreError(409, "RESET_REQUIRED", "Tài khoản đã có mật khẩu. Hãy hoàn tất quy trình đặt lại trước khi cấp lại.");
+        user.credential = credential;
+        user.mustChange = false;
+        revokeUserSessions(state, user);
         appendAudit(state, {
-          actorId: user?.id || "UNKNOWN",
-          actorRole: user?.role || "GUEST",
-          action: outcome === "OK" ? "AUTH_LOGIN" : "AUTH_LOGIN_DENIED",
-          target: user?.id || "session",
-          outcome,
-          summary,
+          actorId: "SYSTEM",
+          actorRole: "SYSTEM",
+          action: "AUTH_CREDENTIAL_PROVISIONED",
+          target: user.id,
+          summary: "Đã cấp mật khẩu cá nhân.",
+        });
+        return sanitizeUser(user);
+      });
+    },
+
+    async changePassword(token, currentPassword, nextPassword) {
+      if (!canSetPortalPassword(nextPassword) || currentPassword === nextPassword) {
+        throw new StoreError(400, "INVALID_PASSWORD", "Mật khẩu mới cần khác mật khẩu hiện tại, có ít nhất 15 ký tự và tối đa 256 byte.");
+      }
+      const digest = sessionDigest(token);
+      const state = await ensureLoaded();
+      const user = findActiveSession(state, digest)?.user;
+      if (demoAuth || !user) throw new StoreError(401, "UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
+      const currentCredential = user.credential;
+      const checkedEpoch = user.authEpoch || null;
+      const checkedCredential = JSON.stringify(currentCredential);
+      if (!await verifyPortalCredential(currentPassword, currentCredential)) {
+        throw new StoreError(401, "INVALID_CREDENTIALS", "Mật khẩu hiện tại chưa đúng.");
+      }
+      const credential = await createPortalCredential(nextPassword);
+      return runSerialized((live) => {
+        const target = findActiveSession(live, digest)?.user;
+        if (!target || (target.authEpoch || null) !== checkedEpoch ||
+            JSON.stringify(target.credential) !== checkedCredential) {
+          throw new StoreError(401, "UNAUTHORIZED", "Phiên đăng nhập không hợp lệ.");
+        }
+        target.credential = credential;
+        target.mustChange = false;
+        revokeUserSessions(live, target);
+        appendAudit(live, {
+          actorId: target.id,
+          actorRole: target.role,
+          action: "AUTH_PASSWORD_CHANGED",
+          target: target.id,
+          summary: "Đã đổi mật khẩu cá nhân.",
         });
       });
     },
@@ -619,18 +807,38 @@ export function createPortalStore({ dataDir }) {
       };
     },
 
-    async listTickets(session, lookupCode = null) {
+    async listTickets(session) {
       const state = await ensureLoaded();
-      return state.tickets.map((t) => projectTicketForSession(t, session, lookupCode)).filter(Boolean);
+      return state.tickets.map((t) => projectTicketForSession(t, session)).filter(Boolean);
     },
 
-    async getTicket(session, ticketIdOrCode, lookupCode = null) {
+    async getTicket(session, ticketIdOrCode) {
       const state = await ensureLoaded();
       const target = findTicket(state, ticketIdOrCode);
       if (!target) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiếu.");
-      const projected = projectTicketForSession(target, session, lookupCode);
+      const projected = projectTicketForSession(target, session);
       if (!projected) throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền truy cập phiếu này.");
       return projected;
+    },
+
+    async lookupTicket(session, ticketIdOrCode, lookupKey) {
+      const state = await ensureLoaded();
+      const ticket = findTicket(state, ticketIdOrCode);
+      if (!matchesTicketLookupKey(ticket, lookupKey)) {
+        throw new StoreError(403, "FORBIDDEN", "Mã phiếu hoặc khóa tra cứu không hợp lệ.");
+      }
+      const scope = isAnonymousTicketOwner(ticket, session) ? "owner" : "lookup";
+      return projectAnonymousRequesterTicket(ticket, scope);
+    },
+
+    async reissueTicketLookupKey(session, ticketIdOrCode) {
+      return runSerialized((state) => {
+        const ticket = findTicket(state, ticketIdOrCode);
+        if (!isAnonymousTicketOwner(ticket, session)) {
+          throw new StoreError(403, "FORBIDDEN", "Chỉ người gửi phiếu mới có quyền cấp khóa tra cứu.");
+        }
+        return { lookupKey: issueTicketLookupKey(ticket) };
+      });
     },
 
     async createTicket(session, body) {
@@ -689,14 +897,14 @@ export function createPortalStore({ dataDir }) {
           target: code,
           summary: anonymous ? "Tạo phiếu bảo mật ẩn danh (nội dung được cô lập)." : `Tạo phiếu ${code}`,
         });
-        return projectTicketOutput(ticket);
+        const lookupKey = anonymous ? issueTicketLookupKey(ticket) : null;
+        const output = projectTicketForSession(ticket, session, { includeAnonymousOwner: true });
+        return lookupKey ? { ...output, lookupKey } : output;
       });
     },
 
-    async updateTicket(session, idOrCode, body = {}, lookupCode = null) {
+    async updateTicket(session, idOrCode, body = {}) {
       const payload = body && typeof body === "object" && !Array.isArray(body) ? body : {};
-      const resolvedLookup = lookupCode || payload.lookup || payload.lookupCode || null;
-      const normLookup = resolvedLookup ? String(resolvedLookup).trim().toUpperCase() : null;
 
       return runSerialized((state) => {
         const ticket = findTicket(state, idOrCode);
@@ -705,19 +913,13 @@ export function createPortalStore({ dataDir }) {
         const isSensitive = SENSITIVE_ROLES.has(session.role);
         const isHrStaff = HR_STAFF_ROLES.has(session.role);
         const canHandle = ticket.anonymous ? isSensitive : isHrStaff;
-        const hasValidLookup = Boolean(ticket.anonymous && normLookup && normLookup === ticket.code);
         const isNamedOwner = !ticket.anonymous && ticket.creator === session.userId;
-        const isActingAsHandler = canHandle && (ticket.assignee === session.userId || ticket.creator !== session.userId);
-        const isAnonOwner =
-          ticket.anonymous &&
-          hasValidLookup &&
-          (ticket.lookupOwnerId ? ticket.lookupOwnerId === session.userId : !isSensitive) &&
-          !isActingAsHandler;
+        const isAnonOwner = isAnonymousTicketOwner(ticket, session);
         const isOwner = ticket.anonymous
           ? isAnonOwner
           : isNamedOwner && !(isHrStaff && ticket.assignee === session.userId);
 
-        if (!canHandle && !isNamedOwner && !hasValidLookup) {
+        if (!canHandle && !isNamedOwner && !isAnonOwner) {
           throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền truy cập phiếu này.");
         }
 
@@ -991,7 +1193,7 @@ export function createPortalStore({ dataDir }) {
         ticket.updatedAt = nowIso();
 
         // 4. Append-only audit logs without leaking anonymous identity or body
-        const isAnonOwnerAction = ticket.anonymous && !canHandle;
+        const isAnonOwnerAction = ticket.anonymous && isAnonOwner;
         const auditActorId = isAnonOwnerAction ? "ANONYMOUS" : session.userId;
         const auditActorRole = isAnonOwnerAction ? "ANONYMOUS" : session.role;
 
@@ -1031,23 +1233,27 @@ export function createPortalStore({ dataDir }) {
           });
         }
 
-        return projectTicketOutput(ticket);
+        return projectTicketForSession(ticket, session, { includeAnonymousOwner: true });
       });
     },
 
-    async replyTicket(session, ticketId, text, lookupCode = null) {
+    async replyTicket(session, ticketId, text, lookupKey = undefined) {
       const cleanText = String(text || "").trim();
       if (!cleanText) throw new StoreError(400, "INVALID_INPUT", "Nội dung phản hồi trống.");
       return runSerialized((state) => {
         const ticket = findTicket(state, ticketId);
+        const usingLookup = lookupKey !== undefined;
+        if (usingLookup && !matchesTicketLookupKey(ticket, lookupKey)) {
+          throw new StoreError(403, "FORBIDDEN", "Mã phiếu hoặc khóa tra cứu không hợp lệ.");
+        }
         if (!ticket) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiếu.");
-        if (!projectTicketForSession(ticket, session, lookupCode)) {
+        if (!usingLookup && !projectTicketForSession(ticket, session, { includeAnonymousOwner: true })) {
           throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền phản hồi phiếu này.");
         }
         if (ticket.status === "done") {
           throw new StoreError(409, "TICKET_CLOSED", "Phiếu đã đóng và khóa vĩnh viễn.");
         }
-        const isAnonSender = ticket.anonymous && !SENSITIVE_ROLES.has(session.role);
+        const isAnonSender = ticket.anonymous && (usingLookup || isAnonymousTicketOwner(ticket, session));
         const msg = {
           id: makeId("TM"),
           senderId: isAnonSender ? null : session.userId,
@@ -1565,6 +1771,7 @@ export function createPortalStore({ dataDir }) {
           return { status: "PENDING_DUAL_APPROVAL", approval: clone(approval) };
         }
 
+        if (roleChanged || lockChanged) revokeUserSessions(state, target);
         target.role = nextRole;
         target.email = nextEmail;
         target.locked = nextLocked;
@@ -1613,7 +1820,7 @@ export function createPortalStore({ dataDir }) {
           return { status: "PENDING_DUAL_APPROVAL", approval: clone(approval) };
         }
 
-        target.mustChange = true;
+        resetUserCredential(state, target);
         appendAudit(state, {
           actorId: session.userId,
           actorRole: session.role,
@@ -1796,13 +2003,16 @@ export function createPortalStore({ dataDir }) {
           if (p.nextEmail && state.users.some((u) => u.id !== target.id && u.email && u.email.toLowerCase() === String(p.nextEmail).toLowerCase())) {
             throw new StoreError(409, "DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác (1 người = 1 email).");
           }
-          if (p.nextRole && VALID_ROLES.has(p.nextRole)) target.role = p.nextRole;
+          const roleChanged = p.nextRole && VALID_ROLES.has(p.nextRole) && p.nextRole !== target.role;
+          const lockChanged = p.nextLocked !== undefined && Boolean(p.nextLocked) !== Boolean(target.locked);
+          if (roleChanged || lockChanged) revokeUserSessions(state, target);
+          if (roleChanged) target.role = p.nextRole;
           if (p.nextEmail !== undefined) target.email = p.nextEmail;
           if (p.nextDept !== undefined) target.department = p.nextDept;
           if (p.nextLocked !== undefined) target.locked = Boolean(p.nextLocked);
         } else if (approval.type === "SENSITIVE_PASSWORD_RESET") {
           const target = state.users.find((u) => u.id === p.targetId);
-          if (target) target.mustChange = true;
+          if (target) resetUserCredential(state, target);
         } else if (approval.type === "SENSITIVE_CONFIG_IMPORT" && p.importedJson) {
           for (const sec of ["features", "sla", "storage", "company", "ai", "security"]) {
             if (p.importedJson[sec] && typeof p.importedJson[sec] === "object") {

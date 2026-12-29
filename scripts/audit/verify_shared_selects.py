@@ -40,7 +40,7 @@ def check_login_arrow(page):
 
 def verify(page, base, w, lang, theme):
     page.set_default_timeout(5000)
-    page.goto(base,wait_until='domcontentloaded')
+    page.goto(base+'?demo=1',wait_until='domcontentloaded')
     expect(page.locator('#login-username')).to_be_visible()
     check_login_arrow(page)
     errors=[]

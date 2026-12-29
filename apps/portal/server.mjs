@@ -72,67 +72,19 @@ const MIME_TYPES = {
   ".md": "text/markdown; charset=utf-8",
 };
 
-let ephemeralDevSecret = "";
-
 function readEnv(name, fallback = "") {
   const v = process.env[name];
   return v && String(v).trim() !== "" ? String(v).trim() : fallback;
 }
 
+const PORTAL_DEMO_AUTH = process.env.PORTAL_DEMO_AUTH === "1";
+const PLATFORM_DEPLOYMENT = Boolean(process.env.RAILWAY_ENVIRONMENT_ID || process.env.RAILWAY_PROJECT_ID);
+if (PORTAL_DEMO_AUTH && (process.env.NODE_ENV === "production" || PLATFORM_DEPLOYMENT)) {
+  throw new Error("PORTAL_DEMO_AUTH is only available for local non-production use.");
+}
 const PORTAL_DATA_DIR = readEnv("PORTAL_DATA_DIR") || path.join(ROOT_DIR, ".portal-data");
-const portalStore = createPortalStore({ dataDir: PORTAL_DATA_DIR });
-
-function getSigningSecret() {
-  const explicit = readEnv("PORTAL_SESSION_SECRET");
-  if (explicit) return explicit;
-  const hrKey = readEnv("CREMA_HR_API_KEY") || readEnv("HR_API_KEY");
-  if (hrKey) {
-    return crypto.createHash("sha256").update(`ild-portal-hmac:${hrKey}`).digest("hex");
-  }
-  if (!ephemeralDevSecret) {
-    ephemeralDevSecret = crypto.randomBytes(32).toString("hex");
-  }
-  return ephemeralDevSecret;
-}
-
-function signSessionToken(user) {
-  const payload = {
-    userId: user.id,
-    username: user.username,
-    role: user.role,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-  };
-  const bodyB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-  const sigB64 = crypto
-    .createHmac("sha256", getSigningSecret())
-    .update(bodyB64)
-    .digest("base64url");
-  return { token: `${bodyB64}.${sigB64}`, payload };
-}
-
-function verifySessionToken(token) {
-  if (!token || typeof token !== "string" || !token.includes(".")) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const [bodyB64, sigB64] = parts;
-  const expectedSig = crypto
-    .createHmac("sha256", getSigningSecret())
-    .update(bodyB64)
-    .digest("base64url");
-  const a = Buffer.from(sigB64, "utf8");
-  const b = Buffer.from(expectedSig, "utf8");
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(bodyB64, "base64url").toString("utf8"));
-    if (!parsed || typeof parsed.exp !== "number" || parsed.exp * 1000 <= Date.now()) {
-      return null;
-    }
-    if (!parsed.userId || !parsed.role) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
+const PORTAL_AUTH_DATA_DIR = PORTAL_DEMO_AUTH ? path.join(PORTAL_DATA_DIR, ".demo-auth") : PORTAL_DATA_DIR;
+const portalStore = createPortalStore({ dataDir: PORTAL_AUTH_DATA_DIR, demoAuth: PORTAL_DEMO_AUTH });
 
 function parseCookieHeader(cookieHeader) {
   const out = {};
@@ -153,9 +105,9 @@ function parseCookieHeader(cookieHeader) {
   return out;
 }
 
-function getSessionFromNodeReq(req) {
+async function getSessionFromNodeReq(req) {
   const cookies = parseCookieHeader(req.headers.cookie || "");
-  return verifySessionToken(cookies[SESSION_COOKIE_NAME] || "");
+  return portalStore.getSession(cookies[SESSION_COOKIE_NAME] || "");
 }
 
 function buildSessionCookieHeader(token, isHttps, maxAge = SESSION_TTL_SECONDS) {
@@ -164,20 +116,25 @@ function buildSessionCookieHeader(token, isHttps, maxAge = SESSION_TTL_SECONDS) 
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
-    `Max-Age=${maxAge}`,
   ];
+  if (maxAge !== null) parts.push(`Max-Age=${maxAge}`);
   if (isHttps) parts.push("Secure");
   return parts.join("; ");
 }
 
 function isHttpsRequest(req) {
+  if (req.socket?.encrypted) return true;
+  if (!PLATFORM_DEPLOYMENT) return false;
   const proto = String(req.headers["x-forwarded-proto"] || "").toLowerCase();
-  return proto.split(",")[0].trim() === "https" || Boolean(req.socket?.encrypted);
+  return proto.split(",")[0].trim() === "https";
 }
 
 function getClientIp(req) {
-  const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  return fwd || req.socket?.remoteAddress || "unknown";
+  if (PLATFORM_DEPLOYMENT) {
+    const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    if (fwd) return fwd;
+  }
+  return req.socket?.remoteAddress || "unknown";
 }
 
 function applySecurityHeaders(res, isHttps, pathname = "/") {
@@ -195,7 +152,7 @@ function applySecurityHeaders(res, isHttps, pathname = "/") {
 }
 
 function checkRateLimit(req, bucket, limit = RATE_LIMIT_MAX_REQUESTS, windowMs = RATE_LIMIT_WINDOW_MS) {
-  if (readEnv("PORTAL_DISABLE_RATE_LIMIT") === "1") {
+  if (process.env.NODE_ENV === "test" && !PLATFORM_DEPLOYMENT && readEnv("PORTAL_DISABLE_RATE_LIMIT") === "1") {
     return { allowed: true, retryAfter: 0 };
   }
   const now = Date.now();
@@ -284,11 +241,15 @@ async function handlePortalAuth(req, res, pathname) {
   const subPath = pathname.replace(/^\/api\/portal-auth\/?/, "").replace(/\/+$/, "");
   const method = (req.method || "GET").toUpperCase();
   const isHttps = isHttpsRequest(req);
+  if (method === "POST" && subPath !== "logout" &&
+      !/^application\/json(?:\s*;|\s*$)/i.test(String(req.headers["content-type"] || ""))) {
+    return sendJson(res, 415, { error: "Yêu cầu cần có định dạng JSON.", code: "UNSUPPORTED_MEDIA_TYPE" });
+  }
 
   const isSessionRateLimited =
-    subPath === "session" || (method === "POST" && (subPath === "login" || subPath === ""));
+    subPath === "session" || (method === "POST" && ["login", "", "password"].includes(subPath));
   if (isSessionRateLimited && method !== "DELETE") {
-    const rl = checkRateLimit(req, "portal-auth");
+    const rl = checkRateLimit(req, `portal-auth:${subPath}`, subPath === "password" ? 10 : RATE_LIMIT_MAX_REQUESTS);
     if (!rl.allowed) {
       return sendJson(
         res,
@@ -303,116 +264,100 @@ async function handlePortalAuth(req, res, pathname) {
     }
   }
 
+  const session = await getSessionFromNodeReq(req);
   if (method === "GET" && (subPath === "session" || subPath === "")) {
-    const session = getSessionFromNodeReq(req);
-    if (!session) {
-      return sendJson(res, 200, { authenticated: false, userId: null, role: null, isHrManager: false });
+    const user = session ? await portalStore.getUserByIdentifier(session.userId) : null;
+    const cookieToken = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
+    if (cookieToken && (!session || !user || user.locked || user.role !== session.role)) {
+      await portalStore.logout(cookieToken);
     }
-    const liveUser = await portalStore.getUserByIdentifier(session.userId);
-    if (liveUser && liveUser.locked) {
-      return sendJson(
-        res,
-        200,
-        { authenticated: false, userId: null, role: null, isHrManager: false },
-        { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) }
-      );
-    }
-    return sendJson(res, 200, {
+    const active = user && !user.locked && user.role === session?.role;
+    return sendJson(res, 200, active ? {
       authenticated: true,
-      userId: session.userId,
-      username: session.username,
-      role: session.role,
-      isHrManager: session.role === "HR_MANAGER",
-      isSuperAdmin: session.role === "SUPER_ADMIN",
-    });
+      userId: user.id,
+      username: user.username,
+      role: user.role,
+      isHrManager: user.role === "HR_MANAGER",
+      isSuperAdmin: user.role === "SUPER_ADMIN",
+      demoAuth: PORTAL_DEMO_AUTH,
+      sharedDevice: session.sharedDevice,
+      user,
+    } : {
+      authenticated: false,
+      userId: null,
+      username: null,
+      role: null,
+      isHrManager: false,
+      isSuperAdmin: false,
+      demoAuth: PORTAL_DEMO_AUTH,
+    }, cookieToken && !active ? { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) } : {});
   }
 
   if (method === "DELETE" || (method === "POST" && subPath === "logout")) {
-    return sendJson(
-      res,
-      200,
-      { authenticated: false, userId: null, role: null, isHrManager: false },
-      { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) }
-    );
+    const token = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
+    await portalStore.logout(token);
+    return sendJson(res, 200, { authenticated: false, userId: null, role: null, isHrManager: false, demoAuth: PORTAL_DEMO_AUTH },
+      { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) });
   }
 
   if (method === "POST" && (subPath === "session" || subPath === "login" || subPath === "")) {
-    let body = {};
+    let body;
     try {
       const buf = await readBodyBuffer(req, 64 * 1024);
       body = buf.length ? JSON.parse(buf.toString("utf8")) : {};
+      if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid login body");
     } catch {
       return sendJson(res, 400, { error: "Dữ liệu đăng nhập không hợp lệ.", code: "INVALID_JSON" });
     }
 
     const identifier = body.userId || body.username || body.email || body.identifier;
-    const user = await portalStore.getUserByIdentifier(identifier);
-    if (!user) {
-      await portalStore.recordLoginAudit(
-        null,
-        "DENIED",
-        `Đăng nhập thất bại: không tìm thấy tài khoản '${String(identifier || "").slice(0, 60)}'.`
-      );
-      return sendJson(res, 401, {
-        error: "Tài khoản không tồn tại trong danh sách nội bộ.",
-        code: "INVALID_CREDENTIALS",
-      });
+    if (typeof identifier !== "string" || (!PORTAL_DEMO_AUTH && typeof body.password !== "string")) {
+      return sendJson(res, 401, { error: "Thông tin đăng nhập chưa đúng.", code: "INVALID_CREDENTIALS" });
     }
-
-    if (user.locked) {
-      await portalStore.recordLoginAudit(
-        user,
-        "DENIED",
-        `Từ chối đăng nhập vì tài khoản ${user.id} đang bị khóa.`
-      );
-      return sendJson(res, 403, {
-        error: "Tài khoản đã bị khóa bởi Quản trị IT.",
-        code: "ACCOUNT_LOCKED",
-      });
+    const token = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
+    const sharedDevice = body.sharedDevice === true;
+    const authenticated = await portalStore.login(identifier, String(body.password || ""), token, sharedDevice);
+    if (!authenticated) {
+      return sendJson(res, 401, { error: "Thông tin đăng nhập chưa đúng.", code: "INVALID_CREDENTIALS" });
     }
-
-    const hrPassword = readEnv("PORTAL_HR_PASSWORD");
-    if (user.role === "HR_MANAGER" && hrPassword) {
-      const provided = String(body.password || "");
-      if (provided !== hrPassword) {
-        await portalStore.recordLoginAudit(
-          user,
-          "DENIED",
-          `Sai mật khẩu xác thực Trưởng phòng Nhân sự (${user.id}).`
-        );
-        return sendJson(res, 401, {
-          error: "Mật khẩu xác thực Trưởng phòng Nhân sự (Role C) chưa đúng.",
-          code: "INVALID_PASSWORD",
-        });
-      }
-    }
-
-    const { token, payload } = signSessionToken(user);
-    await portalStore.recordLoginAudit(
+    const user = await portalStore.getUserByIdentifier(authenticated.userId);
+    return sendJson(res, 200, {
+      authenticated: true,
+      userId: authenticated.userId,
+      username: authenticated.username,
+      role: authenticated.role,
+      isHrManager: authenticated.role === "HR_MANAGER",
+      isSuperAdmin: authenticated.role === "SUPER_ADMIN",
+      demoAuth: PORTAL_DEMO_AUTH,
+      sharedDevice,
       user,
-      "OK",
-      `Đăng nhập thành công (${user.role}).`
-    );
-    return sendJson(
-      res,
-      200,
-      {
-        authenticated: true,
-        userId: payload.userId,
-        username: payload.username,
-        role: payload.role,
-        isHrManager: payload.role === "HR_MANAGER",
-        isSuperAdmin: payload.role === "SUPER_ADMIN",
-      },
-      { "Set-Cookie": buildSessionCookieHeader(token, isHttps) }
-    );
+    }, { "Set-Cookie": buildSessionCookieHeader(authenticated.token, isHttps, sharedDevice ? null : SESSION_TTL_SECONDS) });
+  }
+
+  if (method === "POST" && subPath === "password") {
+    if (!session) return sendJson(res, 401, { code: "UNAUTHORIZED", error: "Hãy đăng nhập lại." });
+    let body;
+    try {
+      const buf = await readBodyBuffer(req, 64 * 1024);
+      body = buf.length ? JSON.parse(buf.toString("utf8")) : {};
+    } catch {
+      return sendJson(res, 400, { error: "Dữ liệu không hợp lệ.", code: "INVALID_JSON" });
+    }
+    try {
+      const token = parseCookieHeader(req.headers.cookie || "")[SESSION_COOKIE_NAME];
+      await portalStore.changePassword(token, body?.currentPassword, body?.newPassword);
+      return sendJson(res, 200, { changed: true, authenticated: false },
+        { "Set-Cookie": buildSessionCookieHeader("", isHttps, 0) });
+    } catch (error) {
+      return sendJson(res, error.status || 400, { error: error.message, code: error.code || "INVALID_PASSWORD" });
+    }
   }
 
   return sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
 }
 
 async function handlePortalApi(req, res, urlObj) {
-  const session = getSessionFromNodeReq(req);
+  const session = await getSessionFromNodeReq(req);
   if (!session) {
     return sendJson(res, 401, {
       error: "Phiên đăng nhập chưa hợp lệ hoặc đã hết hạn.",
@@ -440,12 +385,11 @@ async function handlePortalApi(req, res, urlObj) {
       return sendJson(res, 200, data);
     }
 
-    // /api/portal/tickets, /api/portal/tickets/:id, /api/portal/tickets/:id/reply
+    // /api/portal/tickets and per-ticket actions
     if (segments[0] === "tickets") {
       if (segments.length === 1) {
         if (method === "GET") {
-          const lookup = urlObj.searchParams.get("lookup") || urlObj.searchParams.get("lookupCode") || null;
-          return sendJson(res, 200, await portalStore.listTickets(session, lookup));
+          return sendJson(res, 200, await portalStore.listTickets(session));
         }
         if (method === "POST") {
           const body = await readJsonBody(req);
@@ -456,32 +400,25 @@ async function handlePortalApi(req, res, urlObj) {
       if (segments.length === 2) {
         const id = decodePathParam(segments[1]);
         if (method === "GET") {
-          const lookup = urlObj.searchParams.get("lookup") || urlObj.searchParams.get("lookupCode") || null;
-          return sendJson(res, 200, await portalStore.getTicket(session, id, lookup));
+          return sendJson(res, 200, await portalStore.getTicket(session, id));
         }
         if (method === "PATCH") {
           const body = await readJsonBody(req);
-          const lookup =
-            urlObj.searchParams.get("lookup") ||
-            urlObj.searchParams.get("lookupCode") ||
-            body.lookup ||
-            body.lookupCode ||
-            null;
-          return sendJson(res, 200, await portalStore.updateTicket(session, id, body, lookup));
+          return sendJson(res, 200, await portalStore.updateTicket(session, id, body));
         }
         return sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
       }
-      if (segments.length === 3 && segments[2] === "reply") {
+      if (segments.length === 3 && ["lookup", "lookup-key", "reply"].includes(segments[2])) {
         if (method !== "POST") return sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
         const id = decodePathParam(segments[1]);
+        if (segments[2] === "lookup-key") {
+          return sendJson(res, 200, await portalStore.reissueTicketLookupKey(session, id));
+        }
         const body = await readJsonBody(req);
-        const lookup =
-          urlObj.searchParams.get("lookup") ||
-          urlObj.searchParams.get("lookupCode") ||
-          body.lookup ||
-          body.lookupCode ||
-          null;
-        return sendJson(res, 200, await portalStore.replyTicket(session, id, body.text ?? body.message, lookup));
+        if (segments[2] === "lookup") {
+          return sendJson(res, 200, await portalStore.lookupTicket(session, id, body?.lookupKey));
+        }
+        return sendJson(res, 200, await portalStore.replyTicket(session, id, body?.text ?? body?.message, body?.lookupKey));
       }
     }
 
@@ -691,7 +628,7 @@ async function handleCremaProxy(req, res, urlObj) {
     forwardHeaders.set("x-forwarded-for", fwdFor);
   }
 
-  const session = getSessionFromNodeReq(req);
+  const session = await getSessionFromNodeReq(req);
 
   if (ROLE_C_PROTECTED_ROUTES.has(subPath)) {
     if (!session) {
@@ -829,19 +766,33 @@ async function serveStatic(req, res, pathname) {
       filePath = path.join(filePath, "index.html");
       st = await fs.stat(filePath);
     }
+    const physicalPath = await fs.realpath(filePath);
+    const relativePath = path.relative(ROOT_DIR, physicalPath);
+    if (relativePath === ".." || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath) ||
+        /^portal-state\.json(?:\..*\.tmp)?$/i.test(path.basename(physicalPath))) {
+      res.writeHead(404);
+      return res.end("Not found");
+    }
     const ext = path.extname(filePath).toLowerCase();
     const mime = MIME_TYPES[ext] || "application/octet-stream";
     const isHtml = ext === ".html";
+    let content = null;
+    let contentLength = st.size;
+    if (isHtml) {
+      content = await fs.readFile(filePath);
+      const html = content.toString("utf8").replace(/<html\b/i, '<html data-portal-runtime="server"');
+      content = Buffer.from(html, "utf8");
+      contentLength = content.length;
+    }
     res.writeHead(200, {
       "Content-Type": mime,
-      "Content-Length": st.size,
+      "Content-Length": contentLength,
       "Cache-Control": isHtml ? "no-store" : "public, max-age=300",
     });
     if ((req.method || "GET").toUpperCase() === "HEAD") {
       return res.end();
     }
-    const content = await fs.readFile(filePath);
-    return res.end(content);
+    return res.end(content || await fs.readFile(filePath));
   } catch {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     return res.end("Not found");
@@ -854,6 +805,12 @@ const server = http.createServer(async (req, res) => {
     const urlObj = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     const p = urlObj.pathname;
     applySecurityHeaders(res, isHttps, p);
+    if (PORTAL_DEMO_AUTH && (
+      !/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(req.headers.host || "") ||
+      ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip"].some((name) => name in req.headers)
+    )) {
+      return sendJson(res, 403, { error: "Bản demo chỉ mở trực tiếp trên máy này.", code: "DEMO_LOOPBACK_ONLY" });
+    }
 
     if (p === "/healthz") {
       return sendJson(res, 200, { ok: true, service: "ild-together-portal" });
@@ -866,7 +823,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === "/api/news-demo" || p.startsWith("/api/news-demo/")) {
       if (!newsDemo) return sendJson(res, 404, { code: "not_found", error: "Not found." });
-      const result = await newsDemo(req, p, getSessionFromNodeReq(req));
+      const result = await newsDemo(req, p, await getSessionFromNodeReq(req));
       return sendJson(res, result.status, result.body);
     }
     if (p === "/api/crema" || p.startsWith("/api/crema/")) {
@@ -882,7 +839,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const bindHost = NEWS_DEMO_ENABLED ? "127.0.0.1" : "0.0.0.0";
+const bindHost = NEWS_DEMO_ENABLED || PORTAL_DEMO_AUTH
+  ? "127.0.0.1"
+  : readEnv("PORTAL_BIND_HOST", PLATFORM_DEPLOYMENT || process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 server.listen(PORT, bindHost, () => {
   console.log(`iLD Together Portal listening on http://${bindHost}:${server.address().port}`);
 });

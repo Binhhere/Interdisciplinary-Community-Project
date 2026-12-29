@@ -25,7 +25,7 @@ def verify(page, url, width, theme, motion):
             return animate.apply(this, args);
         };
     })()""")
-    page.goto(url, wait_until='domcontentloaded')
+    page.goto(url + '?demo=1', wait_until='domcontentloaded')
     page.wait_for_selector('#login-form')
     user = page.evaluate("""() => [...document.querySelector('#login-username').options]
         .map(o => o.value).find(id => id && hasRole(person(id), 'HR_MANAGER'))""")

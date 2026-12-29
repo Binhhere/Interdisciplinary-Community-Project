@@ -118,7 +118,7 @@ def main():
                     page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
                     errors = []
                     page.on('pageerror', lambda error: errors.append(str(error)))
-                    page.goto(base+'index.html',wait_until='domcontentloaded',timeout=20000)
+                    page.goto(base+'index.html?demo=1',wait_until='domcontentloaded',timeout=20000)
                     login(page,role,lang,theme)
                     routes = SURFACES | (MANAGER_SURFACES if role == 'manager' else {})
                     for route, expected in routes.items():

@@ -46,7 +46,7 @@ def verify(context, base, width, lang, theme):
     h = context.new_page()
     page_errors = []
     h.on("pageerror", lambda err: page_errors.append(str(err)))
-    h.goto(base, wait_until="domcontentloaded", timeout=20000)
+    h.goto(base + "?demo=1", wait_until="domcontentloaded", timeout=20000)
     h.wait_for_selector("#login-form")
     moderator, employee, card = moderator_and_employee(h)
     assert all([moderator, employee, card]), "Expected existing seeded roles and a public pending card"
@@ -64,7 +64,7 @@ def verify(context, base, width, lang, theme):
 
     e = context.new_page()
     e.on("pageerror", lambda err: page_errors.append(str(err)))
-    e.goto(base, wait_until="domcontentloaded", timeout=20000)
+    e.goto(base + "?demo=1", wait_until="domcontentloaded", timeout=20000)
     e.wait_for_selector("#login-form")
     sign_in(e, employee)
     route(e, "recognition")

@@ -61,7 +61,7 @@ if __name__ == '__main__':
                     page=browser.new_page(viewport={'width':width,'height':850},has_touch=width<=768,reduced_motion='reduce')
                     page.set_default_timeout(4000)
                     page.route('**/*',lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
-                    page.goto(base+'index.html',wait_until='domcontentloaded',timeout=20000)
+                    page.goto(base+'index.html?demo=1',wait_until='domcontentloaded',timeout=20000)
                     check(page,width,lang,tone)
                     page.close()
         finally:

@@ -8,7 +8,7 @@ Interactive web prototype and Node.js server for **iLD Coffee Vietnam** (~110 em
 
 ```text
 apps/portal/
-├── server.mjs           # Zero-dependency Node.js server: static hosting, HMAC session cookies, Crema proxy
+├── server.mjs           # Node.js server for static hosting, API sessions, and the Crema proxy
 ├── build.py             # Combines manifest-ordered CSS/JS source and template.html into standalone index.html / index.demo.html
 ├── railway.json         # Railway deployment config (startCommand: node server.mjs, /healthz)
 ├── package.json         # Node >= 20 runtime config
@@ -33,15 +33,16 @@ Detailed module map and architectural decisions:
 
 Run from the repository root:
 
-```bash
+```powershell
 # 1. Build standalone HTML + Netlify dist bundle
 python apps/portal/build.py
 
-# 2. Start local server (http://127.0.0.1:3000)
+# 2. Start the loopback demo server (http://127.0.0.1:3000)
+$env:PORTAL_DEMO_AUTH = '1'
 node apps/portal/server.mjs
 
-# For browser-only visual checks without a live chatbot:
-# python -m http.server 3180 --bind 127.0.0.1 --directory apps/portal
+# For static checks, run the server below and open http://127.0.0.1:3180/?demo=1
+# python -m http.server 3180 --bind 127.0.0.1 --directory dist_netlify
 
 # 3. Run automated logic & compliance checks
 node scripts/audit/verify_prototype.js
@@ -54,6 +55,8 @@ python scripts/audit/verify_portal_surfaces.py
 # Or build and run all browser and logic suites
 python scripts/audit/run_portal_checks.py --browser
 ```
+
+For individual sign-in, set `PORTAL_DEMO_AUTH` to `0` and provision an account from a terminal using `node apps/portal/server/provision-credential.server.mjs ILD-001` before starting the server. See [IT handover](../../HANDOVER_IT.md) for the data directory and reset procedure.
 
 ## Typography
 

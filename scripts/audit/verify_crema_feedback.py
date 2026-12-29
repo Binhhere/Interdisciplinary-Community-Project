@@ -216,7 +216,7 @@ def check_admin_entry(browser, base):
             route.abort()
     try:
         page.route('**/*', local_route)
-        page.goto(base+'index.html', wait_until='domcontentloaded', timeout=20000)
+        page.goto(base+'index.html?demo=1', wait_until='domcontentloaded', timeout=20000)
         login(page, 'engineer', initial=True)
         page.evaluate("go('crema-admin')")
         page.wait_for_url(lambda url: url.endswith('#chatbot'))
@@ -258,7 +258,7 @@ def main():
                     errors = []
                     page.on('pageerror', lambda err: errors.append(str(err)))
                     page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
-                    page.goto(base+'index.html', wait_until='domcontentloaded')
+                    page.goto(base+'index.html?demo=1', wait_until='domcontentloaded')
                     check(page, width, lang, theme, motion, app_motion)
                     assert not errors, errors
                     print(f'{width} {lang} {theme} OS={motion} app={app_motion}: PASS', flush=True)

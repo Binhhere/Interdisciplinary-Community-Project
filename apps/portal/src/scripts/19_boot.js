@@ -230,32 +230,25 @@ function runLogicTests(data = db) {
     `;
   }
 
-function boot() {
+async function boot() {
     console.log('%c© 2026 EIU ICPC200 — iLD Together Prototype — Student Copyright','background:#5D4037;color:#fff;padding:6px 12px;border-radius:4px;font-weight:bold;font-size:12px;');
     Settings.init();
-    const session = typeof readSession === 'function' ? readSession() : readStored(STORAGE.session);
-    if(session?.userId&&person(session.userId)?.username){
-      const u=person(session.userId);
-      if(u.mustChange){
-        state.pendingUserId=u.id;
-        state.loginAccount=u.id;
-        renderLogin();
-        go('password');
-      } else {
-        state.userId=u.id;
-        if(typeof syncPortalAuthSession==='function')syncPortalAuthSession(u);
-        const p = parseRoute(location.hash);
-        state.route = ALL_ROUTES.includes(p.route)?p.route:'home';
-        state.routeParam = p.param;
-        renderShell();
-      }
+    if (isPortalStaticDemo()) {
+      const session = readSession();
+      if (!completeLogin(session)) renderLogin();
     } else {
-      const p = parseRoute(location.hash);
-      if(['settings','privacy','help','forgot'].includes(p.route)){
-        state.route = p.route;
-        state.routeParam = p.param;
-        renderShell();
-      } else {
+      clearSession();
+      if (db?.tickets?.some(isCachedServerTicket)) {
+        db.tickets = db.tickets.filter(ticket => !isCachedServerTicket(ticket));
+        persist();
+      }
+      const result = await portalAuthRequest('/session', 'GET');
+      const session = result?.ok ? result.data : null;
+      portalDemoAuth = session?.demoAuth === true;
+      if (session?.sharedDevice === true) {
+        state.kiosk = true;
+        await finishLogout();
+      } else if (session?.authenticated !== true || !completeLogin(session)) {
         renderLogin();
       }
     }
@@ -266,7 +259,7 @@ function boot() {
   }
   window.addEventListener('resize', () => { Settings.applyTheme(); if (typeof fitTopnav === 'function') fitTopnav(); });
   window.addEventListener('storage', e => {
-    if (e.key === STORAGE.data && e.newValue) {
+    if (isPortalStaticDemo() && e.key === STORAGE.data && e.newValue) {
       try {
         db = migrateData(JSON.parse(e.newValue));
         if (Array.isArray(db.jobs)) S.jobs = db.jobs;

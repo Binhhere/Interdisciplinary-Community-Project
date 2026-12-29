@@ -159,7 +159,7 @@ def main():
                 for width in modes:
                     page=browser.new_page(viewport={'width':width,'height':900 if width>=768 else 844},has_touch=width<768,reduced_motion='reduce')
                     page.route('**/*',lambda route: route.continue_() if route.request.url.startswith(base+'/') else route.abort())
-                    page.goto(base+'/index.html',wait_until='domcontentloaded')
+                    page.goto(base+'/index.html?demo=1',wait_until='domcontentloaded')
                     try: run(page,width,strict)
                     except Exception:
                         print(width,'ROUTE',page.url,'BODY',page.locator('body').inner_text()[-600:],flush=True)

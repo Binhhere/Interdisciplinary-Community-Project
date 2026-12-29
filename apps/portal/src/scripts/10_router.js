@@ -28,11 +28,20 @@ function parseRoute(hash = location.hash) {
     return 'forward';
   }
 
+  function isSensitiveRouteSnapshot(route, root) {
+    return ['ticket', 'ticket-lookup', 'scan', 'password'].includes(route) ||
+      Boolean(root.querySelector('#ticket-lookup-receipt'));
+  }
+
   function captureLeavingRouteSnapshot(prevRoute = state.route, dirHint = state._navDir) {
     if (typeof document === 'undefined' || !prevRoute || isReducedMotion()) return;
     const root = $('#page');
     const scroll = $('#content-scroll');
     if (!root || !root.innerHTML.trim()) return;
+    if (isSensitiveRouteSnapshot(prevRoute, root)) {
+      state._leavingRouteSnapshot = null;
+      return;
+    }
     state._leavingRouteSnapshot = {
       prevRoute,
       navDir: dirHint || resolveNavDirection(prevRoute, state.route),
@@ -40,6 +49,19 @@ function parseRoute(hash = location.hash) {
       scrollTop: scroll ? (scroll.scrollTop || 0) : 0,
       padTop: scroll ? getComputedStyle(scroll).paddingTop : '0px',
     };
+  }
+
+  function retainTicketProofForRoute(route, param) {
+    const target = route === 'ticket' ? db?.tickets?.find(ticket => ticket.id === param && ticket.anonymous) : null;
+    if (!target || target.code !== state.ticketToken) state.ticketToken = null;
+    if (!target || target.code !== state.ticketLookupCode) {
+      state.ticketLookupKey = null;
+      state.ticketLookupCode = null;
+      state.ticketLookupNoticeId = null;
+      if (db?.tickets?.some(ticket => ticket.viewerScope === 'lookup')) {
+        db.tickets = db.tickets.filter(ticket => ticket.viewerScope !== 'lookup');
+      }
+    }
   }
 
   function go(route, param = null, replace = false, dirHint = null) {
@@ -50,13 +72,12 @@ function parseRoute(hash = location.hash) {
     const navDir = resolveNavDirection(prevRoute, route, dirHint);
     state._navDir = navDir;
     const hash = param ? `#${route}/${param}` : `#${route}`;
-    // Preserve an explicit lookup/submission token only for its own ticket.
-    const ticketToken = route === 'ticket' && param &&
-      db?.tickets.some(t => t.id === param && t.anonymous && t.code === state.ticketToken)
-      ? state.ticketToken : null;
+    const ticketToken = state.ticketToken;
     if (typeof closeBottomSheet === 'function' && state.bottomSheet) closeBottomSheet(true);
     closeModal(true, true, true, true);
     state.ticketToken = ticketToken;
+    retainTicketProofForRoute(route, param);
+    if (route !== 'ticket-lookup') state.lookupPrefillCode = null;
     state.drawer = false;
     state.popover = false;
     state.searchOpen = false;
@@ -208,8 +229,8 @@ function renderPage(keepScroll=false) {
     $$('.route-exit-ghost').forEach(el => el.remove());
 
     const workspace = $('.workspace');
-    const liveHtml = root.innerHTML.trim();
-    const prevHtml = liveHtml ? root.innerHTML : (snap ? snap.html : '');
+    const liveHtml = isSensitiveRouteSnapshot(prevRoute, root) ? '' : root.innerHTML;
+    const prevHtml = liveHtml || snap?.html || '';
     const prevScrollTop = liveHtml ? (scroll ? (scroll.scrollTop || 0) : 0) : (snap ? snap.scrollTop : 0);
     const prevPadTop = liveHtml ? (scroll ? getComputedStyle(scroll).paddingTop : '0px') : (snap ? snap.padTop : '0px');
     const ghostPrevRoute = snap?.prevRoute || prevRoute;

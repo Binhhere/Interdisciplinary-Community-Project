@@ -39,7 +39,7 @@ def verify(context, url, width, lang, theme):
     page=context.new_page()
     page.on('pageerror',lambda err:errors.append(str(err)))
     context.route('**/*',lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
-    page.goto(url,wait_until='domcontentloaded')
+    page.goto(url+'?demo=1',wait_until='domcontentloaded')
     check_glyphs(page,context)
     login(page,'engineer',lang,theme)
     page.evaluate("go('home')")

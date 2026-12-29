@@ -20,7 +20,7 @@ SUBMIT = '#talent-pool-form button[type=submit], button[type=submit][form=talent
 
 
 def open_pool(page, base):
-    page.goto(base + "#recruitment", wait_until="domcontentloaded")
+    page.goto(base + "?demo=1#recruitment", wait_until="domcontentloaded")
     click(page, '[data-action=set-recruit-subtab][data-tab=pool]')
 
 
@@ -38,7 +38,7 @@ def exercise(page, base, width):
     })
     page.locator("#talent-pool-form [name=consent]").check()
     click(page, SUBMIT)
-    page.wait_for_url("**/#recruitment")
+    page.wait_for_url(lambda url: url.endswith("#recruitment"))
     open_pool(page, base)
     profile_id = page.evaluate("name => db.talentPool.find(t => t.candidate === name)?.id", CANDIDATE)
     assert profile_id, "No submitted synthetic profile"
@@ -46,7 +46,7 @@ def exercise(page, base, width):
     page.fill("#tp-specialty", SPECIALTY)
     page.locator("#talent-pool-form [name=consent]").check()
     click(page, SUBMIT)
-    page.wait_for_url("**/#recruitment")
+    page.wait_for_url(lambda url: url.endswith("#recruitment"))
     open_pool(page, base)
     expect(page.locator("#page")).to_contain_text(SPECIALTY)
 
@@ -126,7 +126,7 @@ def main():
                         page.set_default_timeout(8000)
                         errors = []
                         page.on("pageerror", lambda error: errors.append(str(error)))
-                        page.goto(base, wait_until="domcontentloaded")
+                        page.goto(base + "?demo=1", wait_until="domcontentloaded")
                         exercise(page, base, width)
                         assert not errors, errors
                 browser.close()

@@ -16,7 +16,7 @@ CASES = [(1280, 'vi', 'light'), (1024, 'en', 'dark'), (768, 'en', 'light'),
 def verify(page, url, width, lang, theme):
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
-    page.goto(url, wait_until='domcontentloaded')
+    page.goto(url + '?demo=1', wait_until='domcontentloaded')
     page.wait_for_selector('#login-form')
     uid = page.evaluate("""() => [...document.querySelector('#login-username').options]
         .map(o=>o.value).find(id=>id&&hasRole(person(id),'HR_MANAGER'))""")

@@ -118,7 +118,7 @@ def run(browser, base):
         page = browser.new_page(viewport={"width": width, "height": 875}, color_scheme=theme,
                                 has_touch=width <= 768, reduced_motion="reduce")
         page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
-        page.goto(base, wait_until="domcontentloaded")
+        page.goto(base + "?demo=1", wait_until="domcontentloaded")
         verify(page, width, lang, theme, role)
         page.close()
 

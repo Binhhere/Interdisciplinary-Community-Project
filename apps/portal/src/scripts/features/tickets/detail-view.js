@@ -1,3 +1,14 @@
+function anonymousLookupKeyMarkup(t) {
+  const showKey = Boolean(state.ticketLookupKey && (state.justCreatedTicket === t.id || state.ticketLookupNoticeId === t.id || state.ticketLookupNoticeId === t.code));
+  if (!t?.anonymous || (!showKey && t.viewerScope !== 'owner')) return '';
+  return `<section class="notice success stack-sm" id="ticket-lookup-receipt" role="status">
+    <strong>${esc(tr('Mã tra cứu bảo mật', 'Private lookup key'))}</strong>
+    ${showKey ? `<input id="ticket-lookup-key-value" class="num" type="text" value="${esc(state.ticketLookupKey)}" aria-label="${esc(tr('Mã tra cứu bảo mật', 'Private lookup key'))}" readonly autocomplete="off"><button type="button" class="btn ghost" data-action="copy-ticket-lookup-key">${icon('copy','sm')}${esc(S.common.copy)}</button>` : ''}
+    ${t.viewerScope === 'owner' ? `<button type="button" class="btn ghost" id="ticket-lookup-renew" data-action="ticket-lookup-renew" data-id="${esc(t.id)}">${esc(tr('Cấp mã tra cứu mới', 'Issue a new lookup key'))}</button>` : ''}
+    ${showKey ? `<span class="small">${esc(tr('Lưu khóa này an toàn. Khóa cũ sẽ mất hiệu lực khi cấp khóa mới.', 'Save this key securely. Issuing a new key disables the previous one.'))}</span>` : ''}
+  </section>`;
+}
+
 function openTicketTimelineSheet(id) {
     const t = db?.tickets.find(x => x.id === id);
     const u = currentUser();
@@ -52,6 +63,7 @@ function openTicketTimelineSheet(id) {
             ${t.anonymous ? `<div class="small mt4">${esc(S.tickets.keepCode)}</div>` : ''}
           </div>
         ` : ''}
+        ${anonymousLookupKeyMarkup(t)}
         <div class="m-pad" style="background:var(--surface);border-bottom:1px solid var(--line)">
           <div class="row gap8 wrap items-center mb8">
             ${ticketStatusCellBadge(t)}
@@ -272,6 +284,7 @@ function renderTicketDetailPage(id) {
               ${btn(S.common.copy, 'copy-code', 'copy', 'ghost', `data-code="${t.code}"`)}
             </div>
           ` : ''}
+          ${anonymousLookupKeyMarkup(t)}
           <div class="ticket-header-strip mb12">
             <div class="between wrap gap12 items-center mb10">
               <div class="row gap8 items-center wrap">

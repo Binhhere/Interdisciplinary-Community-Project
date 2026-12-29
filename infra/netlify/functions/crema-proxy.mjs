@@ -1,4 +1,4 @@
-import { getSessionFromRequest, readEnv } from "../lib/portal_auth.mjs";
+import { readEnv } from "../lib/env.mjs";
 
 const ROLE_C_PROTECTED_ROUTES = new Set(["backlog", "ingest"]);
 const ALLOWED_ROUTES = new Set(["health", "chat", "ask", "backlog", "ingest"]);
@@ -9,6 +9,13 @@ export default async (req, context) => {
 
   if (!ALLOWED_ROUTES.has(subPath)) {
     return Response.json({ detail: "Đường dẫn API Crema không hợp lệ." }, { status: 404 });
+  }
+
+  if (ROLE_C_PROTECTED_ROUTES.has(subPath)) {
+    return Response.json(
+      { detail: "Hãy sử dụng máy chủ Portal để truy cập chức năng dành cho Nhân sự." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
   }
 
   const backendBase = readEnv("CREMA_BACKEND_URL", "http://127.0.0.1:8000").replace(/\/+$/, "");
@@ -26,32 +33,6 @@ export default async (req, context) => {
     "";
   if (clientIp) {
     forwardHeaders.set("x-forwarded-for", clientIp);
-  }
-
-  // Enforce server-side Role C (HR_MANAGER) HttpOnly session for protected HR endpoints
-  if (ROLE_C_PROTECTED_ROUTES.has(subPath)) {
-    const session = getSessionFromRequest(req);
-    if (!session) {
-      return Response.json(
-        { detail: "Phiên đăng nhập chưa hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại bằng tài khoản Trưởng phòng Nhân sự (Chị C)." },
-        { status: 401, headers: { "Cache-Control": "no-store" } }
-      );
-    }
-    if (session.role !== "HR_MANAGER") {
-      return Response.json(
-        { detail: "Chỉ Trưởng phòng Nhân sự (Role C · Chị C) mới có quyền nạp tài liệu và xem FAQ Backlog." },
-        { status: 403, headers: { "Cache-Control": "no-store" } }
-      );
-    }
-
-    const hrApiKey = readEnv("CREMA_HR_API_KEY") || readEnv("HR_API_KEY") || readEnv("ADMIN_API_KEY");
-    if (!hrApiKey) {
-      return Response.json(
-        { detail: "Máy chủ cổng thông tin chưa cấu hình CREMA_HR_API_KEY." },
-        { status: 503, headers: { "Cache-Control": "no-store" } }
-      );
-    }
-    forwardHeaders.set("x-api-key", hrApiKey);
   }
 
   const method = req.method.toUpperCase();

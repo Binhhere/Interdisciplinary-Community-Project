@@ -13,7 +13,7 @@ from verify_recruitment_e2e import Quiet
 
 def role_page(context, base, employee):
     page = context.new_page()
-    page.goto(base, wait_until="domcontentloaded")
+    page.goto(base + "?demo=1", wait_until="domcontentloaded")
     sign_in(page, employee)
     return page
 

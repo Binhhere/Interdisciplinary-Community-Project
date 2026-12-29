@@ -177,9 +177,17 @@ test("HR anchor limits transcript, role restricts anonymous access, and ticket k
       assert.equal(ticket.linkedChatId, chat.id);
       assert.equal(Object.hasOwn(ticket, "lookupOwnerId"), false);
       if (anonymous) {
-        const lookedUp = await store.getTicket(engineer, ticket.code, ticket.code);
+        assert.equal(Object.hasOwn(ticket, "lookupKey"), false);
+        await assert.rejects(store.getTicket(engineer, ticket.code), { status: 403, code: "FORBIDDEN" });
+        await assert.rejects(store.lookupTicket(engineer, ticket.code, ticket.code), { status: 403, code: "FORBIDDEN" });
+        await assert.rejects(store.reissueTicketLookupKey(manager, ticket.code), { status: 403, code: "FORBIDDEN" });
+        const { lookupKey } = await store.reissueTicketLookupKey(engineer, ticket.code);
+        const lookedUp = await store.lookupTicket(engineer, ticket.code, lookupKey);
         assert.equal(lookedUp.code, ticket.code);
+        assert.equal(lookedUp.body, ticket.body);
+        assert.equal(lookedUp.viewerScope, "owner");
         assert.equal(Object.hasOwn(lookedUp, "lookupOwnerId"), false);
+        assert.equal(Object.hasOwn(lookedUp, "linkedChatId"), false);
         await assert.rejects(store.getTicket(handler, ticket.code), { status: 403, code: "FORBIDDEN" });
       }
     }

@@ -65,6 +65,7 @@ def start_server(data_dir: str) -> tuple[subprocess.Popen, str]:
         "RAILWAY_PROJECT_ID": "",
         "PORTAL_HR_PASSWORD": "",
         "PORTAL_SESSION_SECRET": "wave2-hr-ticket-secret",
+        "PORTAL_DEMO_AUTH": "1",
         "PORTAL_DATA_DIR": data_dir,
         "PORTAL_DISABLE_RATE_LIMIT": "1",
         "CREMA_BACKEND_URL": "http://127.0.0.1:1",
@@ -224,8 +225,8 @@ def check_touch_targets(page, selectors: list[str], label: str) -> None:
     )
 
 
-def wait_server_ticket(ctx, base: str, code_or_id: str, predicate, desc: str, lookup: str = "") -> dict:
-    url = base + f"api/portal/tickets/{code_or_id}" + (f"?lookup={lookup}" if lookup else "")
+def wait_server_ticket(ctx, base: str, code_or_id: str, predicate, desc: str) -> dict:
+    url = base + f"api/portal/tickets/{code_or_id}"
     last = None
     for _ in range(40):
         resp = ctx.request.get(url)
@@ -495,34 +496,37 @@ def run_pass(browser, width: int, theme: str, shots: Path | None, check_anon: bo
             )
             check(anon_create.status == 201, f"{tag}: anonymous ticket created ({anon_create.status})")
             anon_code = anon_create.json()["code"]
+            anon_key = anon_create.json()["lookupKey"]
+            anon_url = base + f"api/portal/tickets/{anon_code}"
+            bare_lookup = ctx_e.request.get(anon_url)
+            check(bare_lookup.status == 403, f"{tag}: reference number alone is denied")
 
             # UI lookup by ILD-001
             go(pe, "ticket-lookup")
-            pe.locator("#lookup-form input").first.fill(anon_code)
+            pe.locator("#lookup-code").fill(anon_code)
+            pe.locator("#lookup-key").fill(anon_key)
             pe.locator("#lookup-form button[type=submit]").click()
             pe.wait_for_function("() => document.querySelector('#page')?.dataset.route === 'ticket'")
             expect(pe.locator("#page")).to_contain_text(anon_code)
             check(pe.locator("[data-action=assign-ticket]").count() == 0, f"{tag}: lookup caller sees no HR assign control")
 
-            # Lookup-code API restrictions: reply allowed, workflow mutations 403
-            rep = ctx_e.request.post(
-                base + f"api/portal/tickets/{anon_code}/reply",
-                data=json.dumps({"text": "Bổ sung qua mã tra cứu", "lookupCode": anon_code}),
-                headers={"Content-Type": "application/json"},
+            # A different signed-in key holder can reply but cannot manage the ticket.
+            rep = ctx_h.request.post(
+                anon_url + "/reply",
+                data={"text": "Bổ sung qua mã tra cứu", "lookupKey": anon_key},
             )
             check(rep.status == 200, f"{tag}: lookup-code sender reply -> {rep.status}")
 
             for payload in (
-                {"assignee": "ILD-004", "lookupCode": anon_code},
-                {"status": "progress", "lookupCode": anon_code},
-                {"slaPaused": True, "lookupCode": anon_code},
-                {"primaryDept": "QA", "lookupCode": anon_code},
-                {"requestClose": True, "closeRequested": True, "lookupCode": anon_code},
+                {"assignee": "ILD-004"},
+                {"status": "progress"},
+                {"slaPaused": True},
+                {"primaryDept": "QA"},
+                {"requestClose": True, "closeRequested": True},
             ):
-                blocked = ctx_e.request.patch(
-                    base + f"api/portal/tickets/{anon_code}?lookup={anon_code}",
-                    data=json.dumps(payload),
-                    headers={"Content-Type": "application/json"},
+                blocked = ctx_h.request.patch(
+                    anon_url,
+                    data={**payload, "lookupKey": anon_key},
                 )
                 check(blocked.status == 403, f"{tag}: lookup-code PATCH {list(payload.keys())[0]} -> {blocked.status} (403)")
 
@@ -530,7 +534,7 @@ def run_pass(browser, width: int, theme: str, shots: Path | None, check_anon: bo
             hr_anon_get = ctx_h.request.get(base + f"api/portal/tickets/{anon_code}")
             check(hr_anon_get.status == 403, f"{tag}: HR Handler GET anonymous ticket -> {hr_anon_get.status} (403)")
 
-            # HR Manager (sensitive) closes anonymous ticket, gets 403 on CSAT, then owner rates with lookupCode
+            # HR Manager closes the ticket. Only its owner can rate it.
             ctx_m = browser.new_context(**ctx_args)
             install_crema_mock(ctx_m, base)
             pm = ctx_m.new_page()
@@ -547,10 +551,11 @@ def run_pass(browser, width: int, theme: str, shots: Path | None, check_anon: bo
                 headers={"Content-Type": "application/json"},
             )
             check(mgr_rate.status == 403, f"{tag}: HR Manager CSAT on anonymous ticket -> {mgr_rate.status} (403)")
+            holder_rate = ctx_h.request.patch(anon_url, data={"rating": 4, "lookupKey": anon_key})
+            check(holder_rate.status == 403, f"{tag}: key holder who did not submit the ticket cannot rate it")
             owner_rate = ctx_e.request.patch(
-                base + f"api/portal/tickets/{anon_code}?lookup={anon_code}",
-                data=json.dumps({"rating": 4, "lookupCode": anon_code}),
-                headers={"Content-Type": "application/json"},
+                anon_url,
+                data={"rating": 4},
             )
             check(owner_rate.status == 200 and owner_rate.json().get("rating") == 4, f"{tag}: anonymous owner CSAT via lookup -> {owner_rate.status}")
             ctx_m.close()

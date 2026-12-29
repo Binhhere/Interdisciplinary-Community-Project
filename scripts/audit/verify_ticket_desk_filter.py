@@ -129,7 +129,7 @@ if __name__=='__main__':
                     with browser.new_context(viewport={'width':w,'height':h},color_scheme=theme) as ctx:
                         ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base) and not r.request.url.startswith(base+'api/') else r.abort())
                         page=ctx.new_page()
-                        page.goto(base,wait_until='domcontentloaded')
+                        page.goto(base+'?demo=1',wait_until='domcontentloaded')
                         verify(page,w,h,lang,theme)
         finally:
             http.shutdown()

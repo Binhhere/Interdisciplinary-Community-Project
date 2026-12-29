@@ -440,35 +440,46 @@ function renderTicketFormPage() {
       const initialAssignee = isAnon ? 'ILD-003' : null;
       const ccList = isAnon ? [] : (Array.isArray(fields.cc) ? fields.cc : []);
       let srvCreated = null;
-      if (typeof isTicketPortalHttpMode === 'function' && isTicketPortalHttpMode()) {
-        try {
-          const resp = await fetch(`${ENV.portalApiBase}/tickets`, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              title: fields.title.trim(),
-              body: fields.body.trim(),
-              ticketType: fields.ticketType,
-              serviceType: fields.serviceType,
-              priority: fields.priority,
-              anonymous: isAnon,
-              cc: ccList
-            })
-          });
-          if (resp.ok) srvCreated = await resp.json().catch(() => null);
-        } catch {}
+      const staticDemo = typeof isPortalStaticDemo === 'function' && isPortalStaticDemo();
+      const serverRequired = hasHttpPortalOrigin() && !staticDemo;
+      if (serverRequired) {
+        const result = await ticketApiRequest('/tickets', {
+          method: 'POST',
+          body: {
+            title: fields.title.trim(),
+            body: fields.body.trim(),
+            ticketType: fields.ticketType,
+            serviceType: fields.serviceType,
+            priority: fields.priority,
+            anonymous: isAnon,
+            cc: ccList
+          }
+        });
+        if (!result.ok || !result.data?.id || (isAnon && !result.data.lookupKey)) {
+          return formError(form, result.error || S.common.error);
+        }
+        srvCreated = result.data;
+      } else if (!staticDemo) {
+        return formError(form, S.common.error);
       }
-      const t={...fields,id:srvCreated?.id||uid('T'),code:srvCreated?.code||ticketCode(),title:fields.title.trim(),body:fields.body.trim(),creator:isAnon?null:sender,anonymous:isAnon,anonymousRecipient:anonRec,cc:srvCreated?.cc||ccList,primaryDept:'HR',supportingDepts:[],received:false,receivedAt:null,receivedBy:null,deptReceived:false,deptReceivedAt:null,deptReceivedBy:null,created:ENV.businessDate,status:srvCreated?.status||'new',assignee:srvCreated?.assignee??initialAssignee,pauses:[],csat:null,csatComment:'',lockedAt:null,pendingClosure:false,closureRequestedAt:null,autoClosed:false,attachments:files,messages:[],internalNotes:[],history:[{date:ENV.businessDate,event:'eventCreated',actor:isAnon?null:sender}]};
-      db.tickets.push(t);
+      const lookupKey = srvCreated?.lookupKey || null;
+      const serverTicket = srvCreated ? { ...srvCreated } : null;
+      if (serverTicket) delete serverTicket.lookupKey;
+      const t = serverTicket
+        ? mergeServerTicketIntoDb(serverTicket)
+        : { ...fields, id: uid('T'), code: ticketCode(), title: fields.title.trim(), body: fields.body.trim(), creator: isAnon ? null : sender, anonymous: isAnon, anonymousRecipient: anonRec, cc: ccList, primaryDept: 'HR', supportingDepts: [], received: false, receivedAt: null, receivedBy: null, deptReceived: false, deptReceivedAt: null, deptReceivedBy: null, created: ENV.businessDate, status: 'new', assignee: initialAssignee, pauses: [], csat: null, csatComment: '', lockedAt: null, pendingClosure: false, closureRequestedAt: null, autoClosed: false, attachments: files, messages: [], internalNotes: [], history: [{ date: ENV.businessDate, event: 'eventCreated', actor: isAnon ? null : sender }] };
+      if (!t) return formError(form, S.common.error);
+      t.serverBacked = Boolean(serverTicket);
+      t.attachments = files;
+      if (!serverTicket) db.tickets.push(t);
       const beforeNotices = db.notifications.length;
-      if (isAnon) notify('ILD-003', fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket');
-      else {
+      if (!serverTicket && isAnon) notify('ILD-003', fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket');
+      else if (!serverTicket) {
         ['ILD-002', 'ILD-003'].forEach(hid => notify(hid, fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket'));
         ccList.forEach(cid => notify(cid, fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket'));
       }
       clearTicketDraft();
-      if (canPersist(state) && !persist()) {
+      if (!serverTicket && canPersist(state) && !persist()) {
         db.tickets.pop();
         db.notifications.splice(0, db.notifications.length - beforeNotices);
         state.ticketFiles = files;
@@ -479,6 +490,8 @@ function renderTicketFormPage() {
       if (!await send.success()) return;
       state.justCreatedTicket=t.id;
       state.ticketToken=isAnon?t.code:null;
+      state.ticketLookupKey=isAnon?lookupKey:null;
+      state.ticketLookupCode=isAnon?t.code:null;
       state.ticketDetailTab='public';
       state.deptCoordOpen=false;
       playSound();

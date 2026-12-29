@@ -26,11 +26,14 @@ const hasRole = (user,...roles) => !!user&&roles.includes(user.role);
     const deptKey=userDeptKey(u);
     return hasRole(u,'DEPT_MANAGER')&&(t.primaryDept===deptKey||(t.supportingDepts||[]).includes(deptKey));
   }
+  function hasTicketLookupProof(t) {
+    return Boolean(t?.anonymous && t.viewerScope === 'lookup' && state.ticketLookupKey && state.ticketLookupCode === t.code);
+  }
   function canReadTicket(t,u,token=null) {
     if(!t||!u)return false;
     if(t.anonymous){
       if(confidential(u))return true;
-      return hasRole(u,'EMPLOYEE_FACTORY','ENGINEER')&&token===t.code;
+      return t.viewerScope === 'owner' || hasTicketLookupProof(t) || hasRole(u,'EMPLOYEE_FACTORY','ENGINEER') && token === t.code;
     }
     return t.creator===u.id||hrStaff(u)||isRoutedDeptMember(t,u);
   }
@@ -62,10 +65,10 @@ const hasRole = (user,...roles) => !!user&&roles.includes(user.role);
     if(!p)return false;
     return t.anonymous?confidential(p):hrStaff(p);
   }
-  function isTicketSender(t,u=currentUser(),token=state.ticketToken) {return !!u&&(t.anonymous?token===t.code&&canReadTicket(t,u,token):t.creator===u.id);}
+  function isTicketSender(t,u=currentUser(),token=state.ticketToken) {return !!u&&(t.anonymous?(t.viewerScope==='owner'||token===t.code&&t.viewerScope!=='lookup'&&canReadTicket(t,u,token)):t.creator===u.id);}
   function canMutateTicket(t,u,operation,token=null) {
     if(!t||t.status==='done')return false;
-    if(operation==='reply')return canProcessTicket(t,u)||isTicketSender(t,u,token)||isRoutedDeptMember(t,u);
+    if(operation==='reply')return canProcessTicket(t,u)||isTicketSender(t,u,token)||hasTicketLookupProof(t)||isRoutedDeptMember(t,u);
     if(operation==='rate')return t.pendingClosure&&isTicketSender(t,u,token);
     return canProcessTicket(t,u);
   }

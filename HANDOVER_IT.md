@@ -11,21 +11,35 @@ Hệ thống gồm hai dịch vụ tách biệt:
 
 ### Chạy cục bộ (Local)
 
-```bash
+```powershell
 # 1. Biên dịch gói giao diện đơn tệp cho Portal
 python apps/portal/build.py
 
-# 2. Chạy máy chủ Portal (mặc định cổng 3000)
-cd apps/portal
-node server.mjs
+# 2. Bản demo với dữ liệu mẫu trên loopback
+$env:PORTAL_DEMO_AUTH = '1'
+node apps/portal/server.mjs
 
-# 3. Chạy máy chủ Crema RAG (cổng 7860) ở cửa sổ khác
-cd apps/crema-rag
+# 3. Chạy máy chủ Crema RAG trong cửa sổ khác, từ thư mục gốc
+Set-Location apps/crema-rag
 pip install -r requirements.txt
-uvicorn src.server:app --host 0.0.0.0 --port 7860
+uvicorn src.server:app --host 127.0.0.1 --port 7860
 ```
 
 Khi chạy cục bộ, đặt `CREMA_BACKEND_URL=http://127.0.0.1:7860` và khớp giá trị `CREMA_HR_API_KEY` (phía Portal) với `HR_API_KEY` (phía Crema RAG).
+
+Máy chủ demo mở tại `http://127.0.0.1:3000` và lưu dữ liệu mẫu dưới `.demo-auth` trong `PORTAL_DATA_DIR`. Để thử đăng nhập cá nhân, dừng máy chủ demo rồi chạy các lệnh dưới đây từ thư mục gốc. Dùng mã nhân viên hoặc tên đăng nhập của tài khoản cần cấp mật khẩu.
+
+```powershell
+$env:PORTAL_DEMO_AUTH = '0'
+node apps/portal/server/provision-credential.server.mjs ILD-001
+node apps/portal/server.mjs
+```
+
+Lệnh cấp mật khẩu ghi vào `PORTAL_DATA_DIR` của phiên làm việc. Dùng một cửa sổ terminal tương tác để nhập mật khẩu riêng cho từng người. Khi cần cấp lại, IT đặt lại mật khẩu trong IT Console, hoàn tất Dual-Control cho vai trò nhạy cảm, rồi dừng máy chủ và chạy lại lệnh cấp mật khẩu. Thao tác đặt lại thu hồi các phiên hiện tại.
+
+Khi bật chế độ thiết bị dùng chung, Portal kết thúc phiên hiện tại và yêu cầu đăng nhập lại. Phiên dùng chung không được khôi phục sau khi tải lại trang.
+
+Bản tĩnh Netlify phục vụ tài nguyên giao diện. Luồng đăng nhập cá nhân, tra cứu phiếu và chức năng Crema dành riêng cho HR cần máy chủ Portal Node có kho trạng thái.
 
 ### Chạy bằng Docker (`apps/crema-rag/Dockerfile`)
 
@@ -43,7 +57,7 @@ docker run -d --name ild-crema-rag -p 7860:7860 \
 
 Cấu hình `apps/portal/railway.json` dùng lệnh `node server.mjs` và kiểm tra sức khỏe tại `/healthz`. Khi thiết lập dịch vụ Railway với Root Directory `/apps/portal`:
 
-1. Khai báo đầy đủ biến môi trường: `PORTAL_SESSION_SECRET`, `PORTAL_DATA_DIR`, `CREMA_BACKEND_URL`, `CREMA_HR_API_KEY`, và `PORTAL_HR_PASSWORD` (nếu bật mật khẩu riêng cho vai trò `HR_MANAGER`).
+1. Đặt `NODE_ENV=production` và cấu hình `PORTAL_DATA_DIR`, `CREMA_BACKEND_URL` cùng `CREMA_HR_API_KEY`. Cấp mật khẩu cá nhân vào đúng volume trước khi mở quyền truy cập.
 2. Kiểm tra `targetPort` trên domain Railway khớp với cổng `PORT` mà Railway cấp (thường là `8080`) để tránh lỗi `502 Bad Gateway`.
 
 ## 2. Cảnh báo bắt buộc về Railway Persistent Volume (`PORTAL_DATA_DIR`)
@@ -95,9 +109,10 @@ Khi xử lý dữ liệu cá nhân của nhân sự tại Việt Nam và kết n
 
 Các biện pháp bảo mật hiện có trong nguyên mẫu giúp kiểm soát chặt luồng nghiệp vụ ở tầng ứng dụng (HTTP API và giao diện trình duyệt), không thay thế bảo mật hạ tầng và tổ chức:
 
-1. Phân quyền RBAC 8 vai trò, cookie phiên `HttpOnly` ký HMAC và quy trình phê duyệt kép Dual-Control (4 luồng nhạy cảm) chỉ có hiệu lực trên đường gọi API và giao diện Portal. Bất kỳ ai có quyền truy cập trực tiếp vào shell máy chủ, hệ điều hành hoặc ổ đĩa chứa `portal-state.json` và tệp SQLite vẫn có thể đọc trực tiếp dữ liệu thô nếu chưa triển khai mã hóa toàn đĩa, quản trị khóa KMS, cơ sở dữ liệu PostgreSQL bật TLS và phân tách quyền quản trị hệ điều hành.
+1. Portal lưu mật khẩu dưới dạng scrypt và lưu bản băm của mã phiên ngẫu nhiên. Cookie phiên dùng `HttpOnly`, `SameSite=Lax` và thêm `Secure` qua HTTPS. Máy chủ kiểm tra tài khoản và vai trò khi nhận yêu cầu. Người quản trị ổ đĩa vẫn có thể đọc nội dung phiếu và dữ liệu thô trong `portal-state.json` hoặc SQLite, vì vậy cần kiểm soát quyền vào máy chủ và volume.
 2. Bộ lọc khử dữ liệu định danh (PII scrubbing) bằng biểu thức chính quy trước khi gửi sang LLM hoạt động theo quy tắc heuristic. Công cụ này giúp giảm rủi ro rò rỉ số điện thoại, email hoặc mã nhân viên, nhưng không đảm bảo che kín 100% dữ liệu cá nhân viết dưới dạng văn bản tự do.
 3. Bảng đối chiếu ISO/IEC 27001, GDPR, OWASP ASVS và EU AI Act trong màn hình Quản trị IT chỉ mang tính tham chiếu kiểm soát kỹ thuật, không phải chứng nhận tuân thủ chính thức.
+4. Tra cứu phiếu ẩn danh qua Portal cần phiên đăng nhập, mã phiếu và khóa tra cứu riêng. Máy chủ chỉ lưu bản băm của khóa. Người gửi có thể cấp lại khóa nếu hệ thống xác nhận được tài khoản sở hữu phiếu. Khóa cũ hết hiệu lực ngay khi cấp lại. Phiếu cũ thiếu thông tin xác nhận chủ sở hữu vẫn do HR có thẩm quyền xử lý.
 
 ## 7. Danh sách kiểm tra trước khi bàn giao (không bàn giao khóa cá nhân)
 
@@ -105,7 +120,7 @@ Trước khi đóng gói mã nguồn hoặc triển khai vào môi trường doa
 
 - [ ] Không bàn giao tệp `.env` cá nhân trong `apps/crema-rag/`, `apps/portal/` hoặc thư mục gốc.
 - [ ] Không chứa khóa cá nhân `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` trong mã nguồn, lịch sử cấu hình hay tài liệu.
-- [ ] Không dùng lại các giá trị thử nghiệm của `PORTAL_SESSION_SECRET`, `CREMA_HR_API_KEY`, `HR_API_KEY`, `ADMIN_API_KEY`, `PORTAL_HR_PASSWORD`; bộ phận IT của iLD tự sinh chuỗi ngẫu nhiên mới bằng công cụ quản trị bí mật doanh nghiệp.
+- [ ] Dùng khóa riêng của môi trường cho `CREMA_HR_API_KEY`, `HR_API_KEY` và `ADMIN_API_KEY`. Cấp mật khẩu cá nhân cho các tài khoản cần truy cập.
 - [ ] Không chuyển giao thư mục dữ liệu thử nghiệm cục bộ (`apps/portal/.portal-data/`, `apps/crema-rag/data/crema_backlog.db`).
 - [ ] Đã kiểm tra cổng kiểm định `python scripts/audit/run_all_gates.py --wave all --browser` ở chế độ sạch không có `.env` và khóa thật.
 - [ ] Đã gắn Persistent Volume cho `PORTAL_DATA_DIR` (hoặc chuyển sang PostgreSQL) và xác nhận giữ được trạng thái sau khi khởi động lại dịch vụ.

@@ -154,6 +154,9 @@ def main() -> int:
         run_gate("W0", "test_server_rbac.mjs", ["node", "--test", str(AUDIT / "test_server_rbac.mjs")])
     )
     results.append(
+        run_gate("W0", "test_portal_auth.mjs", ["node", "--test", str(AUDIT / "test_portal_auth.mjs")])
+    )
+    results.append(
         run_gate(
             "W0",
             "verify_approval_consistency.mjs",
@@ -200,6 +203,7 @@ def main() -> int:
             suites = list(BROWSER_SUITES) + [
                 s for s in OPTIONAL_WAVE2_BROWSER_SUITES if (ROOT / AUDIT / s).is_file()
             ]
+            suites.append("verify_individual_access_ui.py")
             for suite in suites:
                 extra_args = ["1280", "1024", "768", "390"] if suite == "verify_recruitment_e2e.py" else []
                 results.append(

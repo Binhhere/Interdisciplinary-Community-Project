@@ -31,11 +31,6 @@
     return SERVER_TICKET_ID_RE.test(String(t.id || ''));
   }
 
-  function ticketLookupQuery(t, token = state.ticketToken) {
-    if (!t?.anonymous || !token) return '';
-    return `?lookup=${encodeURIComponent(String(token).trim().toUpperCase())}`;
-  }
-
   async function ticketApiRequest(subPath, { method = 'GET', body = undefined } = {}, retried = false) {
     if (!hasHttpPortalOrigin()) return { unavailable: true };
     try {
@@ -118,6 +113,7 @@
       existing.title = srvTicket.title || existing.title;
       existing.body = srvTicket.body !== undefined ? srvTicket.body : existing.body;
       existing.anonymous = isAnon;
+      existing.viewerScope = srvTicket.viewerScope || existing.viewerScope || null;
       existing.creator = isAnon ? null : (srvTicket.creator !== undefined ? srvTicket.creator : existing.creator);
       existing.ticketType = ['request', 'complaint', 'report'].includes(srvTicket.ticketType) ? srvTicket.ticketType : existing.ticketType;
       existing.serviceType = ['payroll', 'insurance', 'document', 'interdept', 'complaint', 'report'].includes(srvTicket.serviceType) ? srvTicket.serviceType : existing.serviceType;
@@ -177,6 +173,7 @@
       serviceMeta: srvTicket.serviceMeta || null,
       creator: isAnon ? null : (srvTicket.creator || null),
       anonymous: isAnon,
+      viewerScope: srvTicket.viewerScope || null,
       anonymousRecipient: isAnon ? (srvTicket.anonymousRecipient || 'HR_MANAGER') : null,
       primaryDept,
       supportingDepts,
@@ -236,8 +233,7 @@
     ticketSyncState.fetchedForUser = u.id;
     ticketSyncState.needsRefresh = false;
 
-    const lookupQ = state.ticketToken ? `?lookup=${encodeURIComponent(state.ticketToken)}` : '';
-    return ticketApiRequest(`/tickets${lookupQ}`, { method: 'GET' })
+    return ticketApiRequest('/tickets', { method: 'GET' })
       .then(res => {
         if (state.userId !== u.id) return null;
         if (res.unavailable || !res.ok || !Array.isArray(res.data)) return null;
@@ -249,13 +245,13 @@
         }
         // Remove stale server-backed tickets that this user is no longer authorized to see
         if (Array.isArray(db?.tickets)) {
-          const activeToken = state.ticketToken ? String(state.ticketToken).trim().toUpperCase() : null;
           db.tickets = db.tickets.filter(t => {
             if (!t) return false;
             const looksServer = t.serverBacked === true || SERVER_TICKET_ID_RE.test(String(t.id || ''));
             if (!looksServer) return true;
             if (returnedIds.has(t.id)) return true;
-            if (t.anonymous && activeToken && t.code === activeToken) return true;
+            if (state.route === 'ticket' && state.routeParam === t.id &&
+              (t.viewerScope === 'owner' || hasTicketLookupProof(t))) return true;
             return false;
           });
         }
@@ -294,10 +290,15 @@
     if (ticketSyncState.detailLoadingKey === key) return Promise.resolve(null);
     ticketSyncState.detailLoadingKey = key;
 
-    const query = normToken ? `?lookup=${encodeURIComponent(normToken)}` : '';
-    return ticketApiRequest(`/tickets/${encodeURIComponent(idOrCode)}${query}`, { method: 'GET' })
+    const requestEpoch = epoch;
+    const lookupKey = state.ticketLookupCode === normToken ? state.ticketLookupKey : null;
+    const request = lookupKey
+      ? ticketApiRequest(`/tickets/${encodeURIComponent(idOrCode)}/lookup`, { method: 'POST', body: { lookupKey } })
+      : ticketApiRequest(`/tickets/${encodeURIComponent(idOrCode)}`, { method: 'GET' });
+    return request
       .then(res => {
-        if (state.userId !== u.id) return null;
+        if (epoch !== requestEpoch || state.userId !== u.id ||
+            (lookupKey && (state.ticketLookupCode !== normToken || state.ticketLookupKey !== lookupKey))) return null;
         if (res.unavailable) {
           ticketSyncState.failedDetailKey = key;
           const localExists = db?.tickets?.some(x => x.id === idOrCode || x.code === String(idOrCode).toUpperCase());
@@ -343,31 +344,30 @@
   }
 
   async function patchServerTicket(t, patchBody, { onSuccess = null, successToast = '', form = null } = {}) {
-    if (!t || !isServerBackedTicket(t)) return { localFallback: true };
+    if (!t || !isServerBackedTicket(t)) return { ok: false, unavailable: true };
     if (ticketSyncState.mutatingId === t.id) return { busy: true };
     ticketSyncState.mutatingId = t.id;
     try {
-      const token = t.anonymous ? state.ticketToken : null;
-      const query = ticketLookupQuery(t, token);
-      const bodyWithLookup = token ? { ...patchBody, lookupCode: token } : patchBody;
-      const res = await ticketApiRequest(`/tickets/${encodeURIComponent(t.id)}${query}`, {
+      const res = await ticketApiRequest(`/tickets/${encodeURIComponent(t.id)}`, {
         method: 'PATCH',
-        body: bodyWithLookup
+        body: patchBody
       });
       if (res.unavailable) {
-        return { localFallback: true };
+        if (form) formError(form, S.common.error);
+        toast(S.common.error, true);
+        return { ok: false, unavailable: true };
       }
       if (!res.ok || !res.data) {
         const msg = res.error || (res.status === 403 ? S.common.denied : S.common.error);
         if (form) formError(form, msg);
         toast(msg, true);
-        if (res.status === 409) hydrateTicketDetailFromServer(t.id, token);
+        if (res.status === 409) hydrateTicketDetailFromServer(t.id);
         return { ok: false, res };
       }
       const merged = mergeServerTicketIntoDb(res.data);
       const u = currentUser();
       if (u && merged) {
-        const normToken = merged.anonymous && token ? String(token).trim().toUpperCase() : '';
+        const normToken = merged.anonymous && state.ticketToken ? String(state.ticketToken).trim().toUpperCase() : '';
         ticketSyncState.detailSyncedKey = `${u.id}:${merged.id}:${normToken}`;
         ticketSyncState.needsRefresh = true;
       }
@@ -386,18 +386,18 @@
       return Promise.resolve(false);
     }
     const local = db?.tickets?.find(t => t.code === normalized);
-    if (!hasHttpPortalOrigin() || (ticketSyncState.apiAvailable === false && local)) {
+    if (typeof isPortalStaticDemo === 'function' && isPortalStaticDemo() && local && !isServerBackedTicket(local)) {
       if (local && canReadTicket(local, currentUser(), normalized)) {
-        openTicket(local.id, local.anonymous ? normalized : null);
+        openTicket(local.id);
         return Promise.resolve(true);
       }
       toast(S.tickets.invalidCode, true);
       return Promise.resolve(false);
     }
-    return ticketApiRequest(`/tickets/${encodeURIComponent(normalized)}?lookup=${encodeURIComponent(normalized)}`, { method: 'GET' })
+    return ticketApiRequest(`/tickets/${encodeURIComponent(normalized)}`, { method: 'GET' })
       .then(res => {
         if (res.unavailable) {
-          if (local && canReadTicket(local, currentUser(), normalized)) {
+          if (typeof isPortalStaticDemo === 'function' && isPortalStaticDemo() && local && canReadTicket(local, currentUser(), normalized)) {
             openTicket(local.id, local.anonymous ? normalized : null);
             return true;
           }
@@ -405,7 +405,13 @@
           return false;
         }
         if (!res.ok || !res.data) {
-          if (res.status === 404 && local && !isServerBackedTicket(local) && canReadTicket(local, currentUser(), normalized)) {
+          if (res.status === 403 && currentUser()) {
+            state.lookupPrefillCode = normalized;
+            go('ticket-lookup');
+            toast(tr('Nhập khóa tra cứu bảo mật để mở phiếu.', 'Enter the private lookup key to open this ticket.'));
+            return false;
+          }
+          if (res.status === 404 && typeof isPortalStaticDemo === 'function' && isPortalStaticDemo() && local && !isServerBackedTicket(local) && canReadTicket(local, currentUser(), normalized)) {
             openTicket(local.id, local.anonymous ? normalized : null);
             return true;
           }
@@ -418,12 +424,15 @@
           return false;
         }
         persist();
-        openTicket(merged.id, merged.anonymous ? merged.code : null);
+        openTicket(merged.id);
         return true;
       });
   }
 
-  function openLookup() { go('ticket-lookup'); }
+  function openLookup(code = null) {
+    state.lookupPrefillCode = code ? String(code).trim().toUpperCase() : null;
+    go('ticket-lookup');
+  }
 
   function lookupTicket(code, form = null) {
     const normalized = String(code).trim().toUpperCase();
@@ -432,7 +441,7 @@
       return false;
     }
     const local = db?.tickets.find(t => t.code === normalized) || null;
-    if (local && !isServerBackedTicket(local) && ticketSyncState.apiAvailable === false) {
+    if (typeof isPortalStaticDemo === 'function' && isPortalStaticDemo() && local && !isServerBackedTicket(local)) {
       if (canReadTicket(local, currentUser(), normalized)) {
         openTicket(local.id, normalized);
         return true;
@@ -441,12 +450,35 @@
       return false;
     }
     if (hasHttpPortalOrigin() && ticketSyncState.apiAvailable !== false) {
-      openLinkedTicketByCode(normalized).then(ok => {
-        if (!ok && form) formError(form, S.tickets.invalidCode);
-      });
-      return true;
+      const lookupKey = String(form?.querySelector('#lookup-key')?.value || '').trim();
+      const requestEpoch = epoch;
+      const requestUserId = state.userId;
+      const requestRoute = state.route;
+      const request = lookupKey
+        ? ticketApiRequest(`/tickets/${encodeURIComponent(normalized)}/lookup`, { method: 'POST', body: { lookupKey } })
+        : ticketApiRequest(`/tickets/${encodeURIComponent(normalized)}`, { method: 'GET' });
+      return request
+        .then(res => {
+          if (requestEpoch !== epoch || state.userId !== requestUserId || state.route !== requestRoute || (form && !form.isConnected)) return false;
+          if (!res.ok || !res.data) {
+            const message = res.error || S.tickets.invalidCode;
+            if (form) formError(form, message); else toast(message, true);
+            return false;
+          }
+          const merged = mergeServerTicketIntoDb(res.data);
+          if (!merged) {
+            if (form) formError(form, S.tickets.invalidCode); else toast(S.tickets.invalidCode, true);
+            return false;
+          }
+          state.ticketToken = lookupKey ? normalized : null;
+          state.ticketLookupKey = lookupKey || null;
+          state.ticketLookupCode = lookupKey ? normalized : null;
+          state.ticketDetailTab = 'public';
+          openTicket(merged.id, normalized);
+          return true;
+        });
     }
-    if (local && canReadTicket(local, currentUser(), normalized)) {
+    if (typeof isPortalStaticDemo === 'function' && isPortalStaticDemo() && local && canReadTicket(local, currentUser(), normalized)) {
       openTicket(local.id, normalized);
       return true;
     }
@@ -596,16 +628,15 @@
     if (!validText(text, 1, 4000)) return formError(form, S.common.required);
     const sender = isTicketSender(t, u, state.ticketToken);
     if (isServerBackedTicket(t)) {
-      const token = t.anonymous ? state.ticketToken : null;
-      const query = ticketLookupQuery(t, token);
-      const payload = token ? { text, lookupCode: token } : { text };
-      ticketApiRequest(`/tickets/${encodeURIComponent(t.id)}/reply${query}`, { method: 'POST', body: payload })
+      const requestEpoch = epoch;
+      const lookupKey = t.anonymous && t.viewerScope === 'lookup' ? state.ticketLookupKey : undefined;
+      const payload = lookupKey ? { text, lookupKey } : { text };
+      ticketApiRequest(`/tickets/${encodeURIComponent(t.id)}/reply`, { method: 'POST', body: payload })
         .then(res => {
+          if (epoch !== requestEpoch || !form.isConnected) return;
           if (res.unavailable) {
-            t.messages.push({ id: uid('M'), sender: t.anonymous && sender ? null : u.id, text, date: ENV.businessDate });
-            notify(sender ? t.assignee : t.creator, fmt(S.notifications.reply, { code: t.code }), 'tickets', t.id, 'ticket');
-            refreshTicket(t, S.tickets.replied);
-            playSound();
+            formError(form, S.common.error);
+            toast(S.common.error, true);
             return;
           }
           if (!res.ok || !res.data) {
@@ -751,6 +782,49 @@
     const control = event.target.closest?.('[data-action]');
     if (!control || control.disabled) return;
     const action = control.dataset.action;
+    if (action === 'copy-ticket-lookup-key') {
+      if (state.ticketLookupKey && navigator.clipboard?.writeText) navigator.clipboard.writeText(state.ticketLookupKey).then(() => toast(S.common.copied)).catch(() => toast(S.common.error, true));
+      else toast(S.common.error, true);
+      return;
+    }
+    if (action === 'ticket-lookup-renew') {
+      const lookupForm = control.closest('#lookup-form');
+      const code = String(lookupForm?.querySelector('#lookup-code')?.value || '').trim().toUpperCase();
+      const targetId = lookupForm ? code : control.dataset.id;
+      if (!targetId || (lookupForm && !/^HR-\d{4}$/.test(targetId))) return toast(S.tickets.invalidCode, true);
+      const detailTicket = lookupForm ? null : db?.tickets.find(ticket => ticket.id === targetId);
+      const proofCode = lookupForm ? code : detailTicket?.code;
+      const requestEpoch = epoch;
+      const requestUserId = state.userId;
+      const requestRoute = state.route;
+      const requestRouteParam = state.routeParam;
+      control.disabled = true;
+      ticketApiRequest(`/tickets/${encodeURIComponent(targetId)}/lookup-key`, { method: 'POST', body: {} }).then(res => {
+        if (requestEpoch !== epoch || state.userId !== requestUserId || state.route !== requestRoute || state.routeParam !== requestRouteParam || !control.isConnected) return;
+        if (!res.ok || !res.data?.lookupKey || !proofCode) return toast(res.error || S.common.error, true);
+        state.ticketLookupKey = res.data.lookupKey;
+        state.ticketLookupCode = proofCode;
+        state.ticketLookupNoticeId = targetId;
+        if (lookupForm) {
+          const result = document.createElement('div');
+          result.id = 'ticket-lookup-receipt';
+          result.className = 'notice success stack-sm mt12';
+          result.setAttribute('role', 'status');
+          result.innerHTML = `<strong>${esc(tr('Mã tra cứu mới', 'New lookup key'))}</strong><input id="ticket-lookup-key-value" class="num" type="text" value="${esc(state.ticketLookupKey)}" aria-label="${esc(tr('Mã tra cứu bảo mật', 'Private lookup key'))}" readonly autocomplete="off"><button type="button" class="btn ghost" data-action="copy-ticket-lookup-key">${icon('copy','sm')}${esc(S.common.copy)}</button>`;
+          lookupForm.after(result);
+          lookupForm.querySelector('#lookup-key').value = state.ticketLookupKey;
+          lookupTicket(targetId, lookupForm);
+          return;
+        }
+        toast(tr('Đã cấp mã tra cứu mới. Mã cũ không còn hiệu lực.', 'A new lookup key was issued. The previous key is no longer valid.'));
+        renderPage(true);
+      }).catch(() => {
+        if (requestEpoch === epoch && state.userId === requestUserId && control.isConnected) toast(S.common.error, true);
+      }).finally(() => {
+        if (control.isConnected) control.disabled = false;
+      });
+      return;
+    }
     if (!['complete-triage', 'receive-ticket', 'pause-sla', 'resume-sla', 'claim-ticket', 'dept-receive-ticket'].includes(action)) return;
     const id = control.dataset.id;
     const t = db?.tickets?.find(x => x.id === id);

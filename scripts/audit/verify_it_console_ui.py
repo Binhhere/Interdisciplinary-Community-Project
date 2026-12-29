@@ -63,6 +63,7 @@ def start_server(data_dir: str) -> tuple[subprocess.Popen, str]:
         "RAILWAY_PROJECT_ID": "",
         "PORTAL_HR_PASSWORD": "",
         "PORTAL_SESSION_SECRET": "wave2-it-console-secret",
+        "PORTAL_DEMO_AUTH": "1",
         "PORTAL_DATA_DIR": data_dir,
         "PORTAL_DISABLE_RATE_LIMIT": "1",
         "CREMA_BACKEND_URL": "http://127.0.0.1:1",

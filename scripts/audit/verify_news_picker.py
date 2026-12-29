@@ -231,13 +231,13 @@ if __name__ == '__main__':
                     page.set_default_timeout(5500)
                     page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
                     try:
-                        page.goto(base+'index.html', wait_until='domcontentloaded', timeout=20000)
+                        page.goto(base+'index.html?demo=1', wait_until='domcontentloaded', timeout=20000)
                         check(page,width,lang,tone)
                     finally:
                         page.close()
                 page = browser.new_page(viewport={'width':390,'height':430}, has_touch=True, reduced_motion='reduce')
                 page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
-                page.goto(base+'index.html', wait_until='domcontentloaded', timeout=20000)
+                page.goto(base+'index.html?demo=1', wait_until='domcontentloaded', timeout=20000)
                 check_short_viewport_and_fallback(page)
                 page.close()
         finally:

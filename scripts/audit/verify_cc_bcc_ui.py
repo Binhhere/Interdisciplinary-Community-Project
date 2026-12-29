@@ -63,6 +63,7 @@ def start_server(data_dir: str) -> tuple[subprocess.Popen, str]:
         "RAILWAY_PROJECT_ID": "",
         "PORTAL_HR_PASSWORD": "",
         "PORTAL_SESSION_SECRET": "wave2-cc-bcc-secret",
+        "PORTAL_DEMO_AUTH": "1",
         "PORTAL_DATA_DIR": data_dir,
         "PORTAL_DISABLE_RATE_LIMIT": "1",
         "CREMA_BACKEND_URL": "http://127.0.0.1:1",
@@ -121,8 +122,11 @@ def login(page, base: str, uid: str, theme: str) -> None:
         page.evaluate("document.querySelector('#login-form').requestSubmit()")
         page.wait_for_function("id => state.userId === id", arg=uid, timeout=10000)
     else:
-        # Non-core accounts (e.g., ILD-006 Dept Manager, ILD-007 Engineer) authenticate via completeLogin + real server cookie
-        page.evaluate("id => { if (!db) db = makeSeed(); completeLogin(id, false, ''); }", uid)
+        # Personas outside the demo picker sign in through the local demo session endpoint.
+        response = page.request.post(base + "api/portal-auth/session", data={"userId": uid})
+        if not response.ok:
+            raise AssertionError(f"could not establish demo session for {uid}: {response.status}")
+        page.reload(wait_until="domcontentloaded")
         page.wait_for_function("id => state.userId === id", arg=uid, timeout=10000)
     for _ in range(60):
         sess = page.evaluate("""async () => {
@@ -349,7 +353,11 @@ def verify_raw_cc_bcc_projection(browser, base: str, tag: str) -> None:
             }),
             headers={"Content-Type": "application/json"},
         )
-        check(anon_t.status == 201 and anon_t.json().get("cc") == [], f"{tag}: anonymous ticket strips cc=[] on server")
+        if not check(anon_t.status == 201, f"{tag}: anonymous ticket created ({anon_t.status})"):
+            return
+        code = anon_t.json()["code"]
+        hr_ticket = sessions["ILD-003"].request.get(base + f"api/portal/tickets/{code}")
+        check(hr_ticket.ok and hr_ticket.json().get("cc") == [], f"{tag}: anonymous ticket strips cc=[] on server")
     finally:
         for ctx in sessions.values():
             ctx.close()

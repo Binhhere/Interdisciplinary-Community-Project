@@ -24,7 +24,7 @@ def verify(page, base, width, lang, theme):
     page.set_default_timeout(5000)
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
-    page.goto(base, wait_until='domcontentloaded')
+    page.goto(base + '?demo=1', wait_until='domcontentloaded')
     login(page, 'engineer', lang, theme)
     if width==1414:
         page.evaluate("""() => {
@@ -60,7 +60,7 @@ def verify(page, base, width, lang, theme):
             dest.mkdir(exist_ok=True,parents=True)
             page.screenshot(path=str(dest/f'engineer-{width}-{lang}-{theme}-phone.jpg'),animations='disabled')
         links.first.click()
-        page.wait_for_url('**/#ticket/'+listed[0])
+        page.wait_for_url(lambda url: url.endswith('#ticket/' + listed[0]))
     else:
         root = page.locator(ROOT)
         expect(root).to_be_visible()
@@ -127,26 +127,26 @@ def verify(page, base, width, lang, theme):
         expect(panel).to_be_visible()
         expect(combined).to_be_hidden()
         panel.locator('[data-action=open-ticket]').first.click()
-        page.wait_for_url('**/#ticket/'+ids[0])
+        page.wait_for_url(lambda url: url.endswith('#ticket/' + ids[0]))
         page.evaluate("go('home')")
         expect(root).to_be_visible()
         root.locator('label[for=overview-topic-1]').click()
         expect(combined).to_be_visible()
         combined.locator('[data-route=news]').click()
-        page.wait_for_url('**/#news')
-        page.goto(base+'#plant-telemetry',wait_until='domcontentloaded')
+        page.wait_for_url(lambda url: url.endswith('#news'))
+        page.goto(base+'?demo=1#plant-telemetry',wait_until='domcontentloaded')
         expect(root).to_be_visible()
         expect(page.locator('.plant-telemetry-modal-body')).to_have_count(0)
         root.locator('label[for=overview-topic-1]').click()
         combined.locator('[data-route=recognition]').click()
-        page.wait_for_url('**/#recognition')
+        page.wait_for_url(lambda url: url.endswith('#recognition'))
         expect(page.locator('.wall-jar-progress')).to_have_attribute('value',str(jar_count))
     assert not errors, errors
     print(width,lang,theme,'grouped phone Overview, separate ticket/news links' if mobile else 'two desktop tabs, original tickets/shortcuts, links and keyboard', 'PASS', flush=True)
 
 
 def check_manager(page,base):
-    page.goto(base,wait_until='domcontentloaded')
+    page.goto(base+'?demo=1',wait_until='domcontentloaded')
     login(page,'manager','vi','light')
     page.evaluate("go('home')")
     manager=page.locator('.dashboard-hr_manager.overview-topics')
@@ -158,7 +158,7 @@ def check_manager(page,base):
 
 
 def check_hr_priorities(page, base, role, mobile):
-    page.goto(base,wait_until='domcontentloaded')
+    page.goto(base+'?demo=1',wait_until='domcontentloaded')
     page.wait_for_selector('#login-form',state='attached')
     ident=page.evaluate("""role=>[...document.querySelector('#login-username').options]
       .map(o=>o.value).find(id=>id&&hasRole(person(id),role))""",role)
@@ -201,7 +201,7 @@ def check_hr_priorities(page, base, role, mobile):
 
 
 def check_director(page, base, width, theme):
-    page.goto(base,wait_until='domcontentloaded')
+    page.goto(base+'?demo=1',wait_until='domcontentloaded')
     page.wait_for_selector('#login-form',state='attached')
     ident=page.evaluate("""()=>[...document.querySelector('#login-username').options]
       .map(o=>o.value).find(id=>id&&hasRole(person(id),'GENERAL_DIRECTOR'))""")
@@ -226,11 +226,11 @@ def check_director(page, base, width, theme):
     expect(root.locator('.overview-panel-1 [data-route=recruitment]')).to_be_visible()
     root.locator('label[for=overview-topic-0]').click()
     panel.locator('[data-action=home-primary]').click()
-    page.wait_for_url('**/#news')
+    page.wait_for_url(lambda url: url.endswith('#news'))
     page.wait_for_function("state.newsView==='pending'")
     page.evaluate("go('home')")
     panel.locator('[data-action=open-recognition-pending]').click()
-    page.wait_for_url('**/#recognition')
+    page.wait_for_url(lambda url: url.endswith('#recognition'))
     page.wait_for_function("state.recognitionTab==='pending'")
     print(width,theme,'Director combined tab, metrics, recruitment and both pending links PASS',flush=True)
 

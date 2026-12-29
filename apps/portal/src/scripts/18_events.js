@@ -29,6 +29,10 @@ function resetKioskTimer() {
   }
   function enableKiosk() {
     state.kiosk = true;
+    if (!isPortalStaticDemo()) {
+      finishLogout();
+      return;
+    }
     state.rememberAfterChange = false;
     clearAppStorage();
     state.draft = null;
@@ -333,17 +337,19 @@ function resetKioskTimer() {
     if (scope === 'ticket') return lookupTicket(value, form);
     const username = String(value).trim().replace(/^ILD:/i, '');
     if (!db) db = makeSeed();
-    const u = db.people.find(p => p.username === username);
-    if (!u) {
+    const demo = isPortalStaticDemo() || portalDemoAuth;
+    const u = demo ? db.people.find(p => p.username === username) : null;
+    if ((demo && !u) || !username || username.length > 100) {
       if (form) formError(form, S.qr.invalid);
       else toast(S.qr.invalid, true);
       return false;
     }
     stopCamera();
     closeModal(true);
-    state.loginAccount = u.id;
+    state.loginAccount = u?.id || null;
     state.standby = false;
     renderLogin();
+    if (!demo) $('#login-username').value = username;
     document.querySelector('#login-password')?.focus();
     return true;
   }
@@ -557,39 +563,6 @@ function resetKioskTimer() {
           persist();
           toast(tr('Đã khôi phục dữ liệu mặc định', 'Default data restored'));
           go('home');
-        }
-        break;
-      }
-            case 'reset-user-password': {
-        const target = person(id);
-        if (!target) return;
-        const ok = await confirmDialog({
-          title: tr('Đặt lại mật khẩu', 'Reset password'),
-          message: tr(`Bạn có chắc muốn đặt lại mật khẩu mặc định (iLD@2026) cho ${target.name} (${target.id})? Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập tới.`, `Reset default password (iLD@2026) for ${tx(target.name)} (${target.id})? They will be prompted to change it on next sign-in.`),
-          confirmText: tr('Đặt lại mật khẩu', 'Reset password'),
-          cancelText: S.common.cancel
-        });
-        if (ok) {
-          target.mustChange = true;
-          persist();
-          renderPage(true);
-          toast(tr(`Đã đặt lại mật khẩu cho ${target.name}`, `Password reset for ${tx(target.name)}`));
-        }
-        break;
-      }
-      case 'reset-password-flag': {
-        const ok = await confirmDialog({
-          title: tr('Yêu cầu đổi mật khẩu toàn bộ', 'Force password reset for all'),
-          message: tr('Thao tác này sẽ yêu cầu TẤT CẢ nhân viên phải đổi mật khẩu trong lần đăng nhập kế tiếp. Bạn có chắc chắn không?', 'All personnel will be required to change their password on next sign-in. Continue?'),
-          confirmText: tr('Xác nhận toàn bộ', 'Confirm all'),
-          cancelText: S.common.cancel,
-          danger: true
-        });
-        if (ok) {
-          db.people.forEach(p => { if (p.username) p.mustChange = true; });
-          persist();
-          renderPage(true);
-          toast(tr('Đã bật cờ yêu cầu đổi mật khẩu cho toàn bộ tài khoản', 'Password-change flag enabled for all accounts'));
         }
         break;
       }
@@ -869,7 +842,6 @@ function resetKioskTimer() {
       case 'account':openAccount();break;
       case 'change-password':openPassword();break;
       case 'provision':openProvision();break;
-      case 'reset-password-flag':resetPasswordFlag();break;
       case 'kiosk':toggleKiosk();break;
       case 'confirm-kiosk':enableKiosk();break;
       case 'rest-lock':triggerRestLock();break;
@@ -2250,7 +2222,7 @@ function resetKioskTimer() {
     const p = ALL_ROUTES.includes(parsed.route) ? parsed : { route: 'home', param: null };
     const guestAllowed = ['settings','privacy','forgot'].includes(p.route);
     if (!currentUser() && !guestAllowed) {
-      state.standby ? renderStandby() : renderLogin();
+      renderLogin();
       return;
     }
     const prevRoute = state.route;
@@ -2258,6 +2230,7 @@ function resetKioskTimer() {
     if (prevRoute && prevRoute !== p.route && typeof captureLeavingRouteSnapshot === 'function') {
       captureLeavingRouteSnapshot(prevRoute, dirHint);
     }
+    retainTicketProofForRoute(p.route, p.param);
     state._navDir = dirHint;
     state.route = p.route;
     state.routeParam = p.param;
@@ -2293,8 +2266,9 @@ function resetKioskTimer() {
   }
   let _portalStateSyncPromise = null;
   function syncPortalServerState(force = false) {
-    if (!isPortalHttpMode() || !ENV?.portalApiBase) return Promise.resolve(null);
+    if (!isPortalHttpMode() || isPortalStaticDemo() || !currentUser() || !ENV?.portalApiBase) return Promise.resolve(null);
     if (_portalStateSyncPromise && !force) return _portalStateSyncPromise;
+    const sessionEpoch = epoch;
     const req = fetch(`${ENV.portalApiBase}/state`, {
       method: 'GET',
       credentials: 'same-origin',
@@ -2302,7 +2276,7 @@ function resetKioskTimer() {
     })
       .then(res => (res.ok ? res.json().catch(() => null) : null))
       .then(data => {
-        if (!data || typeof data !== 'object') return null;
+        if (!data || typeof data !== 'object' || epoch !== sessionEpoch) return null;
         state.serverState = {
           ...(state.serverState || {}),
           ...data,
@@ -2329,19 +2303,6 @@ function resetKioskTimer() {
   }
   if (typeof window !== 'undefined') window.syncPortalServerState = syncPortalServerState;
 
-  if (typeof syncPortalAuthSession === 'function') {
-    const _baseSyncPortalAuthSession = syncPortalAuthSession;
-    syncPortalAuthSession = function (userObj, password = '') {
-      const req = _baseSyncPortalAuthSession(userObj, password);
-      if (req && typeof req.then === 'function') {
-        return req.then(res => {
-          if (res && isPortalHttpMode()) syncPortalServerState(true);
-          return res;
-        });
-      }
-      return req;
-    };
-  }
   if (typeof clearPortalAuthSession === 'function') {
     const _baseClearPortalAuthSession = clearPortalAuthSession;
     clearPortalAuthSession = function () {

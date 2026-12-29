@@ -625,7 +625,7 @@
           await loadItConsoleData(true);
           return;
         }
-        const okMsg = t(`Đã đặt cờ yêu cầu đổi mật khẩu cho ${targetId}.`, `Password reset flag set for ${targetId}.`);
+        const okMsg = t(`Đã thu hồi mật khẩu của ${targetId}. IT cần cấp lại mật khẩu.`, `Password revoked for ${targetId}. IT must reissue a password.`);
         itConsoleState.userActionFeedback = { tone: 'success', text: okMsg };
         toast(okMsg);
         await loadItConsoleData(true);

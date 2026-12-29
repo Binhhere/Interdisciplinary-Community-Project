@@ -94,7 +94,8 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
         RAILWAY_PROJECT_ID: "",
         PORTAL_HR_PASSWORD: "",
         PORTAL_SESSION_SECRET: "local-rbac-test-secret",
-        PORTAL_DATA_DIR: tempDir,
+        PORTAL_DEMO_AUTH: "1",
+        PORTAL_DATA_DIR: path.join(tempDir, "data"),
         PORTAL_DISABLE_RATE_LIMIT: "1",
         CREMA_BACKEND_URL: "http://127.0.0.1:1",
       },
@@ -501,14 +502,15 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
     assert.equal(createdCodes.size, 10, "All 10 concurrent writes must produce distinct ticket codes");
 
     // Verify clean atomic JSON persistence on disk
-    const stateFilePath = path.join(tempDir, "portal-state.json");
+    const demoDataDir = path.join(tempDir, "data", ".demo-auth");
+    const stateFilePath = path.join(demoDataDir, "portal-state.json");
     const persistedRaw = await fs.readFile(stateFilePath, "utf8");
     const persisted = JSON.parse(persistedRaw);
     const persistedIds = new Set((persisted.tickets || []).map((t) => t.id));
     for (const id of createdIds) {
       assert.ok(persistedIds.has(id), `Persisted portal-state.json missing ticket ${id}`);
     }
-    const dirEntries = await fs.readdir(tempDir);
+    const dirEntries = await fs.readdir(demoDataDir);
     assert.deepEqual(
       dirEntries.filter((f) => f.endsWith(".tmp")),
       [],
@@ -778,7 +780,7 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
     );
   });
 
-  test("(j) Anonymous ticket lookup-code scope, sensitive-role RBAC & audit privacy", async () => {
+  test("(j) Anonymous ticket capability lookup, owner reissue, sensitive-role RBAC & audit privacy", async () => {
     const secretTitle = "ANON_SECRET_TITLE_W2_991";
     const secretBody = "ANON_SECRET_BODY_W2_991 phản ánh bảo mật cần cô lập danh tính.";
     const secretReply = "ANON_SECRET_REPLY_W2_991 thông tin bổ sung từ người gửi ẩn danh.";
@@ -797,9 +799,12 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
     assert.equal(created.status, 201, `Anonymous create failed: ${created.status} ${created.rawText}`);
     const anonId = created.data.id;
     const anonCode = created.data.code;
+    const lookupKey = created.data.lookupKey;
+    assert.match(lookupKey, /^[A-Za-z0-9_-]{43}$/u, "Creation must return a random 256-bit lookup key once");
     assert.equal(created.data.anonymous, true);
     assert.equal(created.data.creator, null);
     assert.equal(Object.hasOwn(created.data, "lookupOwnerId"), false, "lookupOwnerId must never be exposed");
+    assert.equal(Object.hasOwn(created.data, "lookupKeyDigest"), false, "Key digest must never be exposed");
 
     // HR Handler (ILD-002, non-sensitive) MUST be forbidden from reading or mutating anonymous ticket
     const hrHandlerGet = await api(`/api/portal/tickets/${anonCode}`, { cookie: cookies["ILD-002"] });
@@ -812,34 +817,43 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
     assert.equal(hrHandlerPatch.status, 403);
     assert.equal(hrHandlerPatch.data?.code, "FORBIDDEN");
 
-    // Lookup-code caller (ILD-001): read + sender reply allowed
-    const lookupRead = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
-      cookie: cookies["ILD-001"],
+    const predictableCodeRead = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, { cookie: cookies["ILD-007"] });
+    assert.equal(predictableCodeRead.status, 403, "Public Ticket ID must not act as a lookup credential");
+    const invalidKeyRead = await api(`/api/portal/tickets/${anonCode}/lookup`, {
+      method: "POST", cookie: cookies["ILD-007"], body: { lookupKey: "A".repeat(43) },
+    });
+    assert.equal(invalidKeyRead.status, 403, "Invalid lookup key must not read the ticket");
+
+    // A different authenticated user with the separate bearer key can read and reply anonymously.
+    const lookupRead = await api(`/api/portal/tickets/${anonCode}/lookup`, {
+      method: "POST", cookie: cookies["ILD-007"], body: { lookupKey },
     });
     assert.equal(lookupRead.status, 200, `Lookup read failed: ${lookupRead.status} ${lookupRead.rawText}`);
     assert.equal(lookupRead.data.code, anonCode);
     assert.equal(Object.hasOwn(lookupRead.data, "lookupOwnerId"), false);
+    assert.equal(Object.hasOwn(lookupRead.data, "lookupKeyDigest"), false);
+    assert.equal(lookupRead.data.viewerScope, "lookup");
 
     const lookupReply = await api(`/api/portal/tickets/${anonCode}/reply`, {
       method: "POST",
-      cookie: cookies["ILD-001"],
-      body: { text: secretReply, lookupCode: anonCode },
+      cookie: cookies["ILD-007"],
+      body: { text: secretReply, lookupKey },
     });
     assert.equal(lookupReply.status, 200, `Lookup reply failed: ${lookupReply.status} ${lookupReply.rawText}`);
     assert.equal(lookupReply.data.senderId, null, "Anonymous sender reply must not leak senderId");
 
-    // Lookup-code caller MUST get 403 FORBIDDEN on workflow mutations
+    // A capability key grants read and reply access only.
     for (const forbiddenPatch of [
-      { assignee: "ILD-004", lookupCode: anonCode },
-      { status: "progress", lookupCode: anonCode },
-      { slaPaused: true, lookupCode: anonCode },
-      { primaryDept: "QA", lookupCode: anonCode },
-      { requestClose: true, closeRequested: true, lookupCode: anonCode },
+      { assignee: "ILD-004" },
+      { status: "progress" },
+      { slaPaused: true },
+      { primaryDept: "QA" },
+      { requestClose: true, closeRequested: true },
     ]) {
-      const denied = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
+      const denied = await api(`/api/portal/tickets/${anonCode}`, {
         method: "PATCH",
-        cookie: cookies["ILD-001"],
-        body: forbiddenPatch,
+        cookie: cookies["ILD-007"],
+        body: { ...forbiddenPatch, lookupKey },
       });
       assert.equal(
         denied.status,
@@ -886,20 +900,36 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
       assert.equal(staffRate.data?.code, "FORBIDDEN");
     }
 
-    // Different non-owner engineer (ILD-007) even with lookupCode CANNOT rate when lookupOwnerId is ILD-001
-    const wrongOwnerRate = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
+    // A lookup key cannot authorize ratings.
+    const wrongOwnerRate = await api(`/api/portal/tickets/${anonCode}`, {
       method: "PATCH",
       cookie: cookies["ILD-007"],
-      body: { rating: 4, lookupCode: anonCode },
+      body: { rating: 4, lookupKey },
     });
     assert.equal(wrongOwnerRate.status, 403, "Non-owner engineer with lookupCode must get 403 on CSAT");
     assert.equal(wrongOwnerRate.data?.code, "FORBIDDEN");
 
-    // True anonymous owner (ILD-001) WITH lookupCode CAN submit owner CSAT
-    const ownerRate = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
+    // The authenticated owner can request a replacement capability after losing the original.
+    const reissued = await api(`/api/portal/tickets/${anonCode}/lookup-key`, {
+      method: "POST", cookie: cookies["ILD-001"], body: {},
+    });
+    assert.equal(reissued.status, 200, `Owner key reissue failed: ${reissued.status} ${reissued.rawText}`);
+    assert.match(reissued.data.lookupKey, /^[A-Za-z0-9_-]{43}$/u);
+    assert.notEqual(reissued.data.lookupKey, lookupKey, "Reissue must rotate the lookup key");
+    const oldKeyAfterReissue = await api(`/api/portal/tickets/${anonCode}/lookup`, {
+      method: "POST", cookie: cookies["ILD-007"], body: { lookupKey },
+    });
+    assert.equal(oldKeyAfterReissue.status, 403, "Reissue must revoke the previous key");
+    const reissuedKeyRead = await api(`/api/portal/tickets/${anonCode}/lookup`, {
+      method: "POST", cookie: cookies["ILD-007"], body: { lookupKey: reissued.data.lookupKey },
+    });
+    assert.equal(reissuedKeyRead.status, 200);
+
+    // The authenticated owner can submit owner CSAT without using the bearer key.
+    const ownerRate = await api(`/api/portal/tickets/${anonCode}`, {
       method: "PATCH",
       cookie: cookies["ILD-001"],
-      body: { rating: 4, lookupCode: anonCode },
+      body: { rating: 4 },
     });
     assert.equal(ownerRate.status, 200, `Anonymous owner CSAT failed: ${ownerRate.status} ${ownerRate.rawText}`);
     assert.equal(ownerRate.data.rating, 4);

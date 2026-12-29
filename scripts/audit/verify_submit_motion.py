@@ -34,7 +34,11 @@ def submit(page, form_id, count_expr, target, reduced):
         expect(button).to_have_attribute('data-send-state','success')
         expect(button.locator('[data-send-icon=check]')).to_be_attached()
     try:
-        page.wait_for_url(target)
+        fragment = target.removeprefix("**/")
+        if fragment.endswith("*"):
+            page.wait_for_function("fragment => location.hash.startsWith(fragment)", arg=fragment[:-1])
+        else:
+            page.wait_for_function("fragment => location.hash === fragment", arg=fragment)
     except Exception:
         print('submit debug',form_id, reduced, page.url, page.evaluate(count_expr),
               page.evaluate("window.qaSendPhases"),
@@ -114,7 +118,7 @@ if __name__=='__main__':
                         page.set_default_timeout(6500)
                         errors=[]
                         page.on('pageerror',lambda err:errors.append(str(err)))
-                        page.goto(base,wait_until='domcontentloaded')
+                        page.goto(base+'?demo=1',wait_until='domcontentloaded')
                         login(page,'engineer','vi' if width>768 else 'en',theme)
                         page.evaluate("motion=>{Settings.data.motion=motion;Settings.applyTheme()}",'reduce' if reduced else 'full')
                         page.evaluate(TRACK)

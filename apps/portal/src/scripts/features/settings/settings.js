@@ -130,51 +130,160 @@ const Settings = {
 
   /* Helper kiểm tra hiệu lực quy chế */
 
-function syncPortalAuthSession(userObj, password = '') {
-    if (typeof fetch !== 'function' || !ENV?.portalAuthBase || !userObj) return Promise.resolve(null);
-    return fetch(`${ENV.portalAuthBase}/session`, {
-      method: 'POST',
+let portalDemoAuth = false;
+let portalLoginPending = false;
+let portalLogoutPending = null;
+
+function isPortalStaticDemo() {
+  if (typeof location === 'undefined' || typeof document === 'undefined') return false;
+  if (document.documentElement.dataset.portalRuntime === 'server') return false;
+  if (location.protocol === 'file:') return true;
+  return ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) &&
+    new URLSearchParams(location.search).get('demo') === '1';
+}
+
+async function portalAuthRequest(path, method, body) {
+  if (isPortalStaticDemo()) return null;
+  try {
+    const response = await fetch(ENV.portalAuthBase + path, {
+      method,
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: userObj.id, username: userObj.username, password: String(password || '') })
-    }).then(r => r.ok ? r.json().catch(() => null) : null).catch(() => null);
+      cache: 'no-store',
+      keepalive: method === 'DELETE',
+      signal: AbortSignal.timeout(10000),
+      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = response.headers.get('content-type')?.includes('application/json')
+      ? await response.json()
+      : null;
+    return { ok: response.ok, status: response.status, data };
+  } catch {
+    return null;
   }
-  function clearPortalAuthSession() {
-    if (typeof fetch !== 'function' || !ENV?.portalAuthBase) return Promise.resolve(null);
-    return fetch(`${ENV.portalAuthBase}/session`, {
-      method: 'DELETE',
-      credentials: 'same-origin'
-    }).catch(() => null);
+}
+
+async function syncPortalAuthSession(user) {
+  if (!portalDemoAuth || !user?.id) return null;
+  const result = await portalAuthRequest('/session', 'POST', { userId: user.id, sharedDevice: state.kiosk });
+  return result?.ok && result.data?.authenticated === true ? result.data : null;
+}
+
+function clearPortalAuthSession() {
+  return portalAuthRequest('/session', 'DELETE');
+}
+
+function completeLogin(session) {
+  if (!session?.userId) return false;
+  if (!db) db = makeSeed();
+  let user = person(session.userId);
+  if (!isPortalStaticDemo()) {
+    if (!session.role || !session.username) return false;
+    const identity = session.user || {};
+    if (!user) {
+      user = { id: session.userId, name: identity.name || session.username, settings: {} };
+      db.people.push(user);
+    }
+    Object.assign(user, identity, {
+      id: session.userId, role: session.role, username: session.username, mustChange: false
+    });
+    clearSession();
   }
+  if (!user?.username) return false;
+  epoch++;
+  state.loginAccount = user.id;
+  state.userId = user.id;
+  state.pendingUserId = null;
+  state.standby = false;
+  state.chatBusy = false;
+  const route = parseRoute(location.hash);
+  state.route = ALL_ROUTES.includes(route.route) ? route.route : 'home';
+  state.routeParam = route.param;
+  if (isPortalStaticDemo() && !state.kiosk) writeSession({ userId: user.id }, state);
+  renderShell();
+  resetKioskTimer();
+  resetRestLockTimer();
+  if (!isPortalStaticDemo()) syncPortalServerState(true);
+  return true;
+}
+
 function switchDemo(id) {
-    if(!ENV.showDemo)return;if(!db)db=makeSeed();const u=person(id);
-    if(!u?.username)return;
-    epoch++;timers.forEach(clearTimeout);timers.clear();frostTimers.forEach(clearTimeout);frostTimers.clear();blobUrls.forEach(url=>URL.revokeObjectURL(url));blobUrls.clear();stopCamera();if(typeof stopCremaSpeech==='function')stopCremaSpeech();closeModal(true);state.chatBusy=false;state.sendingTicket=false;state.ticketFiles=[];state.draft=null;state.ticketToken=null;state.popover=false;state.drawer=false;state.rememberAfterChange=false;
-    if(typeof clearSession==='function')clearSession();else try{sessionStorage.removeItem(STORAGE.session);localStorage.removeItem(STORAGE.session);}catch{}
-    clearPortalAuthSession();
-    state.userId=u.id;state.cremaActiveConvId=null;state.openConvMenuId=null;state.renamingConvId=null;state.standby=false;state.pendingUserId=null;state.route=ALL_ROUTES.includes(location.hash.slice(1))?location.hash.slice(1):'home';syncPortalAuthSession(u);renderShell();resetKioskTimer();
+  if (!ENV.showDemo || !isPortalStaticDemo()) return;
+  completeLogin({ userId: id });
+}
+
+async function authenticate(form) {
+  if (portalLoginPending || portalLogoutPending) return;
+  clearError(form);
+  const fd = new FormData(form);
+  const identifier = String(fd.get('username') || '').trim();
+  const password = String(fd.get('password') || '');
+  const invalid = tr('Tên đăng nhập hoặc mật khẩu chưa đúng.', 'Incorrect username or password.');
+  if (!identifier || (!portalDemoAuth && !isPortalStaticDemo() && !password)) {
+    formError(form, invalid);
+    return;
   }
-  function authenticate(form) {
-    clearError(form);if(!db)db=makeSeed();const fd=new FormData(form),u=person(fd.get('username'));
-    if(!u){formError(form,S.login.invalid);return;}
-    state.loginAccount=u.id;state.rememberAfterChange=mayRemember(state,fd.has('remember'));
-    completeLogin(u.id,state.rememberAfterChange,String(fd.get('password')||''));
+  if (isPortalStaticDemo()) {
+    if (!db) db = makeSeed();
+    const user = person(identifier);
+    if (!user) return formError(form, invalid);
+    completeLogin({ userId: user.id });
+    return;
   }
-  function completeLogin(id,remember=false,password='') {
-    const guard=++epoch;showLoadLine(1200);
-    const u=person(id);
-    if(u)syncPortalAuthSession(u,password);
-    later(()=>{if(guard!==epoch||!person(id))return;state.userId=id;state.pendingUserId=null;state.standby=false;state.chatBusy=false;state.route=ALL_ROUTES.includes(location.hash.slice(1))?location.hash.slice(1):'home';if(!state.kiosk){if(typeof writeSession==='function')writeSession({userId:id,remember:true},state);else try{sessionStorage.setItem(STORAGE.session,JSON.stringify({userId:id,remember:true}));}catch{}}else if(typeof clearSession==='function')clearSession();persist();renderShell();resetKioskTimer();resetRestLockTimer();},1300);
+  portalLoginPending = true;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  try {
+    const result = await portalAuthRequest('/session', 'POST', { userId: identifier, password, sharedDevice: state.kiosk });
+    if (!form.isConnected) return;
+    if (result?.ok && result.data?.authenticated === true && completeLogin(result.data)) return;
+    form.elements.password.value = '';
+    const message = result?.status === 429
+      ? tr('Bạn đã thử quá nhiều lần. Hãy thử lại sau.', 'Too many attempts. Try again later.')
+      : result?.status === 401 || result?.status === 403
+        ? invalid
+        : tr('Không thể kết nối dịch vụ đăng nhập. Hãy thử lại.', 'Sign-in is unavailable. Please try again.');
+    formError(form, message);
+  } finally {
+    portalLoginPending = false;
+    if (submit) submit.disabled = false;
   }
-  function openPassword(first=false) {
-    setModal(first?S.login.firstTitle:S.login.change,`<p class="modal-description">${first?S.login.firstBody:S.login.passwordRule}</p><form id="password-form" data-first="${first}" novalidate><div class="stack"><div class="field"><label for="new-password">${S.login.newPassword}</label><input id="new-password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="${S.login.passwordRule}"></div><div class="field"><label for="repeat-password">${S.login.repeatPassword}</label><input id="repeat-password" name="repeat" type="password" minlength="8" autocomplete="new-password"></div><p class="notice">${S.login.passwordDemo}</p></div><div class="modal-actions">${first?'':btn(S.common.cancel,'account')}<button type="submit" class="btn primary">${S.login.change}${icon('arrow')}</button></div></form>`,{type:'password',locked:first});
+}
+
+function openPassword() {
+  go('password');
+}
+
+async function submitPassword(form) {
+  const fd = new FormData(form);
+  const next = String(fd.get('password') || '');
+  const repeat = String(fd.get('repeat') || '');
+  const current = String(fd.get('currentPassword') || '');
+  clearError(form);
+  if (!currentUser()) return;
+  if (isPortalStaticDemo() || portalDemoAuth) return;
+  if (!current || [...next].length < 15 || next !== repeat) {
+    formError(form, tr('Nhập mật khẩu hiện tại. Mật khẩu mới cần ít nhất 15 ký tự và phải khớp ở hai ô.',
+      'Enter your current password and a matching new password of at least 15 characters.'));
+    return;
   }
-  function submitPassword(form) {
-    const fd=new FormData(form),pw=String(fd.get('password')),repeat=String(fd.get('repeat')),first=form.dataset.first==='true';clearError(form);
-    if(pw.length<8||pw!==repeat){formError(form,S.login.passwordMismatch);return;}
-    const u=person(first?state.pendingUserId:state.userId);if(!u)return;
-    u.mustChange=false;u.passwordChanged=true;persist();form.reset();closeModal(true);toast(S.login.passwordChanged);if(first)completeLogin(u.id,state.rememberAfterChange);else openAccount();
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit?.disabled) return;
+  if (submit) submit.disabled = true;
+  try {
+    const result = await portalAuthRequest('/password', 'POST', { currentPassword: current, newPassword: next });
+    if (!form.isConnected) return;
+    if (!result?.ok) {
+      formError(form, result?.data?.error || tr('Không đổi được mật khẩu. Hãy thử lại.', 'Password change failed. Try again.'));
+      return;
+    }
+    form.reset();
+    await finishLogout();
+    toast(tr('Đã đổi mật khẩu. Hãy đăng nhập lại.', 'Password changed. Sign in again.'));
+  } finally {
+    if (submit) submit.disabled = false;
   }
+}
   function startLogout() {
     if(isReducedMotion()){finishLogout();return;}
     const el=document.createElement('div');el.className='airlock-overlay';el.setAttribute('aria-hidden','true');
@@ -182,14 +291,27 @@ function switchDemo(id) {
     $('#device').append(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('closed')));
     later(()=>{el.remove();finishLogout();},680);
   }
-  function finishLogout() {
+  async function finishLogout() {
+    if (portalLogoutPending) return portalLogoutPending;
     cremaUiRequest = null; cremaArrivalId = null;
     const kiosk=state.kiosk;epoch++;timers.forEach(clearTimeout);timers.clear();frostTimers.forEach(clearTimeout);frostTimers.clear();blobUrls.forEach(url=>URL.revokeObjectURL(url));blobUrls.clear();clearTimeout(kioskTimer);clearTimeout(restLockTimer);isRestLocked=false;$('#rest-lock-curtain')?.remove();stopCamera();cancelAnimationFrame(particleFrame);state.sendingTicket=false;
     if(typeof clearSession==='function')clearSession();else try{sessionStorage.removeItem(STORAGE.session);localStorage.removeItem(STORAGE.session);}catch{}
-    clearPortalAuthSession();
-    closeModal(true);state.userId=null;state.pendingUserId=null;state.rememberAfterChange=false;state.popover=false;state.drawer=false;state.ticketToken=null;state.currentTicket=null;state.ticketFiles=[];state.chatBusy=false;state.draft=null;state.tests=null;state.loginAccount=null;state.calendarDay=null;state.calendarMonth=10;state.calendarYear=2026;state.route='home';state.ticketFilter='all';state.ticketMine=false;state.newsTab='current';state.recognitionTab='wall';
+    if (!isPortalStaticDemo()) portalLogoutPending = clearPortalAuthSession();
+    if (db?.tickets) db.tickets = db.tickets.filter(ticket => !isCachedServerTicket(ticket));
+    state.ticketLookupNoticeId = null;
+    state.ticketLookupCode = null;
+    state.justCreatedTicket = null;
+    state._leavingRouteSnapshot = null;
+    closeModal(true);state.userId=null;state.pendingUserId=null;state.rememberAfterChange=false;state.popover=false;state.drawer=false;state.ticketToken=null;state.ticketLookupKey=null;state.currentTicket=null;state.ticketFiles=[];state.chatBusy=false;state.draft=null;state.tests=null;state.loginAccount=null;state.calendarDay=null;state.calendarMonth=10;state.calendarYear=2026;state.route='home';state.ticketFilter='all';state.ticketMine=false;state.newsTab='current';state.recognitionTab='wall';
     $('#toast-root').innerHTML='';if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}state.sound=false;
-    if(kiosk){clearAppStorage();db=null;state.standby=true;state.night=false;state.concept='espresso';applyTheme();renderStandby();}else{state.standby=false;renderLogin();}
+    if(kiosk){clearAppStorage();db=null;state.night=false;state.concept='espresso';applyTheme();}
+    state.standby=false;
+    renderLogin();
+    if (!isPortalStaticDemo()) {
+      const result = await portalLogoutPending;
+      portalLogoutPending = null;
+      if (!result?.ok) toast(tr('Chưa thể xác nhận đã kết thúc phiên trên máy chủ.', 'Could not confirm sign-out on the server.'), true);
+    }
   }
   function openSearch() {
     const compact = typeof isCompactOrTouch === 'function' && isCompactOrTouch();
@@ -459,22 +581,7 @@ function switchDemo(id) {
     { id:'bg4', get name(){ return tr('Sữa Kem','Crema Ivory'); }, css:'linear-gradient(135deg, #FCFBF7 0%, #EFE8DE 100%)', textColor:'#1E293B' }
   ];
 
-function openAccount() { go("account"); return; 
-    const u=currentUser();if(!u)return;
-    setModal(S.common.account,`<div class="row gap24">${avatar(u.id,'lg')}<div><h3>${esc(u.name)}</h3><p class="small muted">${esc(generalRoleTitle(u))}</p></div></div>
-    <div class="form-grid mt24">
-      <div class="field"><label for="account-user">${S.login.accountName}</label><input id="account-user" value="${esc(u.username)}" readonly></div>
-      <div class="field"><label for="account-code">${S.login.employeeCode}</label><input id="account-code" value="${esc(u.id)}" readonly></div>
-    </div>
-    <div class="mt24">
-      ${setting('Hiển thị ngày sinh với đồng nghiệp','Cho phép đồng nghiệp thấy ngày sinh trên lịch và danh sách','toggle-show-birthday',u.showBirthday!==false)}
-      ${setting(S.header.night,'','night',state.night)}
-      ${setting(S.header.concept,state.concept==='espresso'?S.header.navy:S.header.emerald,'concept',state.concept==='herbal')}
-    </div>
-    <div class="qr-wrap mt24">${qrSvg('ILD:'+u.username,110)}<span class="caption muted">Mã QR tài khoản (${esc(u.username)})</span></div>
-    ${hasRole(u,'SUPER_ADMIN')?`<section class="admin-account mt24"><h3>${S.account.admin}</h3><div class="field mt16"><label for="reset-account">${S.account.chooseAccount}</label><select id="reset-account">${db.people.filter(p=>p.username).map(p=>`<option value="${p.id}">${esc(p.username+S.common.dot+p.name)}</option>`).join('')}</select></div><div class="row gap12 wrap mt16">${btn(S.account.resetFlag,'reset-password-flag','lock')}${btn(S.account.provision,'provision','plus')}</div></section>`:''}
-    <div class="modal-actions">${btn(S.login.change,'change-password','lock')}${btn(S.common.logout,'logout','exit','danger')}</div>`,{type:'account'});
-  }
+function openAccount() { go("account"); }
   function openProvision() {
     if(!hasRole(currentUser(),'SUPER_ADMIN'))return toast(S.common.denied,true);
     closeModal(true);
@@ -523,7 +630,7 @@ function openAccount() { go("account"); return;
         return formError(form,tr('Email này đã được gán cho một tài khoản khác (1 người = 1 email).','This email is already assigned to another account (1 person = 1 email).'));
       }
     }
-    const isHttp=typeof fetch==='function'&&typeof location!=='undefined'&&(location.protocol==='http:'||location.protocol==='https:')&&ENV?.portalApiBase;
+    const isHttp = !isPortalStaticDemo() && isPortalHttpMode() && ENV.portalApiBase;
     if(isHttp){
       fetch(`${ENV.portalApiBase}/admin/users`,{
         method:'POST',
@@ -549,9 +656,9 @@ function openAccount() { go("account"); return;
       }).catch(()=>{formError(form,S.common.error);});
       return;
     }
+    if (!isPortalStaticDemo()) return formError(form, S.common.error);
     let n=db.people.length+1;while(person(`ILD-${String(n).padStart(3,'0')}`))n++;db.people.push({id:`ILD-${String(n).padStart(3,'0')}`,username,email,name,job:model.job,role,department,shift:model.shift,locked:false,mustChange:true,passwordChanged:false,showBirthday:true});persist();go('home');toast(S.account.created);
   }
-  function resetPasswordFlag() {if(!hasRole(currentUser(),'SUPER_ADMIN'))return toast(S.common.denied,true);const u=person($('#reset-account')?.value);if(!u?.username)return;u.mustChange=true;u.passwordChanged=false;persist();toast(S.account.reset);}
   function openMore() { go("more"); return; }
   function openPrivacy() { go("privacy"); return; }
   function openNotification(id) {const u=currentUser(),n=db.notifications.find(n=>n.id===id&&n.to===u?.id);if(!n)return;n.read=true;persist();state.popover=false;if(typeof closeBottomSheet==='function'&&state.bottomSheet)closeBottomSheet(true);renderHeader();if(n.type==='wish')return openWishDetail(n.target);if(n.type==='ticket'||n.type==='closure')return openTicket(n.target);if(n.type==='news')return openNewsArticle(n.target);if(n.type==='application')return openApplication(n.target);if(n.type==='card'){const c=db.cards.find(c=>c.id===n.target&&canReadCard(c,u));state.recognitionTab=c?.sender===u.id?'sent':canModerateCard(c,u)?'pending':c?.recipient===u.id?'mine':'wall';go('recognition');}else go(n.route);}
@@ -920,16 +1027,16 @@ function renderSettingsPage(tabParam) {
 
         case 'admin': {
           if (!hasRole(u, 'SUPER_ADMIN')) return `<p class="muted">${esc(S.common.denied)}</p>`;
-          const needsChange = db.people.filter(p => p.mustChange);
+          const accounts = state.serverState?.users || db.people;
+          const needsChange = accounts.filter(p => p.mustChange);
           return `
             <div class="settings-group">
               <div class="settings-group-title">${icon('tools','sm')}<span>${tr('Quản trị Hệ thống (Super Admin)','System Administration (Super Admin)')}</span></div>
-              <p class="settings-group-desc">${tr('Cấp phát tài khoản, thiết lập lại cờ bảo mật và kiểm tra logic nghiệp vụ.','Provision user accounts, reset password flags, and monitor portal access.')}</p>
+              <p class="settings-group-desc">${tr('Cấp tài khoản và quản lý quyền truy cập.','Provision accounts and manage access.')}</p>
 
               <div class="row gap12 wrap mb20">
                 <button type="button" class="btn primary" data-action="open-it-console">${icon('tools','sm')}<span>${esc(tr('Mở Bảng điều khiển IT (5 phân mục)', 'Open IT Admin Console (5 tabs)'))}</span></button>
                 <button type="button" class="btn ghost" data-action="provision">${icon('plus','sm')}<span>${tr('Cấp tài khoản mới','Provision new account')}</span></button>
-                <button type="button" class="btn ghost" data-action="reset-password-flag">${icon('lock','sm')}<span>${tr('Yêu cầu tất cả đổi mật khẩu','Require password change for all')}</span></button>
               </div>
 
               <div class="section-heading mt24">
@@ -1099,7 +1206,7 @@ function renderSettingsPage(tabParam) {
             <dt>${tr('Mã nhân viên','Employee ID')}</dt><dd class="num">${esc(u.id)}</dd>
             <dt>${tr('Tên tài khoản','Username')}</dt><dd class="num">${esc(u.username)}</dd>
             <dt>${tr('Chế độ ngày sinh','Birthday visibility')}</dt><dd><span class="badge ${u.birthdayVisibility==='secret'?'st-amber':(u.birthdayVisibility==='hidden'?'st-slate':'st-green')}">${u.birthdayVisibility==='secret'?tr('Bí mật','Secret'):(u.birthdayVisibility==='hidden'?tr('Ẩn hoàn toàn','Hidden'):tr('Công khai','Public'))}</span></dd>
-            <dt>${tr('Mật khẩu','Password')}</dt><dd>${u.mustChange?`<span class="badge st-red">${tr('Cần đổi mật khẩu mặc định','Default reset required')}</span>`:`<span class="badge st-green">${tr('Đã cập nhật an toàn','Updated securely')}</span>`}</dd>
+            <dt>${tr('Mật khẩu','Password')}</dt><dd>${u.mustChange?`<span class="badge st-red">${tr('Cần IT cấp mật khẩu','IT must provision a password')}</span>`:`<span class="badge st-green">${tr('Đã cập nhật an toàn','Updated securely')}</span>`}</dd>
           </dl>
           <div class="row gap12 wrap">
             <button type="button" class="btn primary" data-action="change-password">${icon('lock','sm')}<span>${S.login.change}</span></button>
@@ -1116,27 +1223,32 @@ function renderSettingsPage(tabParam) {
   function renderPasswordPage() {
     const u = currentUser();
     if (!u) { go('home'); return ''; }
-    const first = !!u.mustChange;
+    if (isPortalStaticDemo() || portalDemoAuth) {
+      return heading(S.login.change) + empty(tr('Bản demo không dùng mật khẩu cá nhân.', 'Demo mode uses no personal password.'));
+    }
     return `
       <div class="subpage-container">
-        ${first ? '' : backRow(S.login.change, 'account')}
+        ${backRow(S.login.change, 'account')}
         <div class="panel panel-pad" style="max-width:560px;margin:0 auto">
-          <h2>${first ? S.login.firstTitle : S.login.change}</h2>
-          <p class="small muted mt8 mb20">${first ? S.login.firstBody : S.login.passwordRule}</p>
-          <form id="password-form" data-first="${first}" novalidate>
+          <h2>${S.login.change}</h2>
+          <p class="small muted mt8 mb20">${esc(tr('Mật khẩu mới cần ít nhất 15 ký tự.', 'Use at least 15 characters.'))}</p>
+          <form id="password-form" novalidate>
             <div class="stack gap16">
               <div class="field">
+                <label for="current-password">${esc(tr('Mật khẩu hiện tại', 'Current password'))}</label>
+                <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
+              </div>
+              <div class="field">
                 <label for="new-password">${S.login.newPassword}</label>
-                <input id="new-password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="${S.login.passwordRule}" required>
+                <input id="new-password" name="password" type="password" minlength="15" autocomplete="new-password" required>
               </div>
               <div class="field">
                 <label for="repeat-password">${S.login.repeatPassword}</label>
-                <input id="repeat-password" name="repeat" type="password" minlength="8" autocomplete="new-password" required>
+                <input id="repeat-password" name="repeat" type="password" minlength="15" autocomplete="new-password" required>
               </div>
-              <p class="notice">${S.login.passwordDemo}</p>
             </div>
             <div class="row gap12 mt24" style="justify-content:flex-end">
-              ${first ? '' : `<button type="button" class="btn ghost" data-action="go-back" data-fallback="account">${S.common.cancel}</button>`}
+              <button type="button" class="btn ghost" data-action="go-back" data-fallback="account">${S.common.cancel}</button>
               <button type="submit" class="btn primary">${S.login.change}${icon('arrow','sm')}</button>
             </div>
           </form>

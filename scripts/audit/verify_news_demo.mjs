@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
 import { once } from "node:events";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const serverPath = fileURLToPath(new URL("../../apps/portal/server.mjs", import.meta.url));
 
 async function startServer(t, overrides = {}) {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "ild-news-demo-"));
   const child = spawn(process.execPath, [serverPath], {
     env: {
       ...process.env,
@@ -17,6 +21,8 @@ async function startServer(t, overrides = {}) {
       RAILWAY_PROJECT_ID: "",
       PORTAL_HR_PASSWORD: "",
       PORTAL_SESSION_SECRET: "local-test-only",
+      PORTAL_DEMO_AUTH: "0",
+      PORTAL_DATA_DIR: dataDir,
       CREMA_BACKEND_URL: "http://127.0.0.1:1",
       ...overrides,
     },
@@ -28,6 +34,7 @@ async function startServer(t, overrides = {}) {
       child.kill();
       await closed;
     }
+    await fs.rm(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
   const address = await new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Test server did not start.")), 5000);
@@ -86,7 +93,7 @@ test("news demo routes are disabled unless opted in (and never in production)", 
 });
 
 test("loopback-only news demo shares published articles between independent signed demo roles", async (t) => {
-  const { base, host } = await startServer(t, { NEWS_DEMO_SYNC: "1" });
+  const { base, host } = await startServer(t, { NEWS_DEMO_SYNC: "1", PORTAL_DEMO_AUTH: "1" });
   assert.equal(host, "127.0.0.1");
   const manager = await login(base, "ILD-003");
   const writer = await login(base, "ILD-002");

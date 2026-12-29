@@ -2,6 +2,7 @@
 import os
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -96,22 +97,24 @@ def run(browser, base):
 
 
 def main():
-    env=os.environ.copy()
-    env.update(PORT='0', NODE_ENV='test', NEWS_DEMO_SYNC='1', RAILWAY_ENVIRONMENT_ID='',
-               RAILWAY_PROJECT_ID='', PORTAL_HR_PASSWORD='', PORTAL_SESSION_SECRET='local-test-only',
-               CREMA_BACKEND_URL='http://127.0.0.1:1')
-    with subprocess.Popen(['node','server.mjs'],cwd=Path('apps/portal').resolve(),env=env,
-                          stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8') as server:
-        try:
-            line=server.stdout.readline().strip()
-            match=re.search(r'http://127\.0\.0\.1:(\d+)',line)
-            assert match, line
-            with sync_playwright() as api:
-                browser=api.chromium.launch(channel='chrome')
-                run(browser,f'http://127.0.0.1:{match.group(1)}/')
-        finally:
-            server.terminate()
-            server.wait(timeout=6)
+    with tempfile.TemporaryDirectory(prefix='ild-news-shared-') as data_dir:
+        env=os.environ.copy()
+        env.update(PORT='0', NODE_ENV='test', NEWS_DEMO_SYNC='1', RAILWAY_ENVIRONMENT_ID='',
+                   RAILWAY_PROJECT_ID='', PORTAL_HR_PASSWORD='', PORTAL_SESSION_SECRET='local-test-only',
+                   PORTAL_DEMO_AUTH='1', PORTAL_DATA_DIR=data_dir,
+                   CREMA_BACKEND_URL='http://127.0.0.1:1')
+        with subprocess.Popen(['node','server.mjs'],cwd=Path('apps/portal').resolve(),env=env,
+                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8') as server:
+            try:
+                line=server.stdout.readline().strip()
+                match=re.search(r'http://127\.0.0.1:(\d+)',line)
+                assert match, line
+                with sync_playwright() as api:
+                    browser=api.chromium.launch(channel='chrome')
+                    run(browser,f'http://127.0.0.1:{match.group(1)}/')
+            finally:
+                server.terminate()
+                server.wait(timeout=6)
 
 if __name__=='__main__':
     main()

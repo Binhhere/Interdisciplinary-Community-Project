@@ -130,11 +130,11 @@ def check(page, width, lang, theme, screenshots):
     if rows.count():
         ticket_id=rows.first.get_attribute('data-id')
         rows.first.press('Enter')
-        page.wait_for_url(f'**/#ticket/{ticket_id}')
+        page.wait_for_url(lambda url: url.endswith(f'#ticket/{ticket_id}'))
         page.locator('#content-scroll [data-action=go-back]').filter(visible=True).first.click()
         expect(report).to_be_visible()
     report.locator('.sla-back').click()
-    page.wait_for_url('**/#tickets')
+    page.wait_for_url(lambda url: url.endswith('#tickets'))
     print(f'{width} {lang} {theme}: layout, label/value parity, status & deadlines, CSV, keyboard navigation PASS', flush=True)
 
 
@@ -142,7 +142,7 @@ def check_access(page):
     login(page,'vi','light',False)
     expect(page.locator('button[data-action=sla-report]')).to_have_count(0)
     page.evaluate("go('sla-report')")
-    page.wait_for_url('**/#tickets')
+    page.wait_for_url(lambda url: url.endswith('#tickets'))
     expect(page.locator('button[data-action=export-sla]')).to_have_count(0)
     expect(page.locator('.sla-report-page')).to_have_count(0)
     print('Unauthorized role cannot open the report or export it: PASS',flush=True)
@@ -163,12 +163,12 @@ if __name__ == '__main__':
                                           accept_downloads=True,reduced_motion='reduce')
                     page.set_default_timeout(5500)
                     page.route('**/*',lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
-                    page.goto(base,wait_until='domcontentloaded',timeout=20000)
+                    page.goto(base+'?demo=1',wait_until='domcontentloaded',timeout=20000)
                     check(page,width,lang,tone,screenshots)
                     page.close()
                 page=browser.new_page()
                 page.route('**/*',lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
-                page.goto(base,wait_until='domcontentloaded',timeout=20000)
+                page.goto(base+'?demo=1',wait_until='domcontentloaded',timeout=20000)
                 check_access(page)
         finally:
             http.shutdown()

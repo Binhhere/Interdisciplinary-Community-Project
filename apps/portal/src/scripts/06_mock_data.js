@@ -630,6 +630,16 @@ function addOverviewSamples(data) {
     try { sessionStorage.removeItem(STORAGE.session); } catch {}
     try { localStorage.removeItem(STORAGE.session); } catch {}
   }
+  function clearAppStorage() {
+    for (const name of ['localStorage', 'sessionStorage']) {
+      try {
+        const storage = window[name];
+        for (const key of Object.keys(storage)) {
+          if (key.startsWith('ild-together-') || key.startsWith('ild-portal-')) storage.removeItem(key);
+        }
+      } catch {}
+    }
+  }
   const RECRUIT_VIEW_KEY = 'ild-together-recruit-view';
   const readRecruitView = () => {
     try {
@@ -638,7 +648,7 @@ function addOverviewSamples(data) {
     } catch { return 'list'; }
   };
   let db=migrateData(readStored(STORAGE.data));
-  let state={userId:null,route:'home',serverState:null,kiosk:false,standby:false,drawer:false,popover:false,modal:null,pendingUserId:null,rememberAfterChange:false,settingsTab:'appearance',searchOpen:false,profileMenuOpen:false,headerCondensed:false,dragShelfOpen:false,ticketFilter:'all',ticketTypeFilter:'all',ticketPriorityFilter:'all',ticketSort:'sla',ticketDetailTab:'public',deptCoordOpen:false,justCreatedTicket:null,recognitionSendMenuOpen:false,ticketMine:false,ticketToken:null,currentTicket:null,ticketFiles:[],sendingTicket:false,newsTab:'current',recognitionTab:'wall',chatBusy:false,calendarMonth:10,calendarYear:2026,calendarDay:null,draft:null,tests:null,formContext:null,cardMode:'template',cardTemplate:'t1',drawColor:'#5D4037',drawWidth:4,drawHistory:[],manualBg:'bg1',manualStickers:[],recruitFilter:{search:'',job:'all',type:'all',status:'all',sort:'date-desc'},recruitDeptFilter:'all',recruitSubTab:null,newsSearch:'',selectedJob:0,jobDetailTab:'pipeline',jobStageFilter:'all',recruitViewMode:readRecruitView(),jobStatusFilter:'all',appDecisions:{},selectedApps:[],bulkActionMode:'advance',bulkTargetStatus:'next',bulkNotifyUnselected:false,jobSwitcherOpen:false,kanbanHideEmptyAux:false,advancingAppId:null};
+  let state={userId:null,route:'home',serverState:null,kiosk:false,standby:false,drawer:false,popover:false,modal:null,pendingUserId:null,rememberAfterChange:false,settingsTab:'appearance',searchOpen:false,profileMenuOpen:false,headerCondensed:false,dragShelfOpen:false,ticketFilter:'all',ticketTypeFilter:'all',ticketPriorityFilter:'all',ticketSort:'sla',ticketDetailTab:'public',deptCoordOpen:false,justCreatedTicket:null,recognitionSendMenuOpen:false,ticketMine:false,ticketToken:null,ticketLookupKey:null,ticketLookupCode:null,ticketLookupNoticeId:null,lookupPrefillCode:null,currentTicket:null,ticketFiles:[],sendingTicket:false,newsTab:'current',recognitionTab:'wall',chatBusy:false,calendarMonth:10,calendarYear:2026,calendarDay:null,draft:null,tests:null,formContext:null,cardMode:'template',cardTemplate:'t1',drawColor:'#5D4037',drawWidth:4,drawHistory:[],manualBg:'bg1',manualStickers:[],recruitFilter:{search:'',job:'all',type:'all',status:'all',sort:'date-desc'},recruitDeptFilter:'all',recruitSubTab:null,newsSearch:'',selectedJob:0,jobDetailTab:'pipeline',jobStageFilter:'all',recruitViewMode:readRecruitView(),jobStatusFilter:'all',appDecisions:{},selectedApps:[],bulkActionMode:'advance',bulkTargetStatus:'next',bulkNotifyUnselected:false,jobSwitcherOpen:false,kanbanHideEmptyAux:false,advancingAppId:null};
   let epoch=0, audioContext=null, kioskTimer=null, cameraStream=null, cameraTimer=null, particleFrame=null, modalFocus=null, brandTimer=null;
   const timers=new Set();
   const blobUrls=new Set();
@@ -657,9 +667,13 @@ function addOverviewSamples(data) {
       : { ...db };
     // Never write server-owned security/live-chat records into localStorage.
     const { auditLogs: _al, pendingApprovals: _pa, hrLiveSessions: _hl, ...localDb } = baseDb;
+    localDb.tickets = (localDb.tickets || []).filter(ticket => !isCachedServerTicket(ticket));
     return writeStored(STORAGE.data, localDb);
   }
   const currentUser = () => db?.people.find(p=>p.id===state.userId)||null;
+  function isCachedServerTicket(ticket) {
+    return ticket?.serverBacked === true || SERVER_TICKET_ID_RE.test(ticket?.id || '');
+  }
   const person = (id,data=db) => data?.people.find(p=>p.id===id)||null;
   const personName = (id,data=db) => person(id,data)?.name||S.tickets.anonymousSender;
 
