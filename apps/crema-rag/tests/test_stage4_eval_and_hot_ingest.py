@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 from pathlib import Path
+from typing import Any
 
 from eval.run_eval import (
     CALIBRATION_PATH,
@@ -15,7 +16,7 @@ from eval.run_eval import (
 from src.chunker import chunk_document
 from src.config import DATA_CACHE_DIR, DATA_RAW_DIR, EVAL_DIR
 from src.generator import ask_policy
-from src.indexer import build_or_load_index, get_genai_client, load_corpus_chunks
+from src.indexer import build_or_load_index, load_corpus_chunks
 from src.loader import load_document
 from src.retriever import HybridRetriever
 from src.rewriter import has_vietnamese_diacritics
@@ -84,7 +85,10 @@ def test_constrained_risk_selection_prefers_far_bound_over_f1() -> None:
     assert res["chosen"]["tau_reject"] == 0.65
 
 
-def test_hot_ingest_extra_05_contractor_handbook(tmp_path: Path) -> None:
+def test_hot_ingest_extra_05_contractor_handbook(
+    tmp_path: Path,
+    crema_test_client: Any,
+) -> None:
     extra_file = EVAL_DIR / "extra_05_so_tay_nha_thau.docx"
     assert extra_file.exists()
     assert not (DATA_RAW_DIR / extra_file.name).exists()
@@ -95,7 +99,7 @@ def test_hot_ingest_extra_05_contractor_handbook(tmp_path: Path) -> None:
     for fn in ("embeddings_meta.json", "embeddings_vectors.npy"):
         shutil.copy2(DATA_CACHE_DIR / fn, tmp_cache / fn)
 
-    client = get_genai_client()
+    client = crema_test_client
     base_index = build_or_load_index(raw_dir=DATA_RAW_DIR, cache_dir=tmp_cache, client=client)
     assert len(base_index.chunks) == 590
 

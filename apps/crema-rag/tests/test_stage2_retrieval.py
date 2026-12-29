@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
@@ -66,13 +67,12 @@ class _StubEmbedClient:
 
 
 @pytest.fixture(scope="module")
-def real_vector_index() -> VectorIndex:
-    """Build or load the full 585-chunk data/raw index against Gemini API once per module."""
-    client = get_genai_client()
+def real_vector_index(crema_module_client: Any) -> VectorIndex:
+    """Build or load the full 590-chunk data/raw index once per module (offline-safe via cache)."""
     return build_or_load_index(
         raw_dir=DATA_RAW_DIR,
         cache_dir=DATA_CACHE_DIR,
-        client=client,
+        client=crema_module_client,
         batch_size=64,
     )
 
@@ -200,8 +200,9 @@ def test_real_corpus_index_build_and_warm_cache_zero_api_calls(real_vector_index
 
 def test_hybrid_retrieval_accented_unaccented_article_and_negative(
     real_vector_index: VectorIndex,
+    crema_test_client: Any,
 ) -> None:
-    client = get_genai_client()
+    client = crema_test_client
     retriever = HybridRetriever(real_vector_index)
 
     # 1. Accented standalone query -> 0ms rewriter skip (1 API call total)
@@ -278,3 +279,34 @@ def test_hybrid_retrieval_accented_unaccented_article_and_negative(
     )
     assert res_neg.passed_gate is False
     assert res_neg.gate_reason == "below_threshold"
+
+
+def test_offline_guard_blocks_genai_and_respects_skip_dotenv(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    import src.config as cfg_mod
+    from google import genai as genai_mod
+
+    monkeypatch.setenv("CREMA_ALLOW_LIVE_LLM", "0")
+    monkeypatch.setenv("CREMA_SKIP_DOTENV", "1")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY_2", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY_3", raising=False)
+
+    # Even if a .env exists at PROJECT_ROOT, CREMA_SKIP_DOTENV=1 must never load it
+    fake_root = tmp_path / "fake_crema"
+    fake_root.mkdir()
+    (fake_root / ".env").write_text("GEMINI_API_KEY=should_never_be_loaded\n", encoding="utf-8")
+    monkeypatch.setattr(cfg_mod, "PROJECT_ROOT", fake_root)
+
+    assert cfg_mod.should_skip_dotenv() is True
+    assert cfg_mod.is_live_llm_allowed() is False
+    assert cfg_mod.get_gemini_api_key() is None
+    assert cfg_mod.get_gemini_api_keys() == []
+
+    # Direct live GenAI client creation must be blocked immediately when CREMA_ALLOW_LIVE_LLM=0
+    with pytest.raises(RuntimeError, match="CREMA_ALLOW_LIVE_LLM=0"):
+        get_genai_client(api_key="dummy-key-must-be-blocked")
+    with pytest.raises(RuntimeError, match="CREMA_ALLOW_LIVE_LLM=0"):
+        genai_mod.Client(api_key="dummy-key-must-be-blocked")

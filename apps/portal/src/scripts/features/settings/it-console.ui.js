@@ -5,7 +5,8 @@
     fetchedForUser: null,
     approvals: null,
     decidingId: null,
-    lastError: ''
+    lastError: '',
+    staleWarning: null
   };
 
   function isHttpOrigin() {
@@ -56,6 +57,9 @@
     }
     if (itConsoleState.loading && !force) return Promise.resolve(null);
 
+    if (itConsoleState.fetchedForUser && itConsoleState.fetchedForUser !== u.id) {
+      itConsoleState.staleWarning = null;
+    }
     itConsoleState.loading = true;
     itConsoleState.fetchedForUser = u.id;
     itConsoleState.lastError = '';
@@ -86,6 +90,12 @@
         } else if (Array.isArray(state.serverState?.pendingApprovals)) {
           itConsoleState.approvals = state.serverState.pendingApprovals;
         }
+        if (itConsoleState.staleWarning && Array.isArray(itConsoleState.approvals)) {
+          const tracked = itConsoleState.approvals.find(a => a && a.id === itConsoleState.staleWarning.approvalId);
+          if (!tracked || tracked.status !== 'PENDING_DUAL_APPROVAL') {
+            itConsoleState.staleWarning = null;
+          }
+        }
       })
       .catch(() => {
         itConsoleState.lastError = S.common.error;
@@ -113,6 +123,7 @@
     }
 
     itConsoleState.decidingId = approvalId;
+    itConsoleState.staleWarning = null;
     if (state.route === 'it-console' && typeof renderPage === 'function') renderPage(true);
 
     return fetch(`${ENV.portalApiBase}/admin/approvals/${encodeURIComponent(approvalId)}/decide`, {
@@ -124,9 +135,23 @@
       .then(async res => {
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (res.status === 409 && body?.code === 'STALE_APPROVAL') {
+            const staleMessage = tr(
+              `Yêu cầu ${approvalId} đã cũ vì thông tin tài khoản đã thay đổi kể từ lúc tạo yêu cầu. Vui lòng từ chối yêu cầu này và đề nghị IT lập yêu cầu mới.`,
+              `Request ${approvalId} is stale because the account changed since this request was created. Please reject this stale request and ask IT to submit a fresh one.`
+            );
+            itConsoleState.staleWarning = { approvalId, message: staleMessage };
+            toast(body?.error || staleMessage, true);
+            await loadItConsoleData(true);
+            return false;
+          }
           toast(body?.error || S.common.error, true);
+          if (res.status === 409) {
+            await loadItConsoleData(true);
+          }
           return false;
         }
+        itConsoleState.staleWarning = null;
         toast(decision === 'approve' ? str('approvedToast', 'Đã phê duyệt yêu cầu Dual-Control.') : str('rejectedToast', 'Đã từ chối yêu cầu Dual-Control.'));
         await loadItConsoleData(true);
         return true;
@@ -206,12 +231,19 @@
             <h3 class="itc-section-title">${icon('lock', 'sm')}<span>${esc(str('approvalsTitle', 'Yêu cầu chờ duyệt Dual-Control'))}</span></h3>
             <span class="badge ${pendingCount > 0 ? 'st-amber' : 'st-slate'} num">${pendingCount}</span>
           </div>
+          ${itConsoleState.staleWarning ? `
+            <div class="notice warning itc-static-notice itc-stale-warning" role="alert" data-stale-approval-id="${esc(itConsoleState.staleWarning.approvalId)}">
+              ${icon('alert', 'sm')}
+              <span>${esc(itConsoleState.staleWarning.message)}</span>
+            </div>
+          ` : ''}
           ${approvals.length ? `
             <div class="itc-approval-list">
               ${approvals.map(a => {
                 const isPending = a.status === 'PENDING_DUAL_APPROVAL';
                 const canDecideItem = isPending && canApprove && a.requestedBy !== u.id;
                 const busy = itConsoleState.decidingId === a.id;
+                const isStale = Boolean(itConsoleState.staleWarning && itConsoleState.staleWarning.approvalId === a.id && isPending);
                 return `
                   <article class="itc-approval-card">
                     <div class="itc-approval-head">
@@ -219,6 +251,7 @@
                         <strong class="num">${esc(a.id)}</strong>
                         <span class="badge st-slate">${esc(a.type)}</span>
                         ${approvalStatusBadge(a.status)}
+                        ${isStale ? `<span class="badge st-amber">${icon('alert', 'xs')} ${esc(tr('Đã thay đổi · Cần từ chối', 'Stale · Reject required'))}</span>` : ''}
                       </div>
                       <span class="caption muted num">${esc(formatTimestamp(a.requestedAt))}</span>
                     </div>

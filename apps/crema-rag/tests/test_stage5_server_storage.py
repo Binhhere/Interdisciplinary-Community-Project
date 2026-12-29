@@ -7,11 +7,11 @@ import shutil
 import sqlite3
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from fastapi.testclient import TestClient
 
 from src.config import DATA_CACHE_DIR, DATA_RAW_DIR, EVAL_DIR, get_admin_api_key, get_hr_api_key
-from src.indexer import get_genai_client
 from src.server import create_app
 from src.storage import SQLiteBacklogStore, scrub_pii_and_identity
 
@@ -102,7 +102,10 @@ def test_rbac_rejects_unauthorized_on_ingest_and_backlog(tmp_path: Path) -> None
     assert r_adm.status_code == 200
 
 
-def test_e2e_server_chat_backlog_and_hot_ingest_extra_05(tmp_path: Path) -> None:
+def test_e2e_server_chat_backlog_and_hot_ingest_extra_05(
+    tmp_path: Path,
+    crema_test_client: Any,
+) -> None:
     tmp_cache = tmp_path / "cache"
     tmp_cache.mkdir(parents=True, exist_ok=True)
     for fn in ("embeddings_meta.json", "embeddings_vectors.npy"):
@@ -113,7 +116,7 @@ def test_e2e_server_chat_backlog_and_hot_ingest_extra_05(tmp_path: Path) -> None
         cache_dir=tmp_cache,
         ingested_dir=tmp_path / "ingested",
         sqlite_path=tmp_path / "e2e_backlog.db",
-        client=get_genai_client(),
+        client=crema_test_client,
         load_persisted_ingested=False,
     )
     tc = TestClient(app)

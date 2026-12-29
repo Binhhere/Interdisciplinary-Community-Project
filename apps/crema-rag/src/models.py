@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 DocNature = Literal[
     "consolidated_law",
@@ -197,8 +197,29 @@ class VerificationReport(BaseModel):
     ungrounded_numbers: list[str] = Field(default_factory=list)
 
 
+ResponseLength = Literal["short", "balanced", "detailed"]
+ResponseTone = Literal["auto", "direct", "formal", "friendly"]
+ResponseFormat = Literal["bullets", "table", "paragraphs"]
+
+
+class UserAIProfile(BaseModel):
+    """Per-user presentation preferences (Tier 2 & Tier 3 — strictly non-factual styling)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    length: ResponseLength = "balanced"
+    tone: ResponseTone = "auto"
+    format: ResponseFormat = "bullets"
+    custom_instructions: str = Field(
+        default="",
+        max_length=300,
+        validation_alias=AliasChoices("custom_instructions", "customInstructions"),
+    )
+    memories: list[str] = Field(default_factory=list, max_length=8)
+
+
 class PolicyAnswerResult(BaseModel):
-    """End-to-end verified answer payload returned by the Stage 3 pipeline."""
+    """End-to-end verified answer payload returned by the Stage 3+ pipeline."""
 
     status: AnswerStatus
     intent: IntentCategory
@@ -212,6 +233,11 @@ class PolicyAnswerResult(BaseModel):
     api_calls: int = 0
     model_used: str = ""
     cache_hit: Literal["none", "golden_faq", "semantic_cache"] = "none"
+    provider_used: str = "gemini"
+    style_applied: str = "balanced/friendly/bullets"
+    pii_scrubbed_before_llm: bool = False
+    handoff_recommended: bool = False
+    suggested_memory: str | None = None
 
 
 class BacklogEntry(BaseModel):
@@ -229,6 +255,8 @@ class ChatRequest(BaseModel):
 
     query: str = Field(min_length=1, max_length=2000)
     history: list[dict[str, str]] = Field(default_factory=list)
+    user_role: str | None = None
+    user_profile: UserAIProfile | None = None
 
 
 class ChatResponse(PolicyAnswerResult):

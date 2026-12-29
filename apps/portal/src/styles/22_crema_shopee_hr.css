@@ -1,4 +1,510 @@
-/* === CREMA LIVE HR CHAT & AI PERSONALIZATION (WAVE 0 STARTER) === */
+/* === CREMA 3-TIER AI PERSONALIZATION & SHOPEE-STYLE DIRECT HR CHAT (WAVE 1) === */
+
+/* 1. Topbar compact layout + AI Personalization toggle (1-row fit even at 390px) */
+.crema-topbar-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.crema-topbar-right {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+}
+
+.crema-ai-profile-toggle {
+  min-height: 36px;
+  padding: 6px 10px;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+}
+
+.crema-ai-profile-toggle.is-active {
+  border-color: var(--primary);
+  background: var(--soft);
+  color: var(--primary);
+}
+
+.crema-topbar-hr-pill {
+  flex-shrink: 0;
+}
+
+/* 2. Inline collapsible AI Personalization Drawer (below topbar, NOT a modal) */
+.ai-profile-drawer {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  flex-shrink: 0;
+  max-height: 56vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ai-profile-drawer-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 14px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-profile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ai-profile-chip-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-profile-chip-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ai-profile-row-label {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+
+.ai-chip-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-style-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ai-style-chip:hover {
+  background: var(--soft);
+  border-color: var(--muted);
+}
+
+.ai-style-chip.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  font-weight: var(--fw-semibold);
+}
+
+.ai-profile-custom-block,
+.ai-profile-memory-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-profile-textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-label);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.ai-profile-select {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 10px 12px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.ai-memory-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-memory-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--fs-caption);
+}
+
+.ai-memory-chip-text {
+  overflow-wrap: anywhere;
+}
+
+.ai-memory-chip-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ai-memory-chip-del:hover {
+  background: var(--st-red-bg);
+  color: var(--st-red-fg);
+}
+
+.ai-memory-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ai-memory-input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-caption);
+}
+
+.ai-profile-drawer-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* 3. Assistant Message Footer: Quick Feedback + 1-Tap "Yêu cầu HR trả lời" */
+.crema-msg-footer-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crema-hr-request-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.crema-request-hr-btn {
+  min-height: 38px;
+}
+
+.hr-anon-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.hr-anon-inline-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.crema-quick-feedback-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.crema-pref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.crema-pref-chip:hover {
+  background: var(--soft);
+  color: var(--ink);
+  border-color: var(--muted);
+}
+
+.crema-pref-chip.is-suggested {
+  border-style: dashed;
+  border-color: var(--st-blue-bd);
+  color: var(--st-blue-fg);
+  background: var(--st-blue-bg);
+}
+
+/* 4. Sidebar Live HR Session Indicator & Empty-State Open HR Strip */
+.hr-conv-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+.hr-conv-dot.is-open {
+  background: var(--success, #16A34A);
+}
+
+.crema-active-hr-strip {
+  padding: 8px 16px 0;
+  flex-shrink: 0;
+}
+
+.crema-active-hr-strip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--st-blue-bd);
+  border-radius: var(--r-panel);
+  background: var(--st-blue-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  text-align: left;
+}
+
+/* 5. Shopee-Style Direct HR Messages & Dividers inside #chatbot stream */
+.hr-chat-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  color: var(--muted);
+}
+
+.hr-chat-divider::before,
+.hr-chat-divider::after {
+  content: "";
+  flex: 1 1 12px;
+  height: 1px;
+  background: var(--line);
+}
+
+.hr-chat-divider-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--soft);
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.hr-chat-divider.is-confidential .hr-chat-divider-pill {
+  border-color: var(--st-violet-bd);
+  background: var(--st-violet-bg);
+  color: var(--st-violet-fg);
+}
+
+.hr-chat-divider.is-escalated .hr-chat-divider-pill {
+  border-color: var(--st-blue-bd);
+  background: var(--st-blue-bg);
+  color: var(--st-blue-fg);
+}
+
+.hr-divider-ticket-link {
+  border: 0;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 3px 10px;
+  border-radius: var(--r-round);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.hr-staff-msg {
+  width: 100%;
+  margin: 6px 0;
+}
+
+.hr-staff-card {
+  border: 1px solid var(--st-blue-bd);
+  border-inline-start: 4px solid var(--st-blue-fg);
+  border-radius: 12px;
+  background: var(--st-blue-bg);
+  padding: 12px 14px;
+  color: var(--ink);
+}
+
+.hr-staff-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--st-blue-fg);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.hr-staff-name {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+
+.hr-staff-time {
+  margin-inline-start: auto;
+}
+
+.hr-staff-body {
+  margin-top: 8px;
+}
+
+.hr-staff-body .msg-text {
+  margin: 0;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Active HR Session Bottom Controls Bar (1-row above composer) */
+.hr-session-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--st-blue-bd);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.hr-session-bar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hr-session-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hr-session-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hr-bar-btn {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: var(--fs-caption);
+}
+
+.hr-close-rating-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.hr-inline-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hr-star-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: 4px 9px;
+  border: 1px solid var(--st-amber-bd);
+  border-radius: var(--r-round);
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.hr-star-btn:hover {
+  border-color: var(--primary);
+}
+
 .hr-chat-presence-pill {
   display: inline-flex;
   align-items: center;
@@ -24,51 +530,379 @@
   color: var(--st-amber-fg);
 }
 
-.hr-chat-handoff-card {
+.hr-presence-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.hr-presence-dot.is-online {
+  background: var(--success, #16A34A);
+}
+
+.crema-dock-form.is-hr-live-mode .crema-dock-input-inner,
+.m-crema-pill-form.is-hr-live-mode {
+  border-color: var(--st-blue-bd);
+}
+
+/* 6. Consolidated HR Workspace Bar (#tickets + #crema-admin tabs) */
+.hr-tickets-workspace-bar,
+.crema-admin-tabs-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding: 12px 14px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.hr-tickets-workspace-bar.is-compact {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+
+.hr-workspace-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hr-workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-input);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.hr-workspace-tab:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.hr-workspace-tab.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.hr-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-round);
+  background: rgba(148, 163, 184, 0.25);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+}
+
+.hr-workspace-tab.is-active .hr-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+
+.hr-presence-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hr-presence-switch.is-online {
+  border-color: var(--st-green-bd);
+  background: var(--st-green-bg);
+  color: var(--st-green-fg);
+}
+
+.hr-presence-switch.is-offline {
+  border-color: var(--st-amber-bd);
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+}
+
+.hr-switch-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.4);
+  padding: 2px;
+  transition: background-color 150ms ease;
+}
+
+.hr-presence-switch.is-online .hr-switch-track {
+  background: var(--success, #16A34A);
+}
+
+.hr-switch-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateX(0);
+  transition: transform 150ms ease;
+}
+
+.hr-presence-switch.is-online .hr-switch-thumb {
+  transform: translateX(14px);
+}
+
+/* 7. Consolidated HR Inbox (2-column Shopee/Zalo desktop, full-screen thread on <= 768px) */
+.hr-inbox-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  min-height: 540px;
+  max-height: calc(100vh - 230px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.hr-inbox-list-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-inline-end: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.hr-inbox-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--soft);
+  flex-shrink: 0;
+}
+
+.hr-inbox-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hr-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.hr-inbox-refresh-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hr-filter-chip.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.hr-inbox-list-scroll {
+  flex: 1 1 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.hr-inbox-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hr-inbox-row:hover {
   background: var(--soft);
 }
 
-.hr-chat-divider {
+.hr-inbox-row.is-active {
+  background: var(--soft);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.hr-inbox-row.is-anonymous {
+  background: color-mix(in srgb, var(--st-violet-bg) 25%, var(--surface));
+}
+
+.hr-inbox-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hr-inbox-sender {
+  font-size: var(--fs-label);
+  color: var(--ink);
+}
+
+.hr-inbox-row-badges {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 14px 0;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hr-inbox-preview {
+  margin: 0;
   font-size: var(--fs-caption);
-  font-weight: var(--fw-semibold);
   color: var(--muted);
 }
 
-.hr-chat-divider::before,
-.hr-chat-divider::after {
-  content: "";
-  flex: 1 1 0;
-  height: 1px;
-  background: var(--line);
+.hr-inbox-thread-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--page);
+  overflow: hidden;
 }
 
-.hr-chat-privacy-banner {
+.hr-inbox-thread-col.is-empty {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.hr-inbox-thread-head {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.hr-inbox-thread-id-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.hr-inbox-back-btn {
+  display: none;
+  flex-shrink: 0;
+}
+
+.hr-thread-sender {
+  font-size: var(--fs-body);
+  color: var(--ink);
+}
+
+.hr-thread-privacy-row {
+  margin-top: 6px;
+}
+
+.hr-privacy-scope-badge {
+  white-space: normal;
+}
+
+.hr-inbox-thread-actions {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 10px 12px;
-  border: 1px dashed var(--st-blue-bd);
-  border-radius: var(--r-input);
-  background: var(--st-blue-bg);
-  color: var(--st-blue-fg);
+  flex-wrap: wrap;
+}
+
+.hr-inbox-messages {
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hr-inbox-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 82%;
+}
+
+.hr-inbox-msg.is-hr {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.hr-inbox-msg.is-employee,
+.hr-inbox-msg.is-bot {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.hr-inbox-msg-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--fs-caption);
-  line-height: var(--lh-normal);
+  color: var(--muted);
 }
 
 .hr-chat-bubble {
-  max-width: 82%;
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
@@ -76,6 +910,7 @@
   color: var(--ink);
   font-size: var(--fs-body);
   line-height: var(--lh-normal);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -85,144 +920,208 @@
   color: var(--ink);
 }
 
-.hr-chat-bubble.is-user {
-  margin-left: auto;
-  background: var(--primary);
-  color: var(--on-primary);
-  border-color: var(--primary);
+.hr-chat-bubble.is-bot {
+  border-style: dashed;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: var(--fs-label);
 }
 
-.hr-chat-actions {
+.hr-inbox-composer {
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.hr-inbox-reply-form {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   align-items: center;
-}
-
-.hr-chat-actions .btn {
-  min-height: 44px;
-}
-
-.hr-chat-queue-list {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 
-.hr-chat-queue-item {
+.hr-inbox-reply-form input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.hr-inbox-reply-form button[type="submit"] {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+
+.hr-inbox-closed-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-  background: var(--surface);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-
-.hr-chat-queue-item.active {
-  border-color: var(--primary);
-  background: var(--soft);
-}
-
-.ai-profile-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-  background: var(--surface);
-}
-
-.ai-profile-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.ai-profile-select {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  padding: 10px 12px;
-  line-height: 20px;
-  background-image: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-input);
-  background-color: var(--surface);
-  color: var(--ink);
-}
-
-.ai-memory-list {
-  display: flex;
   flex-wrap: wrap;
-  gap: 8px;
 }
 
-.ai-memory-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 6px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-round);
-  background: var(--soft);
-  color: var(--ink);
-  font-size: var(--fs-caption);
-}
-
-[data-night="true"] .hr-chat-handoff-card,
-[data-night="true"] .hr-chat-queue-item.active,
-[data-night="true"] .ai-memory-chip {
-  background: var(--soft);
+/* 8. Dark Mode ([data-night="true"]) */
+[data-night="true"] .ai-profile-drawer,
+[data-night="true"] .hr-session-bar,
+[data-night="true"] .hr-tickets-workspace-bar,
+[data-night="true"] .crema-admin-tabs-bar,
+[data-night="true"] .hr-inbox-layout,
+[data-night="true"] .hr-inbox-list-col,
+[data-night="true"] .hr-inbox-thread-head,
+[data-night="true"] .hr-inbox-composer {
+  background: var(--surface);
   border-color: var(--line);
 }
 
+[data-night="true"] .hr-staff-card,
 [data-night="true"] .hr-chat-bubble.is-hr {
-  background: var(--st-blue-bg);
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.45);
   color: var(--ink);
-  border-color: var(--st-blue-bd);
 }
 
+[data-night="true"] .hr-staff-card {
+  border-inline-start-color: #60A5FA;
+}
+
+[data-night="true"] .crema-active-hr-strip-btn {
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: var(--ink);
+}
+
+[data-night="true"] .ai-memory-chip,
+[data-night="true"] .hr-chat-divider-pill {
+  background: var(--soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* 9. Breakpoints: 1024px, 768px, 390px + html[data-mobile="true"] */
 @media (max-width: 1024px) {
-  .ai-profile-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hr-inbox-layout {
+    grid-template-columns: 270px minmax(0, 1fr);
   }
 }
 
 @media (max-width: 768px) {
-  .ai-profile-grid {
-    grid-template-columns: 1fr;
+  .ai-profile-drawer-inner {
+    padding: 12px 14px 14px;
   }
 
-  .hr-chat-bubble {
+  .ai-profile-chip-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .hr-inbox-layout {
+    grid-template-columns: 1fr;
+    min-height: 460px;
+    max-height: none;
+  }
+
+  .hr-inbox-list-col {
+    border-inline-end: 0;
+  }
+
+  .hr-inbox-layout:not(.is-thread-open) .hr-inbox-thread-col {
+    display: none;
+  }
+
+  .hr-inbox-layout.is-thread-open .hr-inbox-list-col {
+    display: none;
+  }
+
+  .hr-inbox-layout.is-thread-open .hr-inbox-back-btn {
+    display: inline-flex;
+  }
+
+  .hr-inbox-msg {
     max-width: 92%;
   }
+
+  .hr-inbox-messages {
+    min-height: 280px;
+    max-height: 55vh;
+  }
 }
 
-html[data-mobile="true"] .hr-chat-handoff-card {
-  padding: 10px 12px;
+html[data-mobile="true"] .crema-canvas-topbar {
+  gap: 6px;
 }
 
-html[data-mobile="true"] .hr-chat-actions .btn {
-  flex: 1 1 130px;
-  justify-content: center;
+html[data-mobile="true"] .crema-ai-profile-toggle {
+  min-height: 36px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+html[data-mobile="true"] .crema-topbar-hr-pill {
+  display: none;
+}
+
+html[data-mobile="true"] .hr-inbox-layout {
+  border-radius: 0;
+  border-inline: 0;
+  margin-bottom: 74px;
+}
+
+html[data-mobile="true"] .hr-tickets-workspace-bar.is-compact {
+  padding: 6px;
+  gap: 6px;
+}
+
+html[data-mobile="true"] .hr-workspace-tab {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+html[data-mobile="true"] .hr-presence-switch {
+  min-height: 44px;
+  padding: 4px 8px;
+}
+
+html[data-mobile="true"] .crema-request-hr-btn,
+html[data-mobile="true"] .hr-inbox-thread-actions .btn,
+html[data-mobile="true"] .hr-bar-btn {
+  min-height: 44px;
 }
 
 @media (max-width: 420px) {
-  .hr-chat-handoff-card {
+  .crema-canvas-topbar {
+    padding-inline: 10px !important;
+  }
+
+  .ai-profile-drawer-inner {
+    padding: 10px 12px 12px;
+  }
+
+  .hr-inbox-thread-head {
     padding: 10px 12px;
   }
 
-  .hr-chat-actions .btn {
-    flex: 1 1 130px;
-    justify-content: center;
+  .hr-inbox-messages {
+    padding: 12px;
+  }
+
+  .hr-inbox-composer {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .ai-style-chip,
+  .ai-memory-chip-del,
+  .hr-filter-chip,
+  .hr-workspace-tab,
+  .hr-presence-switch {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

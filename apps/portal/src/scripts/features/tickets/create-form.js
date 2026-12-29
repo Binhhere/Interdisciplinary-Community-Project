@@ -204,6 +204,41 @@ function renderServiceExtraFields(serviceType, meta = {}) {
     return false;
   }
 
+  function isTicketCcEnabled() {
+    const features = (typeof state !== 'undefined' && state?.serverState?.systemConfig?.features) || db?.systemConfig?.features || {};
+    return features.enableTicketCc === true;
+  }
+
+  function renderTicketCcSection(isAnon, selectedCc = []) {
+    if (!isTicketCcEnabled() || isAnon) return '';
+    if (typeof window === 'undefined' || typeof window.renderCcBccPicker !== 'function') return '';
+    return window.renderCcBccPicker({
+      context: 'ticket',
+      idPrefix: 'ticket-cc',
+      allowBcc: false,
+      cc: Array.isArray(selectedCc) ? selectedCc : [],
+      ccLabel: tr('CC đồng nhận phiếu (tùy chọn)', 'CC recipients (optional)')
+    });
+  }
+
+  function syncTicketCcVisibility(form) {
+    if (!form) return;
+    const host = $('#ticket-cc-section', form);
+    if (!host) return;
+    const ticketType = String($('input[name="ticketType"]', form)?.value || 'request');
+    const isAnon = ticketType !== 'request' && $('input[name="anonymous"]', form)?.value === 'true';
+    if (!isTicketCcEnabled() || isAnon) {
+      host.innerHTML = '';
+      host.classList.add('hidden');
+      return;
+    }
+    host.classList.remove('hidden');
+    if (!host.querySelector('[data-cc-bcc-picker]')) {
+      const savedCc = state.draft?.fields?.cc || [];
+      host.innerHTML = renderTicketCcSection(false, savedCc);
+    }
+  }
+
 function renderTicketFormPage() {
     const u=currentUser();
     if(!u)return empty();
@@ -248,6 +283,7 @@ function renderTicketFormPage() {
                 </div>
               </div>
               <div id="ticket-form-dynamic">${renderTicketFormDynamicSection(d)}</div>
+              <div id="ticket-cc-section" class="field full${(!isTicketCcEnabled() || isAnon) ? ' hidden' : ''}">${renderTicketCcSection(isAnon, d.cc)}</div>
               ${renderTicketTextField('title', d.title)}
               ${renderTicketTextField('body', d.body)}
               <div class="field">
@@ -294,6 +330,7 @@ function renderTicketFormPage() {
             </div>
 
             <div id="ticket-form-dynamic" class="ticket-compose-options">${renderTicketFormDynamicSection(d)}</div>
+            <div id="ticket-cc-section" class="field full${(!isTicketCcEnabled() || isAnon) ? ' hidden' : ''}">${renderTicketCcSection(isAnon, d.cc)}</div>
 
             <div class="requester-strip" aria-label="${esc(tr('Người gửi', 'Requester'))}">
               <div class="requester-field">
@@ -347,6 +384,10 @@ function renderTicketFormPage() {
       const sd=String(f.get('suggestedDept')||'').trim();
       serviceMeta=sd?{suggestedDept:sd}:null;
     }
+    const isAnonymous = ticketType === 'request' ? false : f.get('anonymous') === 'true';
+    const pickedCc = (!isAnonymous && isTicketCcEnabled() && typeof window !== 'undefined' && typeof window.readCcBccFromForm === 'function')
+      ? (window.readCcBccFromForm(form).cc || [])
+      : [];
     return {
       title:String(f.get('title')||''),
       body:String(f.get('body')||''),
@@ -356,7 +397,8 @@ function renderTicketFormPage() {
       priority:ticketType==='request'?(priority==='high'?'high':'normal'):null,
       topic:topic||null,
       serviceMeta,
-      anonymous:ticketType==='request'?false:f.get('anonymous')==='true',
+      cc:isAnonymous?[]:pickedCc,
+      anonymous:isAnonymous,
       anonymousRecipient:f.get('anonymousRecipient')||'HR_POOL',
       isBot:Boolean(f.get('company_fax'))
     };
@@ -364,6 +406,7 @@ function renderTicketFormPage() {
   function saveTicketDraft() {
     const form = $('#ticket-form');
     if (!form || !currentUser()) return;
+    syncTicketCcVisibility(form);
     state.draft = { userId: state.userId, fields: collectTicketForm(form), files: clone(state.ticketFiles) };
     state.formContext = null;
     if (!state.kiosk) {
@@ -395,11 +438,35 @@ function renderTicketFormPage() {
       const isAnon=fields.anonymous;
       const anonRec=isAnon?(fields.anonymousRecipient==='HR_MANAGER'?'HR_MANAGER':'HR_POOL'):null;
       const initialAssignee = isAnon ? 'ILD-003' : null;
-      const t={...fields,id:uid('T'),code:ticketCode(),title:fields.title.trim(),body:fields.body.trim(),creator:isAnon?null:sender,anonymous:isAnon,anonymousRecipient:anonRec,primaryDept:'HR',supportingDepts:[],received:false,receivedAt:null,receivedBy:null,deptReceived:false,deptReceivedAt:null,deptReceivedBy:null,created:ENV.businessDate,status:'new',assignee:initialAssignee,pauses:[],csat:null,csatComment:'',lockedAt:null,pendingClosure:false,closureRequestedAt:null,autoClosed:false,attachments:files,messages:[],internalNotes:[],history:[{date:ENV.businessDate,event:'eventCreated',actor:isAnon?null:sender}]};
+      const ccList = isAnon ? [] : (Array.isArray(fields.cc) ? fields.cc : []);
+      let srvCreated = null;
+      if (typeof isTicketPortalHttpMode === 'function' && isTicketPortalHttpMode()) {
+        try {
+          const resp = await fetch(`${ENV.portalApiBase}/tickets`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              title: fields.title.trim(),
+              body: fields.body.trim(),
+              ticketType: fields.ticketType,
+              serviceType: fields.serviceType,
+              priority: fields.priority,
+              anonymous: isAnon,
+              cc: ccList
+            })
+          });
+          if (resp.ok) srvCreated = await resp.json().catch(() => null);
+        } catch {}
+      }
+      const t={...fields,id:srvCreated?.id||uid('T'),code:srvCreated?.code||ticketCode(),title:fields.title.trim(),body:fields.body.trim(),creator:isAnon?null:sender,anonymous:isAnon,anonymousRecipient:anonRec,cc:srvCreated?.cc||ccList,primaryDept:'HR',supportingDepts:[],received:false,receivedAt:null,receivedBy:null,deptReceived:false,deptReceivedAt:null,deptReceivedBy:null,created:ENV.businessDate,status:srvCreated?.status||'new',assignee:srvCreated?.assignee??initialAssignee,pauses:[],csat:null,csatComment:'',lockedAt:null,pendingClosure:false,closureRequestedAt:null,autoClosed:false,attachments:files,messages:[],internalNotes:[],history:[{date:ENV.businessDate,event:'eventCreated',actor:isAnon?null:sender}]};
       db.tickets.push(t);
       const beforeNotices = db.notifications.length;
       if (isAnon) notify('ILD-003', fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket');
-      else ['ILD-002', 'ILD-003'].forEach(hid => notify(hid, fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket'));
+      else {
+        ['ILD-002', 'ILD-003'].forEach(hid => notify(hid, fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket'));
+        ccList.forEach(cid => notify(cid, fmt(S.notifications.ticket, { code: t.code }), 'tickets', t.id, 'ticket'));
+      }
       clearTicketDraft();
       if (canPersist(state) && !persist()) {
         db.tickets.pop();

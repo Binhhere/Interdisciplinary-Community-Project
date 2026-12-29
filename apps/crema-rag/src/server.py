@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import shutil
@@ -31,6 +32,7 @@ from src.config import (
     DATA_RAW_DIR,
     DB_BACKEND,
     EMBEDDING_MODEL,
+    EMBEDDING_OUTPUT_DIM,
     EVAL_DIR,
     GENERATION_MODEL,
     INGESTED_DIR,
@@ -40,12 +42,17 @@ from src.config import (
     TAU_COSINE_FLOOR,
     TAU_COSINE_REJECT,
     get_admin_api_key,
+    get_azure_openai_chat_deployment,
+    get_azure_openai_embed_deployment,
+    get_azure_openai_embed_dim,
     get_hr_api_key,
+    get_llm_provider,
 )
 from src.generator import ask_policy
 from src.indexer import SUPPORTED_EXTENSIONS, VectorIndex, build_or_load_index, get_genai_client
 from src.loader import load_document
 from src.models import ChatRequest, ChatResponse, IngestResponse, ScannedPDFError
+from src.providers import get_active_provider, get_provider_status
 from src.retriever import HybridRetriever
 from src.storage import BacklogStore, create_backlog_store
 
@@ -102,15 +109,72 @@ class _RuntimeContainer:
         self._load_persisted_ingested = load_persisted_ingested
         self._lock = threading.Lock()
 
+    def get_provider_name(self) -> str:
+        explicit = getattr(self.client, "provider_name", None)
+        return str(explicit) if explicit else get_llm_provider()
+
     def get_client(self) -> Any:
         if self.client is None:
-            self.client = get_genai_client()
+            if get_llm_provider() == "azure_openai":
+                self.client = get_active_provider("azure_openai")
+            else:
+                self.client = get_genai_client()
         return self.client
 
     def get_store(self) -> BacklogStore:
         if self._store is None:
             self._store = create_backlog_store(sqlite_path=self.sqlite_path)
         return self._store
+
+    def get_corpus_disk_stats(self) -> dict[str, Any]:
+        """Compute indexed corpus document/chunk counts and disk footprint without LLM calls."""
+
+        def _dir_bytes(path: Path) -> int:
+            if not path.exists():
+                return 0
+            return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
+
+        raw_bytes = _dir_bytes(self.raw_dir)
+        ingested_bytes = _dir_bytes(self.ingested_dir) if self._load_persisted_ingested else 0
+        cache_bytes = _dir_bytes(self.cache_dir)
+        disk_bytes = raw_bytes + ingested_bytes + cache_bytes
+
+        if self._vector_index is not None:
+            total_chunks = len(self._vector_index.chunks)
+            total_documents = len({ch.doc_id for ch in self._vector_index.chunks})
+        else:
+            doc_files: list[Path] = []
+            if self.raw_dir.exists():
+                doc_files.extend(
+                    p for p in self.raw_dir.iterdir()
+                    if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS
+                )
+            if self._load_persisted_ingested and self.ingested_dir.exists():
+                doc_files.extend(
+                    p for p in self.ingested_dir.iterdir()
+                    if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS
+                )
+            total_documents = len({p.stem for p in doc_files})
+            total_chunks = 0
+            if self.cache_dir.exists():
+                for meta_file in sorted(self.cache_dir.glob("*meta.json")):
+                    try:
+                        meta = json.loads(meta_file.read_text(encoding="utf-8"))
+                        keys = meta.get("keys")
+                        if isinstance(keys, list):
+                            total_chunks = max(total_chunks, len(keys))
+                    except (OSError, ValueError, json.JSONDecodeError):
+                        continue
+
+        return {
+            "total_chunks": total_chunks,
+            "total_documents": total_documents,
+            "disk_bytes": disk_bytes,
+            "disk_mb": round(disk_bytes / (1024 * 1024), 2),
+            "raw_bytes": raw_bytes,
+            "ingested_bytes": ingested_bytes,
+            "cache_bytes": cache_bytes,
+        }
 
     def ensure_retriever(self) -> tuple[VectorIndex, HybridRetriever]:
         if self._vector_index is not None and self._retriever is not None:
@@ -120,10 +184,24 @@ class _RuntimeContainer:
             if self._vector_index is not None and self._retriever is not None:
                 return self._vector_index, self._retriever
 
+            provider_name = self.get_provider_name()
+            embed_model = (
+                get_azure_openai_embed_deployment()
+                if provider_name == "azure_openai"
+                else EMBEDDING_MODEL
+            )
+            embed_dim = (
+                get_azure_openai_embed_dim()
+                if provider_name == "azure_openai"
+                else EMBEDDING_OUTPUT_DIM
+            )
             idx = build_or_load_index(
                 raw_dir=self.raw_dir,
                 cache_dir=self.cache_dir,
+                embedding_model=embed_model,
+                output_dim=embed_dim,
                 client=self.get_client(),
+                provider=provider_name,
             )
             if self._load_persisted_ingested and self.ingested_dir.exists():
                 extra_files = sorted(
@@ -284,6 +362,9 @@ def create_app(
             "total_chunks": len(idx.chunks),
             "total_documents": len(doc_ids),
             "documents": doc_ids,
+            "active_provider": runtime.get_provider_name(),
+            "azure_deployment": get_azure_openai_chat_deployment(),
+            "pii_pre_llm_enabled": True,
             "embedding_model": EMBEDDING_MODEL,
             "generation_model": GENERATION_MODEL,
             "rewriter_model": REWRITER_MODEL,
@@ -292,6 +373,16 @@ def create_app(
             "db_backend": DB_BACKEND,
             "k_anonymity_min_hits": K_ANONYMITY_MIN_HITS,
         }
+
+    @fastapi_app.get("/v1/provider/status")
+    def provider_status(
+        request: Request,
+        _role_key: str = Depends(require_staff_api_key),
+    ) -> dict[str, Any]:
+        _enforce_rate_limit(request)
+        payload = get_provider_status()
+        payload["corpus"] = runtime.get_corpus_disk_stats()
+        return payload
 
     @fastapi_app.post("/v1/chat", response_model=ChatResponse)
     @fastapi_app.post("/v1/ask", response_model=ChatResponse)
@@ -303,6 +394,8 @@ def create_app(
             retriever=retriever,
             history=req.history or None,
             client=runtime.get_client(),
+            user_role=req.user_role,
+            user_profile=req.user_profile,
         )
         backlog_recorded = False
         if res.status in {"OUT_OF_SCOPE", "ABSTAINED_VERIFIER"}:

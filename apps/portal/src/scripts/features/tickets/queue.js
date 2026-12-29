@@ -1,3 +1,45 @@
+// === DYNAMIC SLA PARAMETERS (FROM db.systemConfig.sla, FALLBACK 7/15/3) ===
+function getDynamicSlaConfig() {
+  const sla = (typeof state !== 'undefined' && state?.serverState?.systemConfig?.sla) || db?.systemConfig?.sla || {};
+  const standardWorkDays = Math.max(1, Number(sla.standardWorkDays) || 7);
+  const maxCalendarDays = Math.max(standardWorkDays, Number(sla.maxCalendarDays) || 15);
+  const autoCloseDays = Math.max(1, Number(sla.autoCloseDays) || (typeof ENV !== 'undefined' ? ENV.closureLimitDays : 3) || 3);
+  return { standardWorkDays, maxCalendarDays, autoCloseDays };
+}
+
+ticketSla = function (t, asOf = ENV.businessDate) {
+  const { standardWorkDays, maxCalendarDays } = getDynamicSlaConfig();
+  const end = t.status === 'done' && t.lockedAt ? t.lockedAt : asOf;
+  const paused = (t.pauses || []).reduce((n, p) => {
+    const stop = p.to && p.to < end ? p.to : end;
+    return n + (p.from < stop ? workDays(p.from, stop) : 0);
+  }, 0);
+  const used = Math.max(0, workDays(t.created, end) - paused);
+  const remaining = standardWorkDays - used;
+  const hard = maxCalendarDays - calendarDays(t.created, end);
+  return {
+    used,
+    remaining,
+    hard,
+    standardWorkDays,
+    maxCalendarDays,
+    frozen: t.status === 'waiting',
+    overdue: t.status !== 'done' && (remaining < 0 || hard < 0),
+    soon: t.status !== 'done' && remaining >= 0 && hard >= 0 && Math.min(remaining, hard) <= 1,
+    sort: Math.min(remaining, hard)
+  };
+};
+
+ticketClosureWindow = function (t, asOf = ENV.businessDate) {
+  if (!t || !t.pendingClosure || t.status === 'done') return null;
+  const { autoCloseDays: limit } = getDynamicSlaConfig();
+  const requestedAt = t.closureRequestedAt || t.created;
+  const deadline = isoDate(new Date(dateObj(requestedAt).getTime() + limit * DAY));
+  const elapsed = calendarDays(requestedAt, asOf);
+  const remaining = limit - elapsed;
+  return { requestedAt, deadline, limit, elapsed, remaining, expired: remaining <= 0 };
+};
+
 function ticketStepperMarkup(t) {
     // Assignment alone does not confirm intake. A pending closure still needs sign-off.
     const completed = t.status === 'done' ? S.tickets.stepper.length
@@ -45,13 +87,15 @@ function statusBadge(t) {
   function ticketEscalationInfo(t, asOf = ENV.businessDate) {
     if (!t || t.status === 'done') return null;
     const s = ticketSla(t, asOf);
+    const stdDays = s.standardWorkDays || 7;
+    const maxDays = s.maxCalendarDays || 15;
     if (s.hard < 0) {
       return {
         level: 3,
         cls: 'st-red',
         shortLabel: tr('Cấp 3 · Báo cáo TGĐ', 'Tier 3 · Exec Report'),
-        label: tr('Cấp 3 · Vượt trần 15 ngày · Báo cáo Tổng Giám đốc', 'Tier 3 · Over 15-day cap · Escalated to General Director'),
-        detail: tr('Phiếu đã vượt trần cứng 15 ngày dương lịch — hệ thống tự động chuyển cấp Tổng Giám đốc giám sát.', 'Ticket exceeded the 15-calendar-day hard cap and has been escalated to the General Director.')
+        label: tr(`Cấp 3 · Vượt trần ${maxDays} ngày · Báo cáo Tổng Giám đốc`, `Tier 3 · Over ${maxDays}-day cap · Escalated to General Director`),
+        detail: tr(`Phiếu đã vượt trần cứng ${maxDays} ngày dương lịch — hệ thống tự động chuyển cấp Tổng Giám đốc giám sát.`, `Ticket exceeded the ${maxDays}-calendar-day hard cap and has been escalated to the General Director.`)
       };
     }
     if (s.remaining < 0) {
@@ -59,8 +103,8 @@ function statusBadge(t) {
         level: 2,
         cls: 'st-red',
         shortLabel: tr('Chuyển cấp HRM', 'HRM Escalation'),
-        label: tr('Cấp 2 · Quá hạn 7 ngày làm việc · Chuyển cấp Trưởng phòng HR', 'Tier 2 · Over 7 working days · Escalated to HR Manager'),
-        detail: tr('Phiếu đã vượt SLA chuẩn 7 ngày làm việc — tự động chuyển cấp Trưởng phòng Nhân sự đôn đốc.', 'Ticket exceeded the 7-working-day SLA and has been escalated to the HR Manager.')
+        label: tr(`Cấp 2 · Quá hạn ${stdDays} ngày làm việc · Chuyển cấp Trưởng phòng HR`, `Tier 2 · Over ${stdDays} working days · Escalated to HR Manager`),
+        detail: tr(`Phiếu đã vượt SLA chuẩn ${stdDays} ngày làm việc — tự động chuyển cấp Trưởng phòng Nhân sự đôn đốc.`, `Ticket exceeded the ${stdDays}-working-day SLA and has been escalated to the HR Manager.`)
       };
     }
     if (s.soon) {
@@ -85,7 +129,8 @@ function statusBadge(t) {
       : remaining === 0 
         ? S.tickets.dueToday 
         : fmt(S.tickets.remaining, { n: remaining });
-    const pct = Math.max(4, Math.min(100, Math.round(s.used / 7 * 100)));
+    const stdDays = s.standardWorkDays || 7;
+    const pct = Math.max(4, Math.min(100, Math.round(s.used / stdDays * 100)));
     const progressDesc = tr(`Đã sử dụng ${pct}% thời hạn SLA (còn ${remaining > 0 ? remaining : 0} ngày)`, `${pct}% of SLA elapsed (${remaining > 0 ? remaining : 0}d left)`);
     
     let stateCls = 'normal';
@@ -166,7 +211,9 @@ function statusBadge(t) {
         : fmt(S.tickets.remaining, { n: remaining });
     const cls = s.overdue ? 'is-overdue' : (s.frozen ? 'is-frozen' : (s.soon ? 'is-soon' : 'is-normal'));
     const ico = s.overdue ? icon('alert', 'xs') : s.frozen ? icon('snow', 'xs') : s.soon ? icon('clock', 'xs') : '';
-    const progressDesc = tr(`Đã sử dụng ${Math.max(4, Math.min(100, Math.round(s.used / 7 * 100)))}% thời hạn SLA`, `${Math.max(4, Math.min(100, Math.round(s.used / 7 * 100)))}% of SLA elapsed`);
+    const stdDays = s.standardWorkDays || 7;
+    const pct = Math.max(4, Math.min(100, Math.round(s.used / stdDays * 100)));
+    const progressDesc = tr(`Đã sử dụng ${pct}% thời hạn SLA`, `${pct}% of SLA elapsed`);
     return `<span class="sla-inline ${cls} num" title="${esc(progressDesc)}">${ico}<span>${s.frozen && !s.overdue ? tr('Tạm dừng', 'Paused') : esc(label)}</span></span>`;
   }
   function priorityCellMarkup(t, u = currentUser()) {
@@ -729,9 +776,19 @@ function statusBadge(t) {
       actionLabel: hasFilter ? tr('Xóa bộ lọc', 'Clear filters') : tr('Gửi phiếu mới', 'New ticket'),
       action: hasFilter ? 'reset-ticket-filters' : 'new-ticket'
     });
+    const isHrInbox = hrStaff(u) && state.ticketsWorkspaceTab === 'hr-chat';
+    if (hrStaff(u)) ensureHrInboxSynced(u);
+    if (isHrInbox) {
+      return `
+        <div class="m-tickets-hr-inbox-wrap">
+          ${mTopbar({ title: tr('Phiếu & Chat HR', 'HR Tickets & Chat'), actionsHtml: topActions, subRowHtml: renderHrWorkspaceBar(u, true) })}
+          ${renderHrInboxWorkspace(u, true)}
+        </div>
+      `;
+    }
     return `
       <div class="m-has-fab">
-        ${mTopbar({ title: tr('Phiếu liên hệ', 'Tickets'), actionsHtml: topActions, subRowHtml: segHtml })}
+        ${mTopbar({ title: tr('Phiếu liên hệ', 'Tickets'), actionsHtml: topActions, subRowHtml: hrStaff(u) ? `${segHtml}${renderHrWorkspaceBar(u, true)}` : segHtml })}
         ${mChipStrip(chipItems, active.key, 'set-ticket-stage', 'data-stage')}
         ${isQueue ? `
           <div class="m-filter-bar">
@@ -757,18 +814,622 @@ function statusBadge(t) {
     `;
   }
 
+  // === CONSOLIDATED HR INBOX (SHOPEE / ZALO STYLE, IN-MEMORY SERVER PROJECTION ONLY) ===
+  const hrInboxState = {
+    fetchedForUser: null,
+    needsRefresh: true,
+    loading: false,
+    sending: false,
+    actionBusy: false,
+    presenceBusy: false,
+    sessions: [],
+    selectedId: null,
+    mobileThreadOpen: false,
+    filter: 'all'
+  };
+
+  function isHrInboxHttpMode() {
+    return typeof window !== 'undefined' &&
+      typeof fetch === 'function' &&
+      typeof location !== 'undefined' &&
+      (location.protocol === 'http:' || location.protocol === 'https:') &&
+      Boolean(ENV?.portalApiBase);
+  }
+
+  function isHrInboxPresenceOnline() {
+    if (state?.serverState?.hrPresence && typeof state.serverState.hrPresence.online === 'boolean') {
+      return state.serverState.hrPresence.online;
+    }
+    return db?.hrPresence?.online !== false;
+  }
+
+  function projectStaticHrSessionsForStaff(u) {
+    if (!u || !hrStaff(u)) return [];
+    const list = Array.isArray(db?.hrLiveSessions) ? db.hrLiveSessions : [];
+    return list
+      .filter(s => s && (!s.anonymous || confidential(u)))
+      .map(s => {
+        const msgs = Array.isArray(s.messages) ? s.messages : [];
+        const idx = s.hrSeenFromMsgId ? msgs.findIndex(m => m.id === s.hrSeenFromMsgId) : 0;
+        const visibleMsgs = idx >= 0 ? msgs.slice(idx) : [];
+        return {
+          ...clone(s),
+          userId: s.anonymous ? null : s.userId,
+          messages: clone(visibleMsgs),
+          priorBotHistoryHidden: true
+        };
+      });
+  }
+
+  function getHrInboxSessions(u = currentUser()) {
+    if (!u || !hrStaff(u)) return [];
+    const raw = isHrInboxHttpMode() ? (hrInboxState.sessions || []) : projectStaticHrSessionsForStaff(u);
+    return raw
+      .filter(s => s && (!s.anonymous || confidential(u)))
+      .slice()
+      .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+  }
+
+  function ensureHrInboxSynced(u) {
+    if (!u || !hrStaff(u) || !isHrInboxHttpMode()) return;
+    if ((hrInboxState.needsRefresh || hrInboxState.fetchedForUser !== u.id) && !hrInboxState.loading) {
+      loadHrInboxData(false);
+    }
+  }
+
+  function loadHrInboxData(showToast = false) {
+    const u = currentUser();
+    if (!u || !hrStaff(u) || !isHrInboxHttpMode()) return Promise.resolve([]);
+    if (hrInboxState.loading) return Promise.resolve(hrInboxState.sessions);
+    hrInboxState.loading = true;
+    hrInboxState.fetchedForUser = u.id;
+    hrInboxState.needsRefresh = false;
+
+    const chatsReq = fetch(`${ENV.portalApiBase}/hr-chat`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    }).then(r => (r.ok ? r.json().catch(() => null) : null)).catch(() => null);
+
+    const stateReq = fetch(`${ENV.portalApiBase}/state`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    }).then(r => (r.ok ? r.json().catch(() => null) : null)).catch(() => null);
+
+    return Promise.all([chatsReq, stateReq])
+      .then(([sessions, srvState]) => {
+        if (state.userId !== u.id) return [];
+        if (Array.isArray(sessions)) {
+          hrInboxState.sessions = sessions;
+        }
+        if (srvState && typeof srvState === 'object') {
+          state.serverState = { ...(state.serverState || {}), ...srvState };
+          if (srvState.hrPresence && db) db.hrPresence = clone(srvState.hrPresence);
+          if (srvState.systemConfig && db) db.systemConfig = clone(srvState.systemConfig);
+          if (Array.isArray(srvState.tickets) && typeof mergeServerTicketIntoDb === 'function') {
+            srvState.tickets.forEach(st => mergeServerTicketIntoDb(st));
+          }
+        }
+        if (showToast) toast(tr('Đã cập nhật danh sách chat trực tiếp HR.', 'Refreshed HR live chat inbox.'));
+        return hrInboxState.sessions;
+      })
+      .finally(() => {
+        hrInboxState.loading = false;
+        if (state.route === 'tickets' && state.userId === u.id) renderPage(true);
+      });
+  }
+
+  function upsertHrInboxSession(sess) {
+    if (!sess || !sess.id) return;
+    const idx = hrInboxState.sessions.findIndex(s => s.id === sess.id);
+    if (idx >= 0) hrInboxState.sessions[idx] = sess;
+    else hrInboxState.sessions.unshift(sess);
+  }
+
+  function toggleHrPresence() {
+    const u = currentUser();
+    if (!u || !hrStaff(u) || hrInboxState.presenceBusy) return Promise.resolve(null);
+    const nextOnline = !isHrInboxPresenceOnline();
+    if (!isHrInboxHttpMode()) {
+      if (db) db.hrPresence = { ...(db.hrPresence || {}), online: nextOnline, updatedBy: u.id, updatedAt: new Date().toISOString() };
+      toast(nextOnline ? tr('Đã bật trạng thái HR đang trực.', 'HR status set to Online.') : tr('Đã chuyển trạng thái HR ngoài giờ trực.', 'HR status set to Offline.'));
+      renderPage(true);
+      return Promise.resolve(db?.hrPresence || null);
+    }
+    hrInboxState.presenceBusy = true;
+    renderPage(true);
+    return fetch(`${ENV.portalApiBase}/hr-chat/presence`, {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ online: nextOnline })
+    })
+      .then(async resp => {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data?.error || S.common.error);
+        state.serverState = { ...(state.serverState || {}), hrPresence: data };
+        if (db) db.hrPresence = clone(data);
+        toast(data.online ? tr('HR đang trực tuyến.', 'HR is now Online.') : tr('HR đã chuyển sang ngoài giờ trực.', 'HR is now Offline.'));
+        return data;
+      })
+      .catch(err => {
+        toast(err?.message || S.common.error, true);
+        return null;
+      })
+      .finally(() => {
+        hrInboxState.presenceBusy = false;
+        if (state.route === 'tickets') renderPage(true);
+      });
+  }
+
+  function sendHrInboxReply(sessionId, text) {
+    const u = currentUser();
+    const clean = String(text || '').trim();
+    if (!u || !hrStaff(u) || !sessionId || !clean || hrInboxState.sending) return Promise.resolve(null);
+    if (!isHrInboxHttpMode()) {
+      const target = (db?.hrLiveSessions || []).find(s => s.id === sessionId);
+      if (!target || target.status !== 'open') return Promise.resolve(null);
+      target.messages.push({ id: 'HCM-STF-' + Date.now().toString(36), senderType: 'hr', senderId: u.id, senderRole: u.role, text: clean, createdAt: new Date().toISOString() });
+      target.updatedAt = new Date().toISOString();
+      renderPage(true);
+      return Promise.resolve(target);
+    }
+    hrInboxState.sending = true;
+    renderPage(true);
+    return fetch(`${ENV.portalApiBase}/hr-chat/${encodeURIComponent(sessionId)}/message`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ text: clean })
+    })
+      .then(async resp => {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data?.error || S.common.error);
+        if (data.session) upsertHrInboxSession(data.session);
+        return data.session || null;
+      })
+      .catch(err => {
+        toast(err?.message || S.common.error, true);
+        return null;
+      })
+      .finally(() => {
+        hrInboxState.sending = false;
+        if (state.route === 'tickets') {
+          renderPage(true);
+          const stream = $('#hr-inbox-messages');
+          if (stream) stream.scrollTop = stream.scrollHeight;
+          $('#hr-inbox-reply-input')?.focus({ preventScroll: true });
+        }
+      });
+  }
+
+  function escalateHrInboxSession(sessionId) {
+    const u = currentUser();
+    if (!u || !hrStaff(u) || !sessionId || hrInboxState.actionBusy) return Promise.resolve(null);
+    if (!isHrInboxHttpMode()) {
+      toast(tr('Cần kết nối máy chủ Portal để chuyển thành phiếu đồng bộ.', 'Portal server connection required for escalation.'), true);
+      return Promise.resolve(null);
+    }
+    hrInboxState.actionBusy = true;
+    renderPage(true);
+    return fetch(`${ENV.portalApiBase}/hr-chat/${encodeURIComponent(sessionId)}/escalate`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({})
+    })
+      .then(async resp => {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data?.error || S.common.error);
+        if (data.session) upsertHrInboxSession(data.session);
+        let merged = null;
+        if (data.ticket && typeof mergeServerTicketIntoDb === 'function') {
+          merged = mergeServerTicketIntoDb(data.ticket);
+          persist();
+        }
+        const code = data.ticket?.code || data.session?.linkedTicketCode || '';
+        toast(
+          tr(`Đã chuyển thành Phiếu #${code}.`, `Escalated to Ticket #${code}.`),
+          false,
+          code ? tr('Mở phiếu', 'Open') : null,
+          code ? () => { if (merged) openTicket(merged.id, merged.anonymous ? merged.code : null); else openLinkedTicketByCode(code); } : null
+        );
+        return data;
+      })
+      .catch(err => {
+        toast(err?.message || S.common.error, true);
+        return null;
+      })
+      .finally(() => {
+        hrInboxState.actionBusy = false;
+        if (state.route === 'tickets') renderPage(true);
+      });
+  }
+
+  function closeHrInboxSession(sessionId) {
+    const u = currentUser();
+    if (!u || !hrStaff(u) || !sessionId || hrInboxState.actionBusy) return Promise.resolve(null);
+    if (!isHrInboxHttpMode()) {
+      const target = (db?.hrLiveSessions || []).find(s => s.id === sessionId);
+      if (target) target.status = 'closed';
+      toast(tr('Đã kết thúc phiên chat HR.', 'HR chat session closed.'));
+      renderPage(true);
+      return Promise.resolve(target || null);
+    }
+    hrInboxState.actionBusy = true;
+    renderPage(true);
+    return fetch(`${ENV.portalApiBase}/hr-chat/${encodeURIComponent(sessionId)}/close`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({})
+    })
+      .then(async resp => {
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data?.error || S.common.error);
+        if (data.session) upsertHrInboxSession(data.session);
+        toast(tr('Đã kết thúc phiên hỗ trợ.', 'Session closed.'));
+        return data.session || null;
+      })
+      .catch(err => {
+        toast(err?.message || S.common.error, true);
+        return null;
+      })
+      .finally(() => {
+        hrInboxState.actionBusy = false;
+        if (state.route === 'tickets') renderPage(true);
+      });
+  }
+
+  function renderHrWorkspaceBar(u, compact = false) {
+    if (!hrStaff(u)) return '';
+    const activeTab = state.ticketsWorkspaceTab === 'hr-chat' ? 'hr-chat' : 'tickets';
+    const sessions = getHrInboxSessions(u);
+    const openCount = sessions.filter(s => s.status === 'open').length;
+    const online = isHrInboxPresenceOnline();
+    return `
+      <div class="hr-tickets-workspace-bar ${compact ? 'is-compact' : ''}">
+        <div class="hr-workspace-tabs" role="tablist" aria-label="${esc(tr('Kênh tiếp nhận HR', 'HR intake channels'))}">
+          <button type="button" role="tab" aria-selected="${activeTab === 'tickets'}" class="hr-workspace-tab ${activeTab === 'tickets' ? 'is-active' : ''}" data-action="set-tickets-workspace-tab" data-tab="tickets">
+            ${icon('ticket', 'xs')}<span>${esc(tr('Phiếu HR', 'HR Tickets'))}</span>
+          </button>
+          <button type="button" role="tab" aria-selected="${activeTab === 'hr-chat'}" class="hr-workspace-tab ${activeTab === 'hr-chat' ? 'is-active' : ''}" data-action="set-tickets-workspace-tab" data-tab="hr-chat">
+            ${icon('users', 'xs')}<span>${esc(tr('Chat trực tiếp', 'Live Chat'))}</span>
+            <span class="hr-tab-count num ${openCount > 0 ? 'has-open' : ''}">${openCount}</span>
+          </button>
+        </div>
+        <div class="hr-workspace-controls">
+          <button
+            type="button"
+            role="switch"
+            aria-checked="${online}"
+            class="hr-presence-switch ${online ? 'is-online' : 'is-offline'}"
+            data-action="toggle-hr-presence"
+            ${hrInboxState.presenceBusy ? 'disabled' : ''}
+          >
+            <span class="hr-presence-dot" aria-hidden="true"></span>
+            <span>${esc(tr('HR đang trực', 'HR Online'))}</span>
+            <span class="hr-switch-track" aria-hidden="true"><span class="hr-switch-thumb"></span></span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function formatHrInboxTime(iso) {
+    if (!iso) return '';
+    const raw = String(iso);
+    if (raw.includes('T') && raw.length >= 16) return `${raw.slice(8, 10)}/${raw.slice(5, 7)} ${raw.slice(11, 16)}`;
+    return shortDate(raw);
+  }
+
+  function hrSessionNeedsReply(sess) {
+    if (!sess || sess.status !== 'open') return false;
+    const msgs = (sess.messages || []).filter(m => m && m.senderType !== 'divider');
+    const last = msgs[msgs.length - 1];
+    return Boolean(last && (last.senderType === 'user' || last.senderType === 'bot'));
+  }
+
+  function renderHrInboxWorkspace(u, isMobile = false) {
+    const allSessions = getHrInboxSessions(u);
+    const filter = hrInboxState.filter || 'all';
+    const visibleSessions = filter === 'open' ? allSessions.filter(s => s.status === 'open') : allSessions;
+    const retained = allSessions.find(s => s.id === hrInboxState.selectedId);
+    const selected = retained || visibleSessions[0] || allSessions[0] || null;
+    if (selected && !hrInboxState.selectedId) {
+      hrInboxState.selectedId = selected.id;
+    }
+    const threadOpenClass = hrInboxState.mobileThreadOpen && selected ? 'is-thread-open' : '';
+
+    const listHtml = `
+      <aside class="hr-inbox-list-col" aria-label="${esc(tr('Danh sách phiên chat HR', 'HR live chat queue'))}">
+        <div class="hr-inbox-list-head">
+          <div class="hr-inbox-filter-pills" role="group" aria-label="${esc(tr('Lọc phiên chat', 'Filter sessions'))}">
+            <button type="button" class="hr-filter-chip ${filter === 'all' ? 'is-active' : ''}" data-action="set-hr-inbox-filter" data-filter="all">${esc(tr('Tất cả', 'All'))} <span class="num">(${allSessions.length})</span></button>
+            <button type="button" class="hr-filter-chip ${filter === 'open' ? 'is-active' : ''}" data-action="set-hr-inbox-filter" data-filter="open">${esc(tr('Đang mở', 'Open'))} <span class="num">(${allSessions.filter(s => s.status === 'open').length})</span></button>
+          </div>
+          <button type="button" class="btn ghost sm hr-inbox-refresh-btn" data-action="refresh-hr-inbox" ${hrInboxState.loading ? 'disabled' : ''}>
+            ${icon('clock', 'xs')}<span>${esc(tr('Làm mới', 'Refresh'))}</span>
+          </button>
+        </div>
+        <div class="hr-inbox-list-scroll" role="list">
+          ${visibleSessions.length ? visibleSessions.map(sess => {
+            const isSelected = selected && sess.id === selected.id;
+            const senderLabel = sess.anonymous ? tr('Nhân sự ẩn danh', 'Anonymous staff') : personName(sess.userId);
+            const nonDiv = (sess.messages || []).filter(m => m && m.senderType !== 'divider');
+            const previewMsg = nonDiv[nonDiv.length - 1] || (sess.messages || [])[0];
+            const needsReply = hrSessionNeedsReply(sess);
+            const statusCls = sess.status === 'open' ? 'st-green' : (sess.status === 'escalated' ? 'st-violet' : 'st-slate');
+            const statusLbl = sess.status === 'open'
+              ? (S.hrChat?.statusOpen || tr('Đang hỗ trợ', 'Open'))
+              : sess.status === 'escalated'
+                ? (sess.linkedTicketCode ? `#${sess.linkedTicketCode}` : tr('Đã tạo phiếu', 'Escalated'))
+                : (S.hrChat?.statusClosed || tr('Đã kết thúc', 'Closed'));
+            return `
+              <button
+                type="button"
+                class="hr-inbox-row ${isSelected ? 'is-active' : ''} ${sess.anonymous ? 'is-anonymous' : ''}"
+                data-action="select-hr-inbox-session"
+                data-id="${esc(sess.id)}"
+                aria-current="${isSelected}"
+                role="listitem"
+              >
+                <div class="hr-inbox-row-top">
+                  <strong class="hr-inbox-sender text-truncate">${esc(senderLabel)}</strong>
+                  <span class="caption muted num">${esc(formatHrInboxTime(sess.updatedAt || sess.createdAt))}</span>
+                </div>
+                <div class="hr-inbox-row-badges">
+                  <span class="caption muted num">${esc(sess.id)}</span>
+                  <span class="badge ${statusCls} sm">${esc(statusLbl)}</span>
+                  ${sess.anonymous ? `<span class="badge st-violet sm">${icon('lock', 'xs')} ${esc(tr('Ẩn danh', 'Anonymous'))}</span>` : ''}
+                  ${needsReply ? `<span class="badge st-amber sm">${esc(tr('Chờ HR', 'Needs reply'))}</span>` : ''}
+                </div>
+                <p class="hr-inbox-preview text-truncate">${esc(previewMsg?.text || tr('Chưa có tin nhắn.', 'No messages yet.'))}</p>
+              </button>
+            `;
+          }).join('') : empty(tr('Chưa có phiên chat trực tiếp nào.', 'No live HR chat sessions yet.'))}
+        </div>
+      </aside>
+    `;
+
+    let threadHtml = '';
+    if (!selected) {
+      threadHtml = `<section class="hr-inbox-thread-col is-empty">${empty(tr('Chọn một phiên hỗ trợ bên trái để xem và phản hồi.', 'Select a chat session to view and reply.'))}</section>`;
+    } else {
+      const senderLabel = selected.anonymous ? tr('Nhân sự ẩn danh (Quy tắc ứng xử)', 'Anonymous (Code of Conduct)') : personName(selected.userId);
+      const senderDept = !selected.anonymous && selected.userId ? tx(person(selected.userId)?.department || '') : '';
+      const isOpen = selected.status === 'open';
+      const canEscalate = isOpen && (selected.anonymous ? confidential(u) : hrStaff(u));
+      // Strictly render ONLY server-projected messages (sliced from hrSeenFromMsgId onwards)
+      const visibleMessages = Array.isArray(selected.messages) ? selected.messages : [];
+
+      threadHtml = `
+        <section class="hr-inbox-thread-col" aria-label="${esc(tr('Nội dung phiên chat HR', 'HR chat thread'))}">
+          <header class="hr-inbox-thread-head">
+            <div class="hr-inbox-thread-id-row">
+              <button type="button" class="btn ghost sm hr-inbox-back-btn" data-action="hr-inbox-mobile-back">
+                ${icon('left', 'xs')}<span>${esc(tr('Danh sách chat', 'All chats'))}</span>
+              </button>
+              <div class="minw0">
+                <div class="row gap8 items-center wrap">
+                  <strong class="hr-thread-sender">${esc(senderLabel)}</strong>
+                  <span class="caption muted num">${esc(selected.id)}</span>
+                  ${selected.anonymous ? `<span class="badge st-violet sm">${icon('lock', 'xs')} ${esc(tr('Bảo mật cấp quản lý', 'Confidential'))}</span>` : (senderDept ? `<span class="caption muted">· ${esc(senderDept)}</span>` : '')}
+                </div>
+                <div class="hr-thread-privacy-row">
+                  <span class="badge st-blue sm hr-privacy-scope-badge">
+                    ${icon('shield', 'xs')} ${esc(tr('Chỉ hiển thị từ mốc yêu cầu HR', 'Shown from HR request onward'))}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="hr-inbox-thread-actions">
+              ${canEscalate ? `
+                <button type="button" class="btn primary sm" data-action="escalate-hr-chat" data-id="${esc(selected.id)}" ${hrInboxState.actionBusy ? 'disabled' : ''}>
+                  ${icon('ticket', 'xs')}<span>${esc(tr('Chuyển thành Phiếu', 'Escalate to Ticket'))}</span>
+                </button>
+              ` : ''}
+              ${isOpen ? `
+                <button type="button" class="btn ghost sm" data-action="close-hr-chat-staff" data-id="${esc(selected.id)}" ${hrInboxState.actionBusy ? 'disabled' : ''}>
+                  ${icon('checkCircle', 'xs')}<span>${esc(tr('Kết thúc phiên', 'Close Session'))}</span>
+                </button>
+              ` : ''}
+              ${selected.linkedTicketCode ? `
+                <button type="button" class="btn primary sm" data-action="open-linked-ticket" data-code="${esc(selected.linkedTicketCode)}">
+                  ${icon('ticket', 'xs')}<span>${esc(tr(`Phiếu #${selected.linkedTicketCode}`, `Ticket #${selected.linkedTicketCode}`))}</span>
+                </button>
+              ` : ''}
+            </div>
+          </header>
+
+          <div id="hr-inbox-messages" class="hr-inbox-messages" aria-live="polite">
+            ${visibleMessages.map(m => {
+              if (m.senderType === 'divider') {
+                return `
+                  <div class="hr-chat-divider" role="status">
+                    <span class="hr-chat-divider-pill">${icon('shield', 'xs')}<span>${esc(m.text)}</span></span>
+                  </div>
+                `;
+              }
+              if (m.senderType === 'hr') {
+                const who = m.senderId ? personName(m.senderId) : tr('Phòng Nhân sự', 'HR Team');
+                return `
+                  <div class="hr-inbox-msg is-hr">
+                    <div class="hr-inbox-msg-meta">
+                      <span class="badge st-blue sm">${esc(tr('Phòng Nhân sự', 'HR'))}</span>
+                      <span>${esc(who)}</span>
+                      <span class="num muted">${esc(formatHrInboxTime(m.createdAt))}</span>
+                    </div>
+                    <div class="hr-chat-bubble is-hr">${esc(m.text)}</div>
+                  </div>
+                `;
+              }
+              if (m.senderType === 'bot') {
+                return `
+                  <div class="hr-inbox-msg is-bot">
+                    <div class="hr-inbox-msg-meta">
+                      <span class="badge st-slate sm">Crema AI</span>
+                      <span class="num muted">${esc(formatHrInboxTime(m.createdAt))}</span>
+                    </div>
+                    <div class="hr-chat-bubble is-bot">${esc(m.text)}</div>
+                  </div>
+                `;
+              }
+              return `
+                <div class="hr-inbox-msg is-employee">
+                  <div class="hr-inbox-msg-meta">
+                    <strong>${esc(selected.anonymous ? tr('Nhân sự ẩn danh', 'Anonymous') : personName(m.senderId || selected.userId))}</strong>
+                    <span class="num muted">${esc(formatHrInboxTime(m.createdAt))}</span>
+                  </div>
+                  <div class="hr-chat-bubble is-employee">${esc(m.text)}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="hr-inbox-composer">
+            ${isOpen ? `
+              <form id="hr-inbox-reply-form" data-id="${esc(selected.id)}" class="hr-inbox-reply-form" novalidate>
+                <input
+                  type="text"
+                  id="hr-inbox-reply-input"
+                  name="text"
+                  maxlength="2000"
+                  autocomplete="off"
+                  placeholder="${esc(tr('Nhập phản hồi trực tiếp cho nhân sự…', 'Reply directly to employee…'))}"
+                  aria-label="${esc(tr('Nhập phản hồi HR', 'HR reply message'))}"
+                  ${hrInboxState.sending ? 'disabled' : ''}
+                >
+                <button type="submit" class="btn primary" ${hrInboxState.sending ? 'disabled' : ''}>
+                  ${icon('send', 'sm')}<span>${esc(tr('Gửi', 'Send'))}</span>
+                </button>
+              </form>
+            ` : `
+              <div class="hr-inbox-closed-bar">
+                <span class="caption muted">
+                  ${selected.status === 'escalated' && selected.linkedTicketCode
+                    ? esc(tr(`Phiên đã chuyển thành Phiếu #${selected.linkedTicketCode}.`, `Escalated to Ticket #${selected.linkedTicketCode}.`))
+                    : esc(tr('Phiên hỗ trợ đã kết thúc.', 'This chat session is closed.'))}
+                </span>
+                ${selected.linkedTicketCode ? `
+                  <button type="button" class="btn ghost sm" data-action="open-linked-ticket" data-code="${esc(selected.linkedTicketCode)}">
+                    ${icon('ticket', 'xs')}<span>${esc(tr(`Mở Phiếu #${selected.linkedTicketCode}`, `Open #${selected.linkedTicketCode}`))}</span>
+                  </button>
+                ` : ''}
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    return `
+      <div class="hr-inbox-layout ${threadOpenClass} ${isMobile ? 'is-mobile-shell' : ''}">
+        ${listHtml}
+        ${threadHtml}
+      </div>
+    `;
+  }
+
   function renderTickets() {
     const u = currentUser();
     const source = visibleTickets(u);
     const isQueue = usesTicketQueue(u);
+    if (hrStaff(u)) ensureHrInboxSynced(u);
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return renderTicketsMobile(source, u);
     }
+    const isHrInbox = hrStaff(u) && state.ticketsWorkspaceTab === 'hr-chat';
     return `<div class="tickets-page-container ${isQueue ? 'staff-ticket-page' : 'personal-ticket-page'}">
       ${ticketHeader(u, 'tickets')}
-      ${isQueue ? renderTicketQueue(source, u) : renderPersonalTickets(source)}
+      ${hrStaff(u) ? renderHrWorkspaceBar(u, false) : ''}
+      ${isHrInbox ? renderHrInboxWorkspace(u, false) : (isQueue ? renderTicketQueue(source, u) : renderPersonalTickets(source))}
     </div>`;
   }
+
+  // === DELEGATED EVENTS FOR CONSOLIDATED HR INBOX ===
+  if (typeof window !== 'undefined' && !window.__hrInboxWatchersInstalled) {
+    window.__hrInboxWatchersInstalled = true;
+    window.addEventListener('hashchange', () => {
+      if (String(location.hash || '').startsWith('#tickets')) {
+        hrInboxState.needsRefresh = true;
+      }
+    });
+  }
+
+  document.addEventListener('click', event => {
+    const control = event.target.closest?.('[data-action]');
+    if (!control || control.disabled) return;
+    const action = control.dataset.action;
+
+    if (action === 'set-tickets-workspace-tab') {
+      const nextTab = control.dataset.tab === 'hr-chat' ? 'hr-chat' : 'tickets';
+      state.ticketsWorkspaceTab = nextTab;
+      if (nextTab === 'hr-chat') {
+        hrInboxState.mobileThreadOpen = false;
+        loadHrInboxData(false);
+      }
+      renderPage(true);
+      return;
+    }
+
+    if (action === 'toggle-hr-presence') {
+      toggleHrPresence();
+      return;
+    }
+
+    if (action === 'refresh-hr-inbox') {
+      loadHrInboxData(true);
+      return;
+    }
+
+    if (action === 'set-hr-inbox-filter') {
+      hrInboxState.filter = control.dataset.filter === 'open' ? 'open' : 'all';
+      renderPage(true);
+      return;
+    }
+
+    if (action === 'select-hr-inbox-session') {
+      const id = control.dataset.id;
+      if (!id) return;
+      hrInboxState.selectedId = id;
+      hrInboxState.mobileThreadOpen = true;
+      renderPage(true);
+      const stream = $('#hr-inbox-messages');
+      if (stream) stream.scrollTop = stream.scrollHeight;
+      return;
+    }
+
+    if (action === 'hr-inbox-mobile-back') {
+      hrInboxState.mobileThreadOpen = false;
+      renderPage(true);
+      return;
+    }
+
+    if (action === 'escalate-hr-chat') {
+      const id = control.dataset.id;
+      if (id) escalateHrInboxSession(id);
+      return;
+    }
+
+    if (action === 'close-hr-chat-staff') {
+      const id = control.dataset.id;
+      if (id) closeHrInboxSession(id);
+    }
+  });
+
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.id !== 'hr-inbox-reply-form') return;
+    event.preventDefault();
+    const sessionId = form.dataset.id;
+    const inp = $('#hr-inbox-reply-input', form);
+    const text = String(inp?.value || '').trim();
+    if (!text) return toast(S.common.required, true);
+    if (inp) inp.value = '';
+    sendHrInboxReply(sessionId, text);
+  });
   function mapMarkup(selected) {const rooms=[{x:12,y:12,w:124,h:100},{x:148,y:12,w:260,h:100},{x:12,y:128,w:244,h:140},{x:272,y:128,w:136,h:64},{x:272,y:204,w:136,h:64}];return `<svg class="map" viewBox="0 0 420 280" role="group" aria-label="${S.tickets.location}">${rooms.map((r,i)=>`<g tabindex="0" role="button" data-action="map-room" data-index="${i}" aria-label="${esc(S.tickets.locations[i])}" aria-pressed="${i===selected}"><rect class="map-room ${i===selected?'selected':''}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4"/><text x="${r.x+r.w/2}" y="${r.y+r.h/2+6}" text-anchor="middle" style="font-size:16px">${esc(S.tickets.locations[i])}</text></g>`).join('')}<path class="map-line" d="M12 120h396M264 128v140"/></svg>`;}
   function getDraft() {if(state.draft?.userId===state.userId)return state.draft;if(state.kiosk)return null;const drafts=readStored(STORAGE.draft,{});return drafts[state.userId]||null;}
   function openTicketForm(anonymous=null, serviceType=null, ticketType=null) {

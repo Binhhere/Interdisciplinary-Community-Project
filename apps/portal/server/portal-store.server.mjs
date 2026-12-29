@@ -832,7 +832,12 @@ export function createPortalStore({ dataDir }) {
         }
 
         // targetStatus === 'closed'
-        const ratingVal = payload?.rating != null ? Number(payload.rating) : null;
+        const isOwner = Boolean(chat.userId) && chat.userId === session.userId;
+        const hasRating = payload?.rating !== null && payload?.rating !== undefined;
+        if (hasRating && !isOwner) {
+          throw new StoreError(403, "FORBIDDEN", "Chỉ người mở phiên mới được gửi điểm đánh giá CSAT.");
+        }
+        const ratingVal = hasRating ? Number(payload.rating) : null;
         if (ratingVal !== null && (!Number.isInteger(ratingVal) || ratingVal < 1 || ratingVal > 5)) {
           throw new StoreError(400, "INVALID_RATING", "Đánh giá phải từ 1 đến 5 sao.");
         }
@@ -847,6 +852,15 @@ export function createPortalStore({ dataDir }) {
             ? `Phiên hỗ trợ HR đã kết thúc (${ratingVal}/5 sao). Quay lại trợ lý Crema AI.`
             : "Phiên hỗ trợ HR đã kết thúc. Quay lại trợ lý Crema AI.",
           createdAt: nowIso(),
+        });
+        appendAudit(state, {
+          actorId: chat.anonymous && isOwner ? "ANONYMOUS" : session.userId,
+          actorRole: chat.anonymous && isOwner ? "ANONYMOUS" : session.role,
+          action: "HR_CHAT_CLOSED",
+          target: chat.id,
+          summary: ratingVal
+            ? `Đóng phiên hỗ trợ HR ${chat.id} (đánh giá ${ratingVal}/5 sao).`
+            : `Đóng phiên hỗ trợ HR ${chat.id}.`,
         });
         return { session: projectHrChatForSession(chat, session) };
       });
@@ -1087,7 +1101,19 @@ export function createPortalStore({ dataDir }) {
             requestedBy: session.userId,
             requestedByRole: session.role,
             requestedAt: nowIso(),
-            payload: { targetId: target.id, nextRole, nextEmail, nextDept, nextLocked },
+            payload: {
+              targetId: target.id,
+              nextRole,
+              nextEmail,
+              nextDept,
+              nextLocked,
+              original: {
+                role: target.role,
+                email: target.email || "",
+                department: target.department || "",
+                locked: Boolean(target.locked),
+              },
+            },
             summary: roleChanged
               ? `IT (${session.userId}) yêu cầu đổi vai trò ${target.id} từ ${target.role} sang ${nextRole}.`
               : emailChanged
@@ -1273,12 +1299,15 @@ export function createPortalStore({ dataDir }) {
           throw new StoreError(403, "SELF_APPROVAL_FORBIDDEN", "Người duyệt bắt buộc phải khác người gửi yêu cầu.");
         }
 
-        approval.decidedBy = session.userId;
-        approval.decidedByRole = session.role;
-        approval.decidedAt = nowIso();
+        const markDecided = (status) => {
+          approval.status = status;
+          approval.decidedBy = session.userId;
+          approval.decidedByRole = session.role;
+          approval.decidedAt = nowIso();
+        };
 
         if (decision === "reject") {
-          approval.status = "REJECTED";
+          markDecided("REJECTED");
           appendAudit(state, {
             actorId: session.userId,
             actorRole: session.role,
@@ -1317,15 +1346,28 @@ export function createPortalStore({ dataDir }) {
           approval.type === "SENSITIVE_LOCK_CHANGE"
         ) {
           const target = state.users.find((u) => u.id === p.targetId);
-          if (target) {
-            if (p.nextEmail && state.users.some((u) => u.id !== target.id && u.email && u.email.toLowerCase() === String(p.nextEmail).toLowerCase())) {
-              throw new StoreError(409, "DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác (1 người = 1 email).");
-            }
-            if (p.nextRole && VALID_ROLES.has(p.nextRole)) target.role = p.nextRole;
-            if (p.nextEmail !== undefined) target.email = p.nextEmail;
-            if (p.nextDept !== undefined) target.department = p.nextDept;
-            if (p.nextLocked !== undefined) target.locked = Boolean(p.nextLocked);
+          const original = p.original;
+          if (
+            !target ||
+            !original ||
+            original.role !== target.role ||
+            original.email !== (target.email || "") ||
+            original.department !== (target.department || "") ||
+            original.locked !== Boolean(target.locked)
+          ) {
+            throw new StoreError(
+              409,
+              "STALE_APPROVAL",
+              "Không thể xác nhận thông tin tài khoản lúc gửi. Hãy từ chối yêu cầu cũ và lập lại."
+            );
           }
+          if (p.nextEmail && state.users.some((u) => u.id !== target.id && u.email && u.email.toLowerCase() === String(p.nextEmail).toLowerCase())) {
+            throw new StoreError(409, "DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác (1 người = 1 email).");
+          }
+          if (p.nextRole && VALID_ROLES.has(p.nextRole)) target.role = p.nextRole;
+          if (p.nextEmail !== undefined) target.email = p.nextEmail;
+          if (p.nextDept !== undefined) target.department = p.nextDept;
+          if (p.nextLocked !== undefined) target.locked = Boolean(p.nextLocked);
         } else if (approval.type === "SENSITIVE_PASSWORD_RESET") {
           const target = state.users.find((u) => u.id === p.targetId);
           if (target) target.mustChange = true;
@@ -1338,7 +1380,7 @@ export function createPortalStore({ dataDir }) {
           state.systemConfig.security.dualControlRequired = true;
         }
 
-        approval.status = "APPROVED";
+        markDecided("APPROVED");
         appendAudit(state, {
           actorId: session.userId,
           actorRole: session.role,

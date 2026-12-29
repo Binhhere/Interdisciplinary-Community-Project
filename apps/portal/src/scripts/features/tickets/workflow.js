@@ -1,5 +1,131 @@
+  function isTicketPortalHttpMode() {
+    return typeof window !== 'undefined' &&
+      typeof fetch === 'function' &&
+      typeof location !== 'undefined' &&
+      (location.protocol === 'http:' || location.protocol === 'https:') &&
+      Boolean(ENV?.portalApiBase);
+  }
+  function mergeServerTicketIntoDb(srvTicket) {
+    if (!srvTicket || !db) return null;
+    db.tickets = db.tickets || [];
+    const existing = db.tickets.find(x => (srvTicket.id && x.id === srvTicket.id) || (srvTicket.code && x.code === srvTicket.code));
+    const createdIso = String(srvTicket.created || srvTicket.createdAt || ENV.businessDate).slice(0, 10);
+    const mappedMessages = Array.isArray(srvTicket.messages) ? srvTicket.messages.map(m => ({
+      id: m.id || uid('M'),
+      sender: m.sender !== undefined ? m.sender : (m.senderId ?? null),
+      text: m.text || '',
+      date: String(m.date || m.createdAt || createdIso).slice(0, 10)
+    })) : [];
+    if (existing) {
+      existing.status = srvTicket.status || existing.status;
+      existing.assignee = srvTicket.assignee !== undefined ? srvTicket.assignee : existing.assignee;
+      existing.cc = srvTicket.anonymous ? [] : (Array.isArray(srvTicket.cc) ? srvTicket.cc : (existing.cc || []));
+      if (srvTicket.linkedChatId) existing.linkedChatId = srvTicket.linkedChatId;
+      if (srvTicket.source) existing.source = srvTicket.source;
+      if (mappedMessages.length > (existing.messages || []).length) existing.messages = mappedMessages;
+      return existing;
+    }
+    const isAnon = Boolean(srvTicket.anonymous);
+    const createdTicket = {
+      id: srvTicket.id || uid('T'),
+      code: srvTicket.code || ticketCode(),
+      title: srvTicket.title || tr('Yêu cầu HR', 'HR Request'),
+      body: srvTicket.body || '',
+      ticketType: ['request', 'complaint', 'report'].includes(srvTicket.ticketType) ? srvTicket.ticketType : (isAnon ? 'report' : 'request'),
+      category: isAnon ? 'complaint' : 'question',
+      serviceType: ['payroll', 'insurance', 'document', 'interdept', 'complaint', 'report'].includes(srvTicket.serviceType) ? srvTicket.serviceType : (isAnon ? 'report' : 'payroll'),
+      priority: isAnon ? null : (srvTicket.priority === 'high' ? 'high' : 'normal'),
+      topic: srvTicket.topic || null,
+      serviceMeta: srvTicket.serviceMeta || null,
+      creator: isAnon ? null : (srvTicket.creator || null),
+      anonymous: isAnon,
+      anonymousRecipient: isAnon ? (srvTicket.anonymousRecipient || 'HR_MANAGER') : null,
+      primaryDept: srvTicket.primaryDept || 'HR',
+      supportingDepts: Array.isArray(srvTicket.supportingDepts) ? srvTicket.supportingDepts : [],
+      cc: isAnon ? [] : (Array.isArray(srvTicket.cc) ? srvTicket.cc : []),
+      source: srvTicket.source || 'portal',
+      linkedChatId: srvTicket.linkedChatId || null,
+      received: srvTicket.status !== 'new',
+      receivedAt: srvTicket.status !== 'new' ? createdIso : null,
+      receivedBy: srvTicket.assignee || null,
+      deptReceived: true,
+      deptReceivedAt: createdIso,
+      deptReceivedBy: srvTicket.assignee || null,
+      created: createdIso,
+      status: srvTicket.status || 'assigned',
+      assignee: srvTicket.assignee || (isAnon ? 'ILD-003' : null),
+      pauses: [],
+      csat: null,
+      csatComment: '',
+      lockedAt: null,
+      pendingClosure: false,
+      closureRequestedAt: null,
+      autoClosed: false,
+      attachments: [],
+      messages: mappedMessages,
+      internalNotes: [],
+      history: [{
+        date: createdIso,
+        event: 'eventCreated',
+        actor: isAnon ? null : (srvTicket.creator || srvTicket.assignee || null),
+        note: srvTicket.linkedChatId
+          ? tr(`Chuyển tiếp từ phiên Chat trực tiếp HR (${srvTicket.linkedChatId})`, `Escalated from Live HR Chat (${srvTicket.linkedChatId})`)
+          : ''
+      }]
+    };
+    db.tickets.unshift(createdTicket);
+    return createdTicket;
+  }
+  function openLinkedTicketByCode(code) {
+    const normalized = String(code || '').trim().toUpperCase();
+    if (!/^HR-\d{4}$/.test(normalized)) {
+      toast(S.tickets.invalidCode, true);
+      return Promise.resolve(false);
+    }
+    const local = db?.tickets?.find(t => t.code === normalized);
+    if (local && canReadTicket(local, currentUser(), normalized)) {
+      openTicket(local.id, local.anonymous ? normalized : null);
+      return Promise.resolve(true);
+    }
+    if (!isTicketPortalHttpMode()) {
+      toast(S.tickets.invalidCode, true);
+      return Promise.resolve(false);
+    }
+    return fetch(`${ENV.portalApiBase}/tickets/${encodeURIComponent(normalized)}?lookup=${encodeURIComponent(normalized)}`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    })
+      .then(async resp => {
+        const data = await resp.json().catch(() => null);
+        if (!resp.ok || !data) throw new Error(data?.error || S.tickets.invalidCode);
+        const merged = mergeServerTicketIntoDb(data);
+        if (!merged) throw new Error(S.tickets.invalidCode);
+        openTicket(merged.id, merged.anonymous ? merged.code : null);
+        return true;
+      })
+      .catch(err => {
+        toast(err?.message || S.tickets.invalidCode, true);
+        return false;
+      });
+  }
   function openLookup() { go('ticket-lookup'); }
-  function lookupTicket(code,form=null) {const normalized=String(code).trim().toUpperCase();const t=/^HR-\d{4}$/.test(normalized)?db?.tickets.find(t=>t.code===normalized):null;if(!t||!canReadTicket(t,currentUser(),normalized)){if(form)formError(form,S.tickets.invalidCode);else toast(S.tickets.invalidCode,true);return false;}openTicket(t.id,normalized);return true;}
+  function lookupTicket(code,form=null) {
+    const normalized=String(code).trim().toUpperCase();
+    const t=/^HR-\d{4}$/.test(normalized)?db?.tickets.find(t=>t.code===normalized):null;
+    if(t&&canReadTicket(t,currentUser(),normalized)){
+      openTicket(t.id,normalized);
+      return true;
+    }
+    if(/^HR-\d{4}$/.test(normalized)&&isTicketPortalHttpMode()){
+      openLinkedTicketByCode(normalized).then(ok => {
+        if(!ok && form) formError(form, S.tickets.invalidCode);
+      });
+      return true;
+    }
+    if(form)formError(form,S.tickets.invalidCode);else toast(S.tickets.invalidCode,true);
+    return false;
+  }
   function ticketMessageMarkup(m,t) {const own=(m.sender===state.userId)||(m.sender===null&&isTicketSender(t));return `<div class="message ${own?'own':''}"><div class="message-head"><strong>${esc(m.sender?personName(m.sender):S.tickets.anonymousSender)}</strong><span class="muted">${dateLabel(m.date)}</span></div><p>${esc(tx(m.text))}</p></div>`;}
   function openTicket(id,token=null) { if(token) state.ticketToken=token; go("ticket", id); }
   function refreshTicket(t,message='') {const token=state.ticketToken;persist();renderSidebar();if(!updateTicketDesk(t)){renderPage(true);openTicket(t.id,token);}if(message)toast(message);}

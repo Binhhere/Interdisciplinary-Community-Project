@@ -28,6 +28,7 @@ from src.config import (
     EMBEDDING_OUTPUT_DIM,
     get_gemini_api_key,
     get_gemini_api_keys,
+    is_live_llm_allowed,
 )
 from src.loader import load_document
 from src.models import Chunk, IndexBuildStats
@@ -38,14 +39,37 @@ _META_FILENAME = "embeddings_meta.json"
 _VECTORS_FILENAME = "embeddings_vectors.npy"
 
 
+def _normalize_cache_slug(value: str, fallback: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "_", value.strip().lower()).strip("_")
+    return slug or fallback
+
+
+def get_cache_filenames(
+    provider: str = "gemini",
+    embedding_model: str = EMBEDDING_MODEL,
+    output_dim: int = EMBEDDING_OUTPUT_DIM,
+) -> tuple[str, str]:
+    """Return provider/model/dimension-namespaced cache filenames (meta JSON & vectors NPY)."""
+    safe_provider = _normalize_cache_slug(provider, "gemini")
+    safe_model = _normalize_cache_slug(embedding_model, "default")
+    stem = f"embeddings_{safe_provider}_{safe_model}_{output_dim}"
+    return f"{stem}_meta.json", f"{stem}_vectors.npy"
+
+
 def compute_chunk_cache_key(
     raw_chunk_text: str,
     embedding_model: str = EMBEDDING_MODEL,
     output_dim: int = EMBEDDING_OUTPUT_DIM,
     chunker_version: str = CHUNKER_VERSION,
+    provider: str = "gemini",
 ) -> str:
-    """Compute immutable SHA-256 cache key tied to text, model, dim, and chunker version."""
-    payload = f"{raw_chunk_text}|{embedding_model}|{output_dim}|{chunker_version}"
+    """Compute immutable SHA-256 cache key tied to provider, text, model, dim, and chunker version."""
+    safe_provider = _normalize_cache_slug(provider, "gemini")
+    if safe_provider == "gemini":
+        # Preserve exact legacy key digest so precomputed Gemini caches stay 100% compatible
+        payload = f"{raw_chunk_text}|{embedding_model}|{output_dim}|{chunker_version}"
+    else:
+        payload = f"{safe_provider}|{raw_chunk_text}|{embedding_model}|{output_dim}|{chunker_version}"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -66,7 +90,16 @@ _ACTIVE_KEY_INDEX = 0
 _CLIENT_POOL: dict[str, genai.Client] = {}
 
 
+def _require_live_llm_allowed() -> None:
+    if not is_live_llm_allowed():
+        raise RuntimeError(
+            "Live Gemini API calls are disabled (CREMA_ALLOW_LIVE_LLM=0). "
+            "Pass an explicit offline/mock client instead of calling get_genai_client()."
+        )
+
+
 def _get_pooled_client(api_key: str) -> genai.Client:
+    _require_live_llm_allowed()
     with _KEY_LOCK:
         cached = _CLIENT_POOL.get(api_key)
         if cached is None:
@@ -77,6 +110,7 @@ def _get_pooled_client(api_key: str) -> genai.Client:
 
 def get_genai_client(api_key: str | None = None) -> genai.Client:
     """Create or return a pooled Google GenAI client using active GEMINI_API_KEY / GEMINI_API_KEY_2."""
+    _require_live_llm_allowed()
     if api_key is not None and api_key.strip():
         return genai.Client(api_key=api_key.strip())
     keys = get_gemini_api_keys()
@@ -120,6 +154,8 @@ def call_with_key_failover[T](
     for offset in range(len(keys)):
         idx = (start_idx + offset) % len(keys)
         cur_client = _get_pooled_client(keys[idx])
+        if isinstance(cur_client, genai.Client):
+            _require_live_llm_allowed()
         try:
             res = fn_for_client(cur_client)
             if offset > 0:
@@ -192,28 +228,43 @@ def _load_disk_cache(
     cache_dir: Path,
     embedding_model: str,
     output_dim: int,
+    provider: str = "gemini",
 ) -> tuple[list[str], np.ndarray]:
-    """Load cached key list and L2-normalized float32 vectors if compatible."""
-    meta_path = cache_dir / _META_FILENAME
-    vec_path = cache_dir / _VECTORS_FILENAME
-    if not meta_path.exists() or not vec_path.exists():
-        return [], np.zeros((0, output_dim), dtype=np.float32)
+    """Load cached key list and L2-normalized float32 vectors if provider/model/dim compatible."""
+    safe_provider = _normalize_cache_slug(provider, "gemini")
+    meta_name, vec_name = get_cache_filenames(
+        provider=safe_provider,
+        embedding_model=embedding_model,
+        output_dim=output_dim,
+    )
+    candidate_pairs: list[tuple[Path, Path]] = [(cache_dir / meta_name, cache_dir / vec_name)]
+    # Backwards compatibility: allow Gemini default cache to read legacy un-namespaced files
+    if safe_provider == "gemini":
+        candidate_pairs.append((cache_dir / _META_FILENAME, cache_dir / _VECTORS_FILENAME))
 
-    try:
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        keys = meta.get("keys", [])
-        if meta.get("model") != embedding_model or meta.get("dim") != output_dim:
-            return [], np.zeros((0, output_dim), dtype=np.float32)
-        matrix = np.load(vec_path, allow_pickle=False)
-        if (
-            not isinstance(keys, list)
-            or matrix.ndim != 2
-            or matrix.shape != (len(keys), output_dim)
-        ):
-            return [], np.zeros((0, output_dim), dtype=np.float32)
-        return [str(k) for k in keys], l2_normalize(matrix)
-    except (OSError, ValueError, json.JSONDecodeError):
-        return [], np.zeros((0, output_dim), dtype=np.float32)
+    for meta_path, vec_path in candidate_pairs:
+        if not meta_path.exists() or not vec_path.exists():
+            continue
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            keys = meta.get("keys", [])
+            meta_provider = meta.get("provider")
+            if meta_provider is not None and _normalize_cache_slug(str(meta_provider), "gemini") != safe_provider:
+                continue
+            if meta.get("model") != embedding_model or meta.get("dim") != output_dim:
+                continue
+            matrix = np.load(vec_path, allow_pickle=False)
+            if (
+                not isinstance(keys, list)
+                or matrix.ndim != 2
+                or matrix.shape != (len(keys), output_dim)
+            ):
+                continue
+            return [str(k) for k in keys], l2_normalize(matrix)
+        except (OSError, ValueError, json.JSONDecodeError):
+            continue
+
+    return [], np.zeros((0, output_dim), dtype=np.float32)
 
 
 def _save_disk_cache(
@@ -222,13 +273,21 @@ def _save_disk_cache(
     vectors: np.ndarray,
     embedding_model: str,
     output_dim: int,
+    provider: str = "gemini",
 ) -> None:
-    """Persist cache keys and vectors atomically under cache_dir."""
+    """Persist cache keys and vectors atomically under provider/model/dim-namespaced files."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    meta_tmp = cache_dir / "embeddings_meta.tmp.json"
-    vec_tmp = cache_dir / "embeddings_vectors.tmp.npy"
+    safe_provider = _normalize_cache_slug(provider, "gemini")
+    meta_name, vec_name = get_cache_filenames(
+        provider=safe_provider,
+        embedding_model=embedding_model,
+        output_dim=output_dim,
+    )
+    meta_tmp = cache_dir / f".{meta_name}.tmp"
+    vec_tmp = cache_dir / f".{vec_name}.tmp.npy"
 
     meta_payload = {
+        "provider": safe_provider,
         "model": embedding_model,
         "dim": output_dim,
         "keys": keys,
@@ -236,8 +295,8 @@ def _save_disk_cache(
     meta_tmp.write_text(json.dumps(meta_payload, ensure_ascii=False), encoding="utf-8")
     np.save(vec_tmp, vectors.astype(np.float32))
 
-    meta_tmp.replace(cache_dir / _META_FILENAME)
-    vec_tmp.replace(cache_dir / _VECTORS_FILENAME)
+    meta_tmp.replace(cache_dir / meta_name)
+    vec_tmp.replace(cache_dir / vec_name)
 
 
 class VectorIndex:
@@ -252,6 +311,7 @@ class VectorIndex:
         output_dim: int,
         chunker_version: str,
         stats: IndexBuildStats,
+        provider: str = "gemini",
     ) -> None:
         self.chunks = list(chunks)
         self.embeddings = l2_normalize(embeddings) if chunks else np.zeros((0, output_dim), dtype=np.float32)
@@ -259,6 +319,7 @@ class VectorIndex:
         self.embedding_model = embedding_model
         self.output_dim = output_dim
         self.chunker_version = chunker_version
+        self.provider = _normalize_cache_slug(provider, "gemini")
         self.stats = stats
 
     def add_chunks(
@@ -287,6 +348,7 @@ class VectorIndex:
             chunker_version=self.chunker_version,
             client=client,
             batch_size=batch_size,
+            provider=self.provider,
         )
         self.chunks = updated.chunks
         self.embeddings = updated.embeddings
@@ -301,7 +363,16 @@ def _embed_document_batch(
     embedding_model: str,
     output_dim: int,
 ) -> np.ndarray:
-    """Call Gemini embedding API for a single document-homogeneous batch."""
+    """Embed a document-homogeneous batch using provider adapter or Gemini SDK."""
+    if hasattr(client, "embed_documents") and callable(client.embed_documents):
+        return l2_normalize(
+            client.embed_documents(
+                texts=texts,
+                doc_title=doc_title,
+                output_dim=output_dim,
+            )
+        )
+
     cfg = types.EmbedContentConfig(
         task_type="RETRIEVAL_DOCUMENT",
         title=doc_title[:200] if doc_title else None,
@@ -337,8 +408,13 @@ def build_or_load_index(
     client: Any | None = None,
     batch_size: int = 64,
     inter_batch_delay: float = 0.4,
+    provider: str | None = None,
 ) -> VectorIndex:
-    """Build or load cached document embeddings with SHA-256 deduplication and batch backoff."""
+    """Build or load cached document embeddings with SHA-256 deduplication and provider namespacing."""
+    resolved_provider = _normalize_cache_slug(
+        provider or str(getattr(client, "provider_name", "") or "gemini"),
+        "gemini",
+    )
     target_chunks = list(chunks) if chunks is not None else load_corpus_chunks(raw_dir)
     if not target_chunks:
         empty_stats = IndexBuildStats(
@@ -355,9 +431,15 @@ def build_or_load_index(
             output_dim=output_dim,
             chunker_version=chunker_version,
             stats=empty_stats,
+            provider=resolved_provider,
         )
 
-    cached_keys, cached_vectors = _load_disk_cache(cache_dir, embedding_model, output_dim)
+    cached_keys, cached_vectors = _load_disk_cache(
+        cache_dir,
+        embedding_model,
+        output_dim,
+        provider=resolved_provider,
+    )
     key_to_row: dict[str, int] = {k: idx for idx, k in enumerate(cached_keys)}
 
     chunk_keys = [
@@ -366,6 +448,7 @@ def build_or_load_index(
             embedding_model=embedding_model,
             output_dim=output_dim,
             chunker_version=chunker_version,
+            provider=resolved_provider,
         )
         for c in target_chunks
     ]
@@ -384,7 +467,17 @@ def build_or_load_index(
     api_batches_called = 0
 
     if missing_items:
-        resolved_client = client if client is not None else get_genai_client()
+        if client is not None:
+            resolved_client = client
+        elif resolved_provider == "azure_openai":
+            from src.azure_openai_provider import AzureOpenAIProvider
+
+            resolved_client = AzureOpenAIProvider(
+                embed_deployment=embedding_model,
+                embed_dim=output_dim,
+            )
+        else:
+            resolved_client = get_genai_client()
         clamped_batch = max(1, min(batch_size, 100))
 
         # Group by doc_title so EmbedContentConfig.title matches every chunk in the batch
@@ -418,7 +511,14 @@ def build_or_load_index(
                 key_to_row[key] = start_row + offset
                 cached_keys.append(key)
 
-            _save_disk_cache(cache_dir, cached_keys, cached_vectors, embedding_model, output_dim)
+            _save_disk_cache(
+                cache_dir,
+                cached_keys,
+                cached_vectors,
+                embedding_model,
+                output_dim,
+                provider=resolved_provider,
+            )
             if inter_batch_delay > 0 and b_idx < len(work_batches) - 1:
                 time.sleep(inter_batch_delay)
 
@@ -439,4 +539,5 @@ def build_or_load_index(
         output_dim=output_dim,
         chunker_version=chunker_version,
         stats=stats,
+        provider=resolved_provider,
     )

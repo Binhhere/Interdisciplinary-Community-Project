@@ -2,8 +2,12 @@
   function loadCremaAdminData(showToast = false) {
     const u = currentUser();
     if (!isCremaAdmin(u)) return Promise.resolve(null);
+    if (showToast) state.cremaAdminTab = 'faq';
     if (typeof fetch !== 'function' || !ENV.cremaApiBase || (typeof location !== 'undefined' && location.protocol === 'file:')) {
-      if (showToast) toast(tr('Đang ở chế độ tĩnh cục bộ, dùng dữ liệu mẫu.', 'Running in static local mode using sample data.'), true);
+      if (showToast) {
+        toast(tr('Đang ở chế độ tĩnh cục bộ, dùng dữ liệu mẫu.', 'Running in static local mode using sample data.'), true);
+        if (state.route === 'crema-admin') renderPage(true);
+      }
       return Promise.resolve(null);
     }
     return Promise.all([
@@ -227,13 +231,16 @@
           `Ready · ${activeDocs.length} active docs (${totalClauses} clauses) · ${expiredDocs.length} archived · Cos ≥ 0.69`
         );
 
+    const activeTab = state.cremaAdminTab === 'faq' ? 'faq' : 'knowledge';
+    const itConsoleBtn = `<button type="button" class="btn ghost sm" data-action="open-it-console">${icon('settings', 'xs')}<span>${esc(tr('Cấu hình IT & AI Provider', 'IT & AI Provider'))}</span></button>`;
+
     if (isMobileShell()) {
       return `
         <div class="m-page m-crema-admin">
           ${mSubpageHeader({
             title: tr('Quản trị tri thức', 'Knowledge Admin'),
             fallback: 'chatbot',
-            rightHtml: `<button type="button" class="m-icon-btn" data-action="open-library" aria-label="${esc(tr('Thư viện quy chế', 'Policy Library'))}">${icon('book', 'sm')}</button>`
+            rightHtml: `<button type="button" class="m-icon-btn" data-action="open-it-console" aria-label="${esc(tr('Cấu hình IT & AI Provider', 'IT & AI Provider'))}">${icon('settings', 'sm')}</button><button type="button" class="m-icon-btn" data-action="open-library" aria-label="${esc(tr('Thư viện quy chế', 'Policy Library'))}">${icon('book', 'sm')}</button>`
           })}
           <div class="m-sub-body">
             <div class="m-kpi-strip">
@@ -250,82 +257,108 @@
                 <span class="m-kpi-lbl">${tr('FAQ chờ', 'Open FAQ')}</span>
               </div>
             </div>
-            <div class="m-pad"><div class="notice">
-              <strong>${tr('Kho tri thức:', 'Knowledge Base:')}</strong> ${health ? esc(statusLine) : tr(`Sẵn sàng · ${activeDocs.length} văn bản đang kích hoạt`, `Ready · ${activeDocs.length} active policies`)}
-            </div></div>
-            <div class="crema-admin-grid mb16">
-              <section class="panel panel-pad">
-                <h3 class="row gap8 items-center" style="margin:0 0 10px">${icon('upload','sm')}<span>${tr('Nạp tài liệu mới', 'Ingest Policy Document')}</span></h3>
-                <form id="crema-ingest-form" class="stack gap12" novalidate>
-                  <div class="field">
-                    <label for="ingest-doc-id">${tr('Mã tài liệu *', 'Document ID *')}</label>
-                    <input type="text" id="ingest-doc-id" name="doc_id" placeholder="ATLD-QD-09" required maxlength="32">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-doc-title">${tr('Tên văn bản *', 'Document Title *')}</label>
-                    <input type="text" id="ingest-doc-title" name="title" placeholder="${esc(tr('VD: Quy định An toàn Nồi hơi 2026', 'e.g. Boiler Safety Regulation 2026'))}" required maxlength="160">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-effective">${tr('Ngày hiệu lực', 'Effective Date')}</label>
-                    <input type="date" id="ingest-effective" name="effective_date" value="${ENV.businessDate}">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-expires">${tr('Ngày hết hạn', 'Expiration Date')}</label>
-                    <input type="date" id="ingest-expires" name="expires_date" value="2027-12-31">
-                  </div>
-                  <div class="field">
-                    <label for="ingest-text">${tr('Nội dung văn bản *', 'Document Content *')}</label>
-                    <textarea id="ingest-text" name="text" rows="5" placeholder="${esc(tr('Dán toàn văn hoặc chọn tệp TXT/MD...', 'Paste text or choose TXT/MD file...'))}" required></textarea>
-                  </div>
-                  <div class="field">
-                    <label for="ingest-file">${tr('Hoặc chọn tệp (.txt, .md)', 'Or attach file (.txt, .md)')}</label>
-                    <input type="file" id="ingest-file" name="file" accept=".txt,.md,text/plain,text/markdown">
-                  </div>
-                  <button type="submit" class="btn primary wide" ${state.cremaIngestBusy ? 'disabled' : ''}>
-                    ${icon('upload','sm')} ${state.cremaIngestBusy ? tr('Đang lập chỉ mục...', 'Indexing...') : tr('Nạp vào Crema AI', 'Ingest into Crema AI')}
-                  </button>
-                </form>
-              </section>
-              <section class="panel panel-pad">
-                <h3 style="margin:0 0 12px">${icon('inbox','sm')} ${tr(`FAQ chưa giải quyết (${unresolvedFaqs.length})`, `Unresolved FAQs (${unresolvedFaqs.length})`)}</h3>
-                ${unresolvedFaqs.length ? `<div class="stack gap8">${unresolvedFaqs.map(f => `
-                  <div class="faq-backlog-item" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)">
-                    <div class="between gap8 items-center mb8">
-                      <span class="badge st-amber num">${f.count} ${tr('lượt', 'hits')}</span>
-                      <span class="caption muted num">${dateLabel(f.date)}</span>
-                    </div>
-                    <p class="small mb8" style="font-weight:600">${esc(tx(f.question))}</p>
-                    <button type="button" class="btn ghost sm" data-action="resolve-faq" data-id="${f.id}">${icon('checkCircle','xs')} ${tr('Đánh dấu đã xử lý', 'Mark Resolved')}</button>
-                  </div>
-                `).join('')}</div>` : mEmptyState({ iconName: 'checkCircle', title: tr('Không còn câu hỏi tồn đọng', 'No open FAQ backlog') })}
-              </section>
-            </div>
-            <section class="panel panel-pad">
-              <h3 style="margin:0 0 10px">${icon('book','sm')} ${tr(`Danh mục văn bản (${allDocs.length})`, `Policy Catalog (${allDocs.length})`)}</h3>
-              <div class="m-flat-list">
-                ${allDocs.map(d => {
-                  const isExp = docStatus(d) === 'expired';
-                  return mFlatRow({
-                    code: d.id,
-                    title: tx(d.title),
-                    metaLeft: `${tr('Hiệu lực:', 'Valid:')} ${dateLabel(d.effective)} – ${dateLabel(d.expires)}`,
-                    metaRight: `${d.clauses?.length || 0} ${tr('điều', 'clauses')}`,
-                    badgeHtml: `<span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Ngưng trích', 'Paused') : tr('Kích hoạt', 'Active')}</span>`,
-                    action: 'read-document',
-                    id: d.id
-                  });
-                }).join('')}
+
+            <div class="m-pad stack gap8" style="padding-bottom:8px">
+              <div class="m-seg-wrap" role="tablist" aria-label="${esc(tr('Phân mục quản trị Crema', 'Crema Admin Sections'))}">
+                <button type="button" role="tab" aria-selected="${activeTab === 'knowledge'}" class="m-seg-btn ${activeTab === 'knowledge' ? 'is-active' : ''}" data-action="set-crema-admin-tab" data-tab="knowledge">${esc(tr('Kho tri thức & Nạp tài liệu', 'Knowledge & Ingest'))}</button>
+                <button type="button" role="tab" aria-selected="${activeTab === 'faq'}" class="m-seg-btn ${activeTab === 'faq' ? 'is-active' : ''}" data-action="set-crema-admin-tab" data-tab="faq">${esc(tr('FAQ Backlog', 'FAQ Backlog'))} (${unresolvedFaqs.length})</button>
               </div>
-            </section>
+              <div class="between items-center gap8">
+                <button type="button" id="loadBacklogBtn" class="btn ghost sm" data-action="refresh-faq-backlog">${icon('clock','xs')}<span>${esc(tr('Tải Backlog', 'Refresh Backlog'))}</span></button>
+                <button type="button" class="btn ghost sm" data-action="open-it-console">${icon('settings','xs')}<span>${esc(tr('IT & AI Provider', 'IT & AI Provider'))}</span></button>
+              </div>
+            </div>
+
+            ${activeTab === 'knowledge' ? `
+              <div class="m-pad"><div class="notice">
+                <strong>${tr('Kho tri thức:', 'Knowledge Base:')}</strong> <span id="healthStatus">${health ? esc(statusLine) : tr(`Sẵn sàng · ${activeDocs.length} văn bản đang kích hoạt`, `Ready · ${activeDocs.length} active policies`)}</span>
+              </div></div>
+              <div class="stack gap14 m-pad">
+                <section class="panel panel-pad">
+                  <h3 class="row gap8 items-center" style="margin:0 0 10px">${icon('upload','sm')}<span>${tr('Nạp tài liệu mới', 'Ingest Policy Document')}</span></h3>
+                  <form id="crema-ingest-form" class="stack gap12" novalidate>
+                    <div class="field">
+                      <label for="ingestFile">${tr('Chọn tệp (.pdf, .docx, .md, .txt)', 'Choose file (.pdf, .docx, .md, .txt)')}</label>
+                      <input type="file" id="ingestFile" name="file" accept=".pdf,.docx,.md,.txt">
+                    </div>
+                    <div class="field">
+                      <label for="ingest-doc-code">${tr('Mã văn bản *', 'Document Code *')}</label>
+                      <input type="text" id="ingest-doc-code" name="docCode" placeholder="ATLD-QD-09" required maxlength="32">
+                    </div>
+                    <div class="field">
+                      <label for="ingest-doc-title">${tr('Tiêu đề văn bản *', 'Policy Title *')}</label>
+                      <input type="text" id="ingest-doc-title" name="docTitle" placeholder="${esc(tr('VD: Quy định An toàn Nồi hơi 2026', 'e.g. Boiler Safety Regulation 2026'))}" required maxlength="160">
+                    </div>
+                    <div class="field">
+                      <label for="ingest-effective">${tr('Ngày hiệu lực', 'Effective Date')}</label>
+                      <input type="date" id="ingest-effective" name="effective" value="${ENV.businessDate}">
+                    </div>
+                    <div class="field">
+                      <label for="ingest-expires">${tr('Ngày hết hạn', 'Expiration Date')}</label>
+                      <input type="date" id="ingest-expires" name="expires" value="2027-12-31">
+                    </div>
+                    <div class="field">
+                      <label for="ingest-clause-text">${tr('Nội dung điều khoản *', 'Clause Text *')}</label>
+                      <textarea id="ingest-clause-text" name="clauseText" rows="4" placeholder="${esc(tr('Nhập nội dung cốt lõi để Crema trích dẫn nguyên văn…', 'Enter core policy text for verbatim citation…'))}" required></textarea>
+                    </div>
+                    <div class="stack gap8">
+                      <button type="submit" id="uploadIngestBtn" class="btn primary wide" ${state.cremaIngestBusy ? 'disabled' : ''}>
+                        ${icon('upload','sm')} ${state.cremaIngestBusy ? tr('Đang lập chỉ mục...', 'Indexing...') : tr('Nạp vào Crema AI', 'Ingest into Crema AI')}
+                      </button>
+                      <button type="button" id="presetIngestBtn" class="btn ghost wide" data-action="ingest-preset-doc">${icon('bean','sm')} ${tr('Nạp nhanh Sổ tay Nhà thầu', 'Quick-Load Contractor Handbook')}</button>
+                    </div>
+                    <div class="notice mt8" id="ingestMsg" style="display:${state.lastIngestFeedback ? 'block' : 'none'}">${esc(state.lastIngestFeedback || '')}</div>
+                  </form>
+                </section>
+                <section class="panel panel-pad">
+                  <h3 style="margin:0 0 10px">${icon('book','sm')} ${tr(`Danh mục văn bản (${allDocs.length})`, `Policy Catalog (${allDocs.length})`)}</h3>
+                  <div class="m-flat-list">
+                    ${allDocs.map(d => {
+                      const isExp = docStatus(d) === 'expired';
+                      return mFlatRow({
+                        code: d.id,
+                        title: tx(d.title),
+                        metaLeft: `${tr('Hiệu lực:', 'Valid:')} ${dateLabel(d.effective)} – ${dateLabel(d.expires)}`,
+                        metaRight: `${d.clauses?.length || 0} ${tr('điều', 'clauses')}`,
+                        badgeHtml: `<span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Ngưng trích', 'Paused') : tr('Kích hoạt', 'Active')}</span>`,
+                        action: 'read-document',
+                        id: d.id
+                      });
+                    }).join('')}
+                  </div>
+                </section>
+              </div>
+            ` : `
+              <div class="m-pad stack gap12">
+                <strong class="small">${esc(tr(`FAQ chưa giải quyết (${unresolvedFaqs.length})`, `Open FAQs (${unresolvedFaqs.length})`))}</strong>
+                <div class="mode-segmented" role="tablist" aria-label="${esc(tr('Lọc FAQ Backlog', 'Filter FAQ Backlog'))}">
+                  <button type="button" class="mode-tab ${faqFilter==='pending'?'active':''}" data-action="set-faq-filter" data-filter="pending">${tr('Chờ bổ sung', 'Pending')} (${unresolvedFaqs.length})</button>
+                  <button type="button" class="mode-tab ${faqFilter==='kanon'?'active':''}" data-action="set-faq-filter" data-filter="kanon">${tr(`≥${kAnonMin} lượt`, `≥${kAnonMin}x`)} (${kAnonFaqs.length})</button>
+                  <button type="button" class="mode-tab ${faqFilter==='all'?'active':''}" data-action="set-faq-filter" data-filter="all">${S.common.all} (${allFaqs.length})</button>
+                </div>
+                <div id="backlogBody" class="stack gap8">
+                  ${shownFaqs.length ? shownFaqs.map(f => `
+                    <div class="faq-backlog-item" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)">
+                      <div class="between gap8 items-center mb8">
+                        <span class="badge ${f.count >= 3 ? 'st-red' : 'st-amber'} num">${f.count} ${tr('lượt', 'hits')}</span>
+                        <span class="caption muted num">${dateLabel(f.date)}</span>
+                      </div>
+                      <p class="small mb8" style="font-weight:600">${esc(tx(f.question))}</p>
+                      ${f.fromServer ? `<span class="caption muted">k-anon SQLite</span>` : (f.resolved ? `<span class="badge st-green">${tr('Đã xử lý', 'Resolved')}</span>` : `<button type="button" class="btn ghost sm" data-action="resolve-faq" data-id="${f.id}">${icon('checkCircle','xs')} ${tr('Đánh dấu đã xử lý', 'Mark Resolved')}</button>`)}
+                    </div>
+                  `).join('') : mEmptyState({ iconName: 'checkCircle', title: tr('Không còn câu hỏi tồn đọng', 'No open FAQ backlog') })}
+                </div>
+              </div>
+            `}
           </div>
         </div>
       `;
     }
     return `
       <div class="subpage-container">
-        ${backRow(tr('Quản trị Tri thức & Nạp tài liệu Crema AI', 'Crema AI Knowledge Base & Policy Ingestion'), 'chatbot', btn(tr('Thư viện quy chế', 'Policy Library'), 'open-library', 'book', 'ghost'))}
+        ${backRow(tr('Quản trị Tri thức & Nạp tài liệu Crema AI', 'Crema AI Knowledge Base & Policy Ingestion'), 'chatbot', `${itConsoleBtn}${btn(tr('Thư viện quy chế', 'Policy Library'), 'open-library', 'book', 'ghost')}`)}
 
-        <div class="panel panel-pad mb20">
+        <div class="panel panel-pad mb16">
           <div class="between wrap gap12 items-center mb16">
             <div class="row gap8 items-center wrap">
               <span class="badge st-green">${icon('bean','sm')} ${tr('Trạng thái Kho tri thức', 'Knowledge Base Status')}</span>
@@ -341,71 +374,127 @@
           </div>
         </div>
 
-        <div class="crema-admin-grid mb20">
-          <!-- Left: Hot-Ingest Panel (Server-verified Role C Proxy, zero API key in browser) -->
-          <section class="panel panel-pad">
-            <div class="between wrap gap8 items-center mb12">
-              <h3 style="margin:0">${icon('upload','sm')} ${tr('Nạp nóng Tài liệu Chính sách', 'Hot-Ingest Policy Document')}</h3>
-              <span class="badge st-blue">${tr('Chỉ Trưởng phòng HR (Chị C)', 'HR Manager Only (Ms. C)')}</span>
-            </div>
-            <p class="small muted mb16">${tr('Tài liệu tải lên được xác thực quyền Role C trên máy chủ trung gian trước khi lập chỉ mục vào Crema AI.', 'Uploaded documents are authorized via Role C proxy before indexing into Crema AI.')}</p>
+        <div class="crema-admin-tabs-bar mb16">
+          <div class="hr-workspace-tabs" role="tablist" aria-label="${esc(tr('Phân mục Quản trị Crema AI', 'Crema Admin Tabs'))}">
+            <button type="button" role="tab" aria-selected="${activeTab === 'knowledge'}" class="hr-workspace-tab ${activeTab === 'knowledge' ? 'is-active' : ''}" data-action="set-crema-admin-tab" data-tab="knowledge">
+              ${icon('database', 'xs')}<span>${esc(tr('Kho tri thức & Nạp tài liệu', 'Knowledge Base & Ingest'))}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="${activeTab === 'faq'}" class="hr-workspace-tab ${activeTab === 'faq' ? 'is-active' : ''}" data-action="set-crema-admin-tab" data-tab="faq">
+              ${icon('help', 'xs')}<span>${esc(tr('FAQ Backlog', 'FAQ Backlog'))}</span>
+              <span class="hr-tab-count num ${unresolvedFaqs.length > 0 ? 'has-open' : ''}">${unresolvedFaqs.length}</span>
+            </button>
+          </div>
+          <div class="row gap8 items-center wrap">
+            <button type="button" id="loadBacklogBtn" class="btn ghost sm" data-action="refresh-faq-backlog">
+              ${icon('clock', 'xs')}<span>${esc(tr('Tải Backlog', 'Refresh Backlog'))}</span>
+            </button>
+            <button type="button" class="btn ghost sm" data-action="open-it-console">
+              ${icon('settings', 'xs')}<span>${esc(tr('Cấu hình IT & Nhà cung cấp AI', 'IT & AI Provider Settings'))}</span>
+            </button>
+          </div>
+        </div>
 
-            <form id="crema-ingest-form" class="stack gap12" novalidate>
-              <div class="field">
-                <label for="ingestFile">${tr('Chọn tệp tài liệu (.pdf, .docx, .md, .txt)', 'Choose document file (.pdf, .docx, .md, .txt)')}</label>
-                <input id="ingestFile" type="file" accept=".pdf,.docx,.md,.txt">
+        ${activeTab === 'knowledge' ? `
+          <div class="stack gap20">
+            <section class="panel panel-pad">
+              <div class="between wrap gap8 items-center mb12">
+                <h3 style="margin:0">${icon('upload','sm')} ${tr('Nạp nóng Tài liệu Chính sách', 'Hot-Ingest Policy Document')}</h3>
+                <span class="badge st-blue">${tr('Chỉ Trưởng phòng HR (Chị C)', 'HR Manager Only (Ms. C)')}</span>
               </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="ingest-doc-code">${tr('Mã văn bản', 'Document Code')} <span style="color:#DC2626">*</span></label>
-                  <input id="ingest-doc-code" name="docCode" type="text" placeholder="ATLD-QD-04" value="ATLD-QD-04" required>
-                </div>
-                <div class="field">
-                  <label for="ingest-doc-dept">${tr('Khối ban hành', 'Issuing Department')}</label>
-                  <select id="ingest-doc-dept" name="dept">
-                    <option value="HSE">${tr('An toàn Lao động (HSE)', 'Occupational Safety (HSE)')}</option>
-                    <option value="HR">${tr('Nhân sự (HR)', 'Human Resources (HR)')}</option>
-                    <option value="PRODUCTION">${tr('Phân xưởng Sản xuất', 'Production Plant')}</option>
-                  </select>
-                </div>
-              </div>
-              <div class="field">
-                <label for="ingest-doc-title">${tr('Tiêu đề văn bản quy định', 'Policy Title')} <span style="color:#DC2626">*</span></label>
-                <input id="ingest-doc-title" name="docTitle" type="text" placeholder="${esc(tr('Ví dụ: Quy định kiểm soát an toàn kho lạnh -25°C', 'e.g. -25°C Cold Storage Safety Regulation'))}" required>
-              </div>
-              <div class="form-grid">
-                <div class="field">
-                  <label for="ingest-effective">${tr('Ngày hiệu lực', 'Effective Date')}</label>
-                  <input id="ingest-effective" name="effective" type="date" value="${ENV.businessDate}" required>
-                </div>
-                <div class="field">
-                  <label for="ingest-expires">${tr('Ngày hết hạn', 'Expiration Date')}</label>
-                  <input id="ingest-expires" name="expires" type="date" value="2027-12-31" required>
-                </div>
-              </div>
-              <div class="field">
-                <label for="ingest-clause-title">${tr('Tiêu đề điều khoản trọng tâm', 'Key Clause Title')}</label>
-                <input id="ingest-clause-title" name="clauseTitle" type="text" placeholder="${esc(tr('Ví dụ: Thời gian làm việc tối đa trong kho lạnh', 'e.g. Maximum exposure time in cold storage'))}" value="${esc(tr('Quy định bảo hộ & kiểm soát an toàn', 'PPE & Safety Control Rules'))}">
-              </div>
-              <div class="field">
-                <label for="ingest-clause-text">${tr('Nội dung tóm tắt điều khoản', 'Clause Text')} <span style="color:#DC2626">*</span></label>
-                <textarea id="ingest-clause-text" name="clauseText" rows="3" placeholder="${esc(tr('Nhập nội dung cốt lõi để Crema trích dẫn nguyên văn...', 'Enter core policy text for Crema verbatim citation...'))}" required></textarea>
-              </div>
-              <div class="row gap8 wrap mt4">
-                <button type="submit" id="uploadIngestBtn" class="btn primary">${icon('upload','sm')} ${tr('Nạp nóng vào Kho tri thức', 'Ingest into Knowledge Base')}</button>
-                <button type="button" id="presetIngestBtn" class="btn ghost" data-action="ingest-preset-doc">${icon('bean','sm')} ${tr('Nạp nhanh Sổ tay Nhà thầu', 'Quick-Load Contractor Handbook')}</button>
-              </div>
-              <div class="notice mt8" id="ingestMsg" style="display:${state.lastIngestFeedback ? 'block' : 'none'}">${esc(state.lastIngestFeedback || '')}</div>
-            </form>
-          </section>
 
-          <!-- Right: FAQ Backlog -->
+              <form id="crema-ingest-form" class="stack gap12" novalidate>
+                <div class="field">
+                  <label for="ingestFile">${tr('Chọn tệp tài liệu (.pdf, .docx, .md, .txt)', 'Choose document file (.pdf, .docx, .md, .txt)')}</label>
+                  <input id="ingestFile" type="file" accept=".pdf,.docx,.md,.txt">
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="ingest-doc-code">${tr('Mã văn bản', 'Document Code')} <span style="color:#DC2626">*</span></label>
+                    <input id="ingest-doc-code" name="docCode" type="text" placeholder="ATLD-QD-04" value="ATLD-QD-04" required>
+                  </div>
+                  <div class="field">
+                    <label for="ingest-doc-dept">${tr('Khối ban hành', 'Issuing Department')}</label>
+                    <select id="ingest-doc-dept" name="dept">
+                      <option value="HSE">${tr('An toàn Lao động (HSE)', 'Occupational Safety (HSE)')}</option>
+                      <option value="HR">${tr('Nhân sự (HR)', 'Human Resources (HR)')}</option>
+                      <option value="PRODUCTION">${tr('Phân xưởng Sản xuất', 'Production Plant')}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="ingest-doc-title">${tr('Tiêu đề văn bản quy định', 'Policy Title')} <span style="color:#DC2626">*</span></label>
+                  <input id="ingest-doc-title" name="docTitle" type="text" placeholder="${esc(tr('Ví dụ: Quy định kiểm soát an toàn kho lạnh -25°C', 'e.g. -25°C Cold Storage Safety Regulation'))}" required>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="ingest-effective">${tr('Ngày hiệu lực', 'Effective Date')}</label>
+                    <input id="ingest-effective" name="effective" type="date" value="${ENV.businessDate}" required>
+                  </div>
+                  <div class="field">
+                    <label for="ingest-expires">${tr('Ngày hết hạn', 'Expiration Date')}</label>
+                    <input id="ingest-expires" name="expires" type="date" value="2027-12-31" required>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="ingest-clause-title">${tr('Tiêu đề điều khoản trọng tâm', 'Key Clause Title')}</label>
+                  <input id="ingest-clause-title" name="clauseTitle" type="text" placeholder="${esc(tr('Ví dụ: Thời gian làm việc tối đa trong kho lạnh', 'e.g. Maximum exposure time in cold storage'))}" value="${esc(tr('Quy định bảo hộ & kiểm soát an toàn', 'PPE & Safety Control Rules'))}">
+                </div>
+                <div class="field">
+                  <label for="ingest-clause-text">${tr('Nội dung tóm tắt điều khoản', 'Clause Text')} <span style="color:#DC2626">*</span></label>
+                  <textarea id="ingest-clause-text" name="clauseText" rows="3" placeholder="${esc(tr('Nhập nội dung cốt lõi để Crema trích dẫn nguyên văn...', 'Enter core policy text for Crema verbatim citation...'))}" required></textarea>
+                </div>
+                <div class="row gap8 wrap mt4">
+                  <button type="submit" id="uploadIngestBtn" class="btn primary">${icon('upload','sm')} ${tr('Nạp nóng vào Kho tri thức', 'Ingest into Knowledge Base')}</button>
+                  <button type="button" id="presetIngestBtn" class="btn ghost" data-action="ingest-preset-doc">${icon('bean','sm')} ${tr('Nạp nhanh Sổ tay Nhà thầu', 'Quick-Load Contractor Handbook')}</button>
+                </div>
+                <div class="notice mt8" id="ingestMsg" style="display:${state.lastIngestFeedback ? 'block' : 'none'}">${esc(state.lastIngestFeedback || '')}</div>
+              </form>
+            </section>
+
+            <section class="panel panel-pad">
+              <div class="between wrap gap12 items-center mb16">
+                <h3 style="margin:0">${icon('file','sm')} ${tr('Danh mục Văn bản Nguồn của Crema AI', 'Crema AI Indexed Policy Documents')} (${health ? health.documents.length : allDocs.length})</h3>
+                <span class="caption muted">${tr('Văn bản hết hạn được giữ để đối chiếu và tự động khóa trích dẫn AI.', 'Expired documents remain archived and are excluded from AI citations.')}</span>
+              </div>
+              ${health && Array.isArray(health.documents) ? `
+                <div class="row gap8 wrap mb16">
+                  ${health.documents.map(docId => `<span class="badge st-green">${icon('checkCircle','xs')} ${esc(docId)}</span>`).join('')}
+                </div>
+              ` : ''}
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>${tr('Mã VB', 'Code')}</th><th>${tr('Tên văn bản quy chế', 'Policy Document Title')}</th><th>${tr('Hiệu lực', 'Validity')}</th><th>${tr('Điều khoản', 'Clauses')}</th><th>${tr('Trạng thái AI', 'AI Status')}</th><th>${tr('Thao tác', 'Actions')}</th></tr></thead>
+                  <tbody>
+                    ${allDocs.map(d => {
+                      const st = docStatus(d);
+                      const isExp = st === 'expired';
+                      return `
+                        <tr>
+                          <td data-label="${tr('Mã VB', 'Code')}" class="num"><strong>${esc(d.id)}</strong></td>
+                          <td data-label="${tr('Tên văn bản', 'Title')}">${esc(tx(d.title))}${d.simulatedUpload ? ` <span class="badge st-blue">${tr('Vừa nạp', 'New')}</span>` : ''}</td>
+                          <td data-label="${tr('Hiệu lực', 'Validity')}" class="num">${dateLabel(d.effective)} – ${dateLabel(d.expires)}</td>
+                          <td data-label="${tr('Điều khoản', 'Clauses')}" class="num">${d.clauses?.length || 0}</td>
+                          <td data-label="${tr('Trạng thái AI', 'AI Status')}"><span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Ngưng trích dẫn', 'Excluded') : tr('Đang kích hoạt', 'Active')}</span></td>
+                          <td data-label="${tr('Thao tác', 'Actions')}">
+                            <div class="row gap8">
+                              <button type="button" class="btn ghost sm" data-action="read-document" data-id="${d.id}">${tr('Xem', 'View')}</button>
+                              <button type="button" class="btn ghost sm" data-action="download-document" data-id="${d.id}" aria-label="${esc(tr(`Tải ${d.id}`, `Download ${d.id}`))}">${icon('download','xs')}</button>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        ` : `
           <section class="panel panel-pad">
             <div class="between wrap gap8 items-center mb12">
               <h3 style="margin:0">${icon('help','sm')} ${tr('FAQ Backlog (Chưa có quy định)', 'FAQ Backlog (Uncovered Topics)')}</h3>
-              <button type="button" id="loadBacklogBtn" class="btn ghost sm" data-action="refresh-faq-backlog">${icon('refresh','xs')} ${tr('Tải Backlog', 'Refresh Backlog')}</button>
             </div>
-            <p id="backlogMsg" class="small muted mb12">${esc(state.cremaBacklogError || tr('Các câu hỏi ngoài phạm vi/chưa đủ điều khoản được tự động xóa SĐT, email, mã nhân viên và chỉ hiển thị khi lặp ≥ 3 lượt.', 'Out-of-scope queries automatically strip phone, email, and employee IDs and appear once repeated ≥ 3 times.'))}</p>
+            <p id="backlogMsg" class="small muted mb12">${esc(state.cremaBacklogError || tr('Tự động xóa SĐT, email, mã nhân viên; chỉ hiển thị khi lặp ≥ 3 lượt.', 'Automatically scrubs phone, email, and employee IDs; shown once repeated ≥ 3 times.'))}</p>
 
             <div class="mode-segmented mb16" role="tablist" aria-label="${esc(tr('Lọc FAQ Backlog', 'Filter FAQ Backlog'))}">
               <button type="button" class="mode-tab ${faqFilter==='pending'?'active':''}" data-action="set-faq-filter" data-filter="pending">${tr('Chờ bổ sung', 'Pending')} (${unresolvedFaqs.length})</button>
@@ -433,46 +522,14 @@
               `).join('') : `<div class="p-4 text-center muted small" style="border:1px dashed var(--line);border-radius:8px">${tr(`Chưa có chủ đề nào đạt ngưỡng k-anonymity (≥ ${kAnonMin} lượt hỏi) hoặc mục lọc trống.`, `No topics meet the k-anonymity threshold (≥ ${kAnonMin} queries) in this view.`)}</div>`}
             </div>
           </section>
-        </div>
-
-        <!-- Bottom: Indexed Documents Catalog -->
-        <section class="panel panel-pad">
-          <div class="between wrap gap12 items-center mb16">
-            <h3 style="margin:0">${icon('file','sm')} ${tr('Danh mục Văn bản Nguồn của Crema AI', 'Crema AI Indexed Policy Documents')} (${health ? health.documents.length : allDocs.length})</h3>
-            <span class="caption muted">${tr('Văn bản hết hạn được giữ để tra cứu lịch sử nhưng tự động khóa trích dẫn trên AI.', 'Expired documents remain archived for reference and are excluded from AI citations.')}</span>
-          </div>
-          ${health && Array.isArray(health.documents) ? `
-            <div class="row gap8 wrap mb16">
-              ${health.documents.map(docId => `<span class="badge st-green">${icon('checkCircle','xs')} ${esc(docId)}</span>`).join('')}
-            </div>
-          ` : ''}
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>${tr('Mã VB', 'Code')}</th><th>${tr('Tên văn bản quy chế', 'Policy Document Title')}</th><th>${tr('Hiệu lực', 'Validity')}</th><th>${tr('Điều khoản', 'Clauses')}</th><th>${tr('Trạng thái AI', 'AI Status')}</th><th>${tr('Thao tác', 'Actions')}</th></tr></thead>
-              <tbody>
-                ${allDocs.map(d => {
-                  const st = docStatus(d);
-                  const isExp = st === 'expired';
-                  return `
-                    <tr>
-                      <td data-label="${tr('Mã VB', 'Code')}" class="num"><strong>${esc(d.id)}</strong></td>
-                      <td data-label="${tr('Tên văn bản', 'Title')}">${esc(tx(d.title))}${d.simulatedUpload ? ` <span class="badge st-blue">${tr('Vừa nạp', 'New')}</span>` : ''}</td>
-                      <td data-label="${tr('Hiệu lực', 'Validity')}" class="num">${dateLabel(d.effective)} – ${dateLabel(d.expires)}</td>
-                      <td data-label="${tr('Điều khoản', 'Clauses')}" class="num">${d.clauses?.length || 0}</td>
-                      <td data-label="${tr('Trạng thái AI', 'AI Status')}"><span class="badge ${isExp ? 'st-red' : 'st-green'}">${isExp ? tr('Ngưng trích dẫn', 'Excluded') : tr('Đang kích hoạt', 'Active')}</span></td>
-                      <td data-label="${tr('Thao tác', 'Actions')}">
-                        <div class="row gap8">
-                          <button type="button" class="btn ghost sm" data-action="read-document" data-id="${d.id}">${tr('Xem', 'View')}</button>
-                          <button type="button" class="btn ghost sm" data-action="download-document" data-id="${d.id}" aria-label="${esc(tr(`Tải ${d.id}`, `Download ${d.id}`))}">${icon('download','xs')}</button>
-                        </div>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        `}
       </div>
     `;
   }
+
+  document.addEventListener('click', event => {
+    const control = event.target.closest?.('[data-action="set-crema-admin-tab"]');
+    if (!control || control.disabled) return;
+    state.cremaAdminTab = control.dataset.tab === 'faq' ? 'faq' : 'knowledge';
+    renderPage(true);
+  });

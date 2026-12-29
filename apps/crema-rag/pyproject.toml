@@ -1,6 +1,9 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "live: tests requiring real external LLM/embedding API credentials",
+]
 
 [tool.ruff]
 line-length = 100

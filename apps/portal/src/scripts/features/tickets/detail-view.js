@@ -98,6 +98,16 @@ function openTicketTimelineSheet(id) {
               <span class="m-flat-body"><span class="m-flat-meta"><span>${tr('Mức ưu tiên', 'Priority')}</span><strong style="color:var(--ink)">${esc(S.tickets.priorities[t.priority === 'high' ? 'high' : 'normal'])}</strong></span></span>
             </div>
           ` : ''}
+          ${(!t.anonymous && Array.isArray(t.cc) && t.cc.length > 0) ? `
+            <div class="m-flat-row" style="min-height:46px;cursor:default">
+              <span class="m-flat-body"><span class="m-flat-meta"><span>${tr('CC đồng nhận', 'CC Recipients')}</span><strong style="color:var(--ink)">${esc(t.cc.map(cid => personName(cid)).join(', '))}</strong></span></span>
+            </div>
+          ` : ''}
+          ${t.linkedChatId ? `
+            <div class="m-flat-row" style="min-height:46px;cursor:default">
+              <span class="m-flat-body"><span class="m-flat-meta"><span>${tr('Nguồn tạo phiếu', 'Source')}</span><strong style="color:var(--ink)" class="num">${esc(tr(`Chat HR (${t.linkedChatId})`, `HR Chat (${t.linkedChatId})`))}</strong></span></span>
+            </div>
+          ` : ''}
         </div>
 
         ${(handler && t.status !== 'done') || showDeptReceive ? `
@@ -307,6 +317,18 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
                   <div class="dossier-meta-row">
                     <span class="dossier-meta-label">${tr('Hoàn thành:', 'Completed:')}</span>
                     <span class="dossier-meta-value num">${dateLabel(t.lockedAt)}</span>
+                  </div>
+                ` : ''}
+                ${(!t.anonymous && Array.isArray(t.cc) && t.cc.length > 0) ? `
+                  <div class="dossier-meta-row">
+                    <span class="dossier-meta-label">${tr('CC đồng nhận:', 'CC Recipients:')}</span>
+                    <span class="dossier-meta-value">${t.cc.map(cid => `<span class="badge st-slate mr4">${esc(personName(cid))}</span>`).join('')}</span>
+                  </div>
+                ` : ''}
+                ${t.linkedChatId ? `
+                  <div class="dossier-meta-row">
+                    <span class="dossier-meta-label">${tr('Nguồn tạo phiếu:', 'Origin:')}</span>
+                    <span class="dossier-meta-value"><span class="badge st-blue num">${icon('users', 'xs')} ${esc(tr(`Chat trực tiếp HR (${t.linkedChatId})`, `Live HR Chat (${t.linkedChatId})`))}</span></span>
                   </div>
                 ` : ''}
               </div>
@@ -562,7 +584,7 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
                   ${t.pendingClosure && cw ? `
                     <div class="closure-timer-box ${cw.remaining <= 1 ? 'is-urgent' : ''} mt14">
                       <div class="closure-timer-head">
-                        <span>${tr('Thời hạn đóng phiếu (3 ngày)', 'Auto-closure window (3d)')}</span>
+                        <span>${esc(tr(`Thời hạn đóng phiếu (${cw.limit} ngày)`, `Auto-closure window (${cw.limit}d)`))}</span>
                         <span class="badge ${cw.remaining <= 1 ? 'st-red' : 'st-amber'}">${cw.remaining <= 0 ? tr('Hôm nay', 'Today') : tr(`Còn ${Math.max(0, cw.remaining)}/${cw.limit} ngày`, `${Math.max(0, cw.remaining)}/${cw.limit}d left`)}</span>
                       </div>
                       <div class="closure-timer-bar">

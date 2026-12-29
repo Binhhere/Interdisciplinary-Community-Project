@@ -87,10 +87,20 @@ def run_gate(
     *,
     cwd: Path = ROOT,
     extra_env: dict[str, str] | None = None,
+    strip_env_keys: tuple[str, ...] = (),
+    strip_env_prefixes: tuple[str, ...] = (),
 ) -> tuple[str, str, bool, float]:
     started = monotonic()
     print(f"\n== [{wave}] {name} ==", flush=True)
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    strip_keys_upper = {k.upper() for k in strip_env_keys}
+    strip_prefixes_upper = tuple(p.upper() for p in strip_env_prefixes)
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k.upper() not in strip_keys_upper
+        and not any(k.upper().startswith(prefix) for prefix in strip_prefixes_upper)
+    }
+    env["PYTHONIOENCODING"] = "utf-8"
     if extra_env:
         env.update(extra_env)
     try:
@@ -144,6 +154,16 @@ def main() -> int:
         run_gate("W0", "test_server_rbac.mjs", ["node", "--test", str(AUDIT / "test_server_rbac.mjs")])
     )
     results.append(
+        run_gate(
+            "W0",
+            "verify_approval_consistency.mjs",
+            ["node", "--test", str(AUDIT / "verify_approval_consistency.mjs")],
+        )
+    )
+    results.append(
+        run_gate("W0", "verify_hr_states.mjs", ["node", "--test", str(AUDIT / "verify_hr_states.mjs")])
+    )
+    results.append(
         run_gate("W0", "verify_prototype.js", ["node", str(AUDIT / "verify_prototype.js")])
     )
     results.append(
@@ -153,17 +173,22 @@ def main() -> int:
         run_gate("W0", "verify_news_demo.mjs", ["node", "--test", str(AUDIT / "verify_news_demo.mjs")])
     )
 
-    # --- Wave 1: Deterministic mocked Crema RAG backend tests (no live LLM) ---
+    # --- Wave 1: Deterministic mocked Crema RAG backend tests (offline, credential-free) ---
     if args.wave in ("1", "2", "all"):
         crema_py = resolve_crema_python()
         results.append(
             run_gate(
                 "W1",
-                "pytest apps/crema-rag/tests -q (mocked)",
-                [crema_py, "-m", "pytest", "tests", "-q", "-k", "not live"],
+                "pytest apps/crema-rag/tests -m \"not live\" -q",
+                [crema_py, "-m", "pytest", "tests", "-m", "not live", "-q"],
                 cwd=ROOT / CREMA_RAG,
+                strip_env_keys=("AZURE_OPENAI_API_KEY",),
+                strip_env_prefixes=("GEMINI_API_KEY",),
                 extra_env={
                     "CREMA_ALLOW_LIVE_LLM": "0",
+                    "CREMA_SKIP_DOTENV": "1",
+                    "HR_API_KEY": "fixture-only-hr",
+                    "ADMIN_API_KEY": "fixture-only-admin",
                     "PYTHONPATH": str(ROOT / CREMA_RAG),
                 },
             )
