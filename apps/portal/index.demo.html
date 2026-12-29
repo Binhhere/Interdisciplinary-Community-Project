@@ -15139,6 +15139,778 @@ html:is([data-mobile="true"],[data-shell="tablet"]) #content-scroll[data-route="
   border-radius: 12px;
 }
 
+
+/* === STYLESHEET: 21_it_console.css === */
+/* === IT CONSOLE & MAINTENANCE BANNER (WAVE 0) === */
+#maintenance-banner-slot[hidden] {
+  display: none;
+}
+
+.maintenance-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 16px;
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+  border-bottom: 1px solid var(--st-amber-bd);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  z-index: 25;
+}
+
+.maintenance-banner .icon {
+  flex: 0 0 auto;
+}
+
+.maintenance-banner-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.itc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.itc-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.itc-summary-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.itc-summary-title {
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.itc-role-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.itc-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.itc-rbac-notice,
+.itc-static-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: var(--lh-normal);
+}
+
+.itc-rbac-notice .icon,
+.itc-static-notice .icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.itc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+
+.itc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.itc-tab.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.itc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.itc-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.itc-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+}
+
+.itc-approval-list {
+  display: grid;
+  gap: 12px;
+}
+
+.itc-approval-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--soft);
+}
+
+.itc-approval-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.itc-approval-summary {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--ink);
+  line-height: var(--lh-normal);
+}
+
+.itc-approval-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.itc-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.itc-approval-actions .btn {
+  min-height: 44px;
+}
+
+.itc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.itc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.itc-email-cell {
+  overflow-wrap: anywhere;
+}
+
+.itc-select {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 10px 12px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.itc-filter-select {
+  width: auto;
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 0;
+  padding: 7px 10px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.itc-config-facts {
+  margin: 0;
+}
+
+[data-night="true"] .itc-approval-card {
+  background: color-mix(in srgb, var(--soft) 80%, var(--surface));
+  border-color: var(--line);
+}
+
+[data-night="true"] .maintenance-banner {
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+  border-bottom-color: var(--st-amber-bd);
+}
+
+@media (max-width: 1024px) {
+  .itc-summary-bar {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .maintenance-banner {
+    justify-content: flex-start;
+    padding: 8px 12px;
+    font-size: var(--fs-caption);
+  }
+
+  .itc-table thead {
+    display: none;
+  }
+
+  .itc-table,
+  .itc-table tbody,
+  .itc-table tr,
+  .itc-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .itc-table tr {
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+  }
+
+  .itc-table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+  }
+
+  .itc-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .itc-table td::before {
+    content: attr(data-label);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-semibold);
+    color: var(--muted);
+    text-align: left;
+    flex: 0 0 auto;
+  }
+}
+
+html[data-mobile="true"] .itc-approval-actions .btn {
+  flex: 1 1 120px;
+  justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .itc-section {
+    padding: 14px;
+  }
+
+  .itc-approval-card {
+    padding: 12px;
+  }
+}
+
+
+/* === STYLESHEET: 22_crema_shopee_hr.css === */
+/* === CREMA LIVE HR CHAT & AI PERSONALIZATION (WAVE 0 STARTER) === */
+.hr-chat-presence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-round);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  border: 1px solid var(--st-slate-bd);
+  background: var(--st-slate-bg);
+  color: var(--st-slate-fg);
+}
+
+.hr-chat-presence-pill.is-online {
+  border-color: var(--st-green-bd);
+  background: var(--st-green-bg);
+  color: var(--st-green-fg);
+}
+
+.hr-chat-presence-pill.is-offline {
+  border-color: var(--st-amber-bd);
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+}
+
+.hr-chat-handoff-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--soft);
+}
+
+.hr-chat-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+
+.hr-chat-divider::before,
+.hr-chat-divider::after {
+  content: "";
+  flex: 1 1 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.hr-chat-privacy-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--st-blue-bd);
+  border-radius: var(--r-input);
+  background: var(--st-blue-bg);
+  color: var(--st-blue-fg);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-normal);
+}
+
+.hr-chat-bubble {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: var(--lh-normal);
+  overflow-wrap: anywhere;
+}
+
+.hr-chat-bubble.is-hr {
+  border-color: var(--st-blue-bd);
+  background: var(--st-blue-bg);
+  color: var(--ink);
+}
+
+.hr-chat-bubble.is-user {
+  margin-left: auto;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.hr-chat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hr-chat-actions .btn {
+  min-height: 44px;
+}
+
+.hr-chat-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hr-chat-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.hr-chat-queue-item.active {
+  border-color: var(--primary);
+  background: var(--soft);
+}
+
+.ai-profile-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.ai-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ai-profile-select {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 10px 12px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.ai-memory-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-memory-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--fs-caption);
+}
+
+[data-night="true"] .hr-chat-handoff-card,
+[data-night="true"] .hr-chat-queue-item.active,
+[data-night="true"] .ai-memory-chip {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+[data-night="true"] .hr-chat-bubble.is-hr {
+  background: var(--st-blue-bg);
+  color: var(--ink);
+  border-color: var(--st-blue-bd);
+}
+
+@media (max-width: 1024px) {
+  .ai-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .ai-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hr-chat-bubble {
+    max-width: 92%;
+  }
+}
+
+html[data-mobile="true"] .hr-chat-handoff-card {
+  padding: 10px 12px;
+}
+
+html[data-mobile="true"] .hr-chat-actions .btn {
+  flex: 1 1 130px;
+  justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .hr-chat-handoff-card {
+    padding: 10px 12px;
+  }
+
+  .hr-chat-actions .btn {
+    flex: 1 1 130px;
+    justify-content: center;
+  }
+}
+
+
+/* === STYLESHEET: 23_cc_bcc.css === */
+/* === SHARED CC / BCC RECIPIENT PICKER (WAVE 0) === */
+.cc-bcc-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--soft);
+}
+
+.cc-bcc-picker.is-compact {
+  padding: 10px 12px;
+}
+
+.cc-bcc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cc-bcc-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.cc-bcc-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cc-bcc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cc-bcc-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  color: var(--ink);
+}
+
+.cc-bcc-count {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+  color: var(--muted);
+}
+
+.cc-bcc-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cc-bcc-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 10px 12px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.cc-bcc-add-btn {
+  flex: 0 0 auto;
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.cc-bcc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+  align-items: center;
+}
+
+.cc-bcc-empty {
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+
+.cc-bcc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px 4px 10px;
+  border: 1px solid var(--st-blue-bd);
+  border-radius: var(--r-round);
+  background: var(--st-blue-bg);
+  color: var(--st-blue-fg);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+}
+
+.cc-bcc-chip.is-bcc {
+  border-color: var(--st-violet-bd);
+  background: var(--st-violet-bg);
+  color: var(--st-violet-fg);
+}
+
+.cc-bcc-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-bcc-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--r-round);
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+}
+
+.cc-bcc-chip-remove:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.cc-bcc-note,
+.cc-bcc-disabled-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  line-height: var(--lh-snug);
+}
+
+.cc-bcc-viewer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--st-violet-bd);
+  border-radius: var(--r-round);
+  background: var(--st-violet-bg);
+  color: var(--st-violet-fg);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+}
+
+[data-night="true"] .cc-bcc-picker {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+[data-night="true"] .cc-bcc-select {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+@media (max-width: 1024px) {
+  .cc-bcc-grid {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .cc-bcc-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cc-bcc-add-btn {
+    min-height: 44px;
+  }
+
+  .cc-bcc-chip-remove {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+html[data-mobile="true"] .cc-bcc-grid {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 420px) {
+  .cc-bcc-picker {
+    padding: 10px;
+  }
+
+  .cc-bcc-controls {
+    flex-wrap: wrap;
+  }
+
+  .cc-bcc-select {
+    flex: 1 1 180px;
+  }
+
+  .cc-bcc-add-btn {
+    flex: 0 0 auto;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -15158,8 +15930,65 @@ const ENV = {
   kioskTimeout:60000,
   closureLimitDays:3,
   cremaApiBase:(typeof window!=='undefined'&&window.__ILD_CREMA_API_BASE__)?window.__ILD_CREMA_API_BASE__:'/api/crema',
-  portalAuthBase:(typeof window!=='undefined'&&window.__ILD_PORTAL_AUTH_BASE__)?window.__ILD_PORTAL_AUTH_BASE__:'/api/portal-auth'
+  portalAuthBase:(typeof window!=='undefined'&&window.__ILD_PORTAL_AUTH_BASE__)?window.__ILD_PORTAL_AUTH_BASE__:'/api/portal-auth',
+  portalApiBase:(typeof window!=='undefined'&&window.__ILD_PORTAL_API_BASE__)?window.__ILD_PORTAL_API_BASE__:'/api/portal'
 };
+const SYSTEM_CONFIG_DEFAULTS = Object.freeze({
+  features: {
+    enableLiveHrChat: true,
+    enableNewsCcBcc: true,
+    enableCardCcBcc: true,
+    enableTicketCc: false,
+    enableAiPersonalization: true,
+    enableRestLock: true
+  },
+  sla: {
+    standardWorkDays: 7,
+    maxCalendarDays: 15,
+    autoCloseDays: 3
+  },
+  security: {
+    minPasswordLength: 8,
+    requireComplexPassword: true,
+    sessionTimeoutHours: 8,
+    gdprRetentionMonths: 24,
+    dualControlRequired: true,
+    threatModelNotice: 'RBAC và Dual-Control thực thi ở tầng ứng dụng (API & giao diện). Khi triển khai vận hành thực tế, doanh nghiệp cần kết hợp mã hóa toàn đĩa, KMS và phân tách quyền truy cập hệ điều hành/máy chủ.'
+  },
+  storage: {
+    maxImageMb: 8,
+    maxPdfMb: 10,
+    storageQuotaGb: 100,
+    mode: 'cloud_payg'
+  },
+  company: {
+    name: 'Công ty TNHH Cà phê iLD Việt Nam',
+    hrPhone: '0274 3589 110',
+    hrEmail: 'hr@ildcoffee.vn',
+    hrHours: '08:00 - 17:00 (Thứ 2 - Thứ 6)',
+    maintenanceBanner: ''
+  },
+  ai: {
+    preferredProvider: 'gemini',
+    azureDeployment: 'gpt-6-luna',
+    azureDataZone: 'EU Data Zone',
+    geminiModel: 'gemini-3.5-flash-lite',
+    tauCosineReject: 0.65,
+    rateLimitPerMin: 20,
+    freeTierPolicyNotice: 'Gói Gemini miễn phí chỉ dùng cho dữ liệu giả lập/văn bản công khai. Vận hành dữ liệu thật bắt buộc dùng gói trả phí có DPA (Azure OpenAI trong tenant iLD hoặc Vertex AI trả phí).',
+    roleDefaultStyles: {
+      GENERAL_DIRECTOR: { length: 'short', tone: 'direct', format: 'bullets' },
+      HR_MANAGER: { length: 'detailed', tone: 'formal', format: 'bullets' },
+      HR_HANDLER: { length: 'detailed', tone: 'formal', format: 'bullets' },
+      SUPER_ADMIN: { length: 'balanced', tone: 'direct', format: 'bullets' },
+      DEPT_MANAGER: { length: 'balanced', tone: 'direct', format: 'bullets' },
+      EMPLOYEE_FACTORY: { length: 'balanced', tone: 'friendly', format: 'bullets' },
+      ENGINEER: { length: 'balanced', tone: 'friendly', format: 'bullets' },
+      DIGITAL_ADMIN: { length: 'balanced', tone: 'friendly', format: 'bullets' }
+    }
+  }
+});
+if (typeof window !== 'undefined') window.SYSTEM_CONFIG_DEFAULTS = SYSTEM_CONFIG_DEFAULTS;
 const STORAGE = {data:'ild-together-demo-data',session:'ild-together-demo-session',prefs:'ild-together-demo-prefs',draft:'ild-together-demo-draft'};
   const DEMO_LOCK = false;
   const DEMO_BLOCKED_ACTIONS = new Set();
@@ -15713,6 +16542,88 @@ const STRINGS = {
       hrPhone:'(0274) 380 8888 (Nhánh Nhân sự)',
       hrHours:'Thứ 2 – Thứ 6 · 08:00 – 17:00',
       note:'Hỗ trợ trực tiếp tại Phòng Nhân sự hoặc gửi phiếu trực tuyến qua cổng iLD Together.'
+    },
+    itConsole:{
+      title:'Quản trị Hệ thống & Dev IT',
+      menuIt:'Quản trị IT',
+      menuAudit:'Kiểm toán & Dual-Control',
+      rbacNotice:'RBAC và Dual-Control thực thi ở tầng ứng dụng (API & giao diện). Khi triển khai vận hành thực tế, doanh nghiệp cần kết hợp mã hóa toàn đĩa, KMS và phân tách quyền truy cập hệ điều hành/máy chủ.',
+      staticModeNotice:'Đang chạy ở chế độ tĩnh (không có API máy chủ). Khởi chạy máy chủ Portal để xem dữ liệu kiểm toán và phê duyệt Dual-Control trực tiếp.',
+      currentRole:'Vai trò hiện tại',
+      refresh:'Làm mới',
+      tabs:{ accounts:'Tài khoản', approvals:'Duyệt Dual-Control', audit:'Nhật ký kiểm toán', config:'Cấu hình hệ thống', ai:'Cấu hình AI' },
+      accountsTitle:'Danh sách tài khoản (1 người = 1 email)',
+      colId:'Mã NV',
+      colName:'Họ tên',
+      colUsername:'Tên đăng nhập',
+      colEmail:'Email',
+      colRole:'Vai trò',
+      colDept:'Bộ phận',
+      colStatus:'Trạng thái',
+      statusActive:'Hoạt động',
+      statusLocked:'Đã khóa',
+      approvalsTitle:'Yêu cầu chờ duyệt Dual-Control',
+      approvalsEmpty:'Không có yêu cầu Dual-Control nào.',
+      approve:'Phê duyệt',
+      reject:'Từ chối',
+      approvedToast:'Đã phê duyệt yêu cầu Dual-Control.',
+      rejectedToast:'Đã từ chối yêu cầu Dual-Control.',
+      statusPending:'Chờ duyệt',
+      statusApproved:'Đã duyệt',
+      statusRejected:'Từ chối',
+      auditTitle:'Nhật ký kiểm toán bảo mật',
+      auditEmpty:'Chưa có bản ghi kiểm toán.',
+      colTime:'Thời gian',
+      colActor:'Người thực hiện',
+      colAction:'Hành động',
+      colTarget:'Đối tượng',
+      colOutcome:'Kết quả',
+      colSummary:'Tóm tắt',
+      maintenancePrefix:'Thông báo bảo trì:'
+    },
+    hrChat:{
+      title:'Hỗ trợ trực tiếp HR',
+      online:'HR đang trực tuyến',
+      offline:'HR ngoài giờ trực',
+      requestHr:'Yêu cầu HR trả lời',
+      connectedDivider:'Đã kết nối Phòng Nhân sự. HR chỉ xem được nội dung từ câu hỏi này trở đi.',
+      anonDivider:'Kênh bảo mật ẩn danh: Chỉ Trưởng phòng Nhân sự và Tổng Giám đốc được tiếp nhận.',
+      priorHidden:'Lịch sử trao đổi trước đó với Crema được giữ riêng tư.',
+      escalate:'Chuyển thành phiếu HR',
+      close:'Kết thúc phiên chat',
+      inputPlaceholder:'Nhập tin nhắn gửi HR…',
+      statusOpen:'Đang hỗ trợ',
+      statusEscalated:'Đã tạo phiếu',
+      statusClosed:'Đã kết thúc',
+      presenceToggle:'Trạng thái trực tuyến HR'
+    },
+    ccBcc:{
+      ccLabel:'CC (Đồng nhận công khai)',
+      bccLabel:'BCC (Đồng nhận ẩn danh sách)',
+      addPlaceholder:'Chọn đồng nghiệp…',
+      addBtn:'Thêm',
+      remove:'Gỡ',
+      bccHiddenNotice:'Danh sách BCC chỉ hiển thị với người gửi và quản lý có thẩm quyền.',
+      viewerIsBccBadge:'Bạn nhận qua BCC',
+      disabledSecret:'Chế độ bí mật không áp dụng CC/BCC.',
+      empty:'Chưa chọn người nhận phụ.'
+    },
+    aiProfile:{
+      title:'Cá nhân hóa Crema AI',
+      lengthLabel:'Độ dài câu trả lời',
+      lengths:{ short:'Ngắn gọn', balanced:'Cân bằng', detailed:'Chi tiết' },
+      toneLabel:'Giọng điệu',
+      tones:{ auto:'Tự động theo vai trò', direct:'Trực diện', formal:'Trang trọng', friendly:'Thân thiện' },
+      formatLabel:'Định dạng ưu tiên',
+      formats:{ bullets:'Gạch đầu dòng', table:'Bảng so sánh', paragraphs:'Đoạn văn' },
+      customInstructions:'Hướng dẫn bổ sung cho Crema',
+      customPlaceholder:'Ví dụ: Luôn nêu rõ mã văn bản và số điều khoản trước.',
+      memoriesTitle:'Ghi nhớ ngữ cảnh cá nhân',
+      memoryPlaceholder:'Thêm ghi nhớ ngắn (tối đa 8 mục)…',
+      save:'Lưu cá nhân hóa',
+      saved:'Đã lưu cấu hình cá nhân hóa AI.',
+      gdprExport:'Tải bản sao dữ liệu cá nhân (JSON)',
+      gdprDelete:'Xóa lịch sử chat & hồ sơ AI'
     }
   };
   const S = STRINGS;
@@ -16591,6 +17502,88 @@ const STRINGS_EN = {
     hrPhone: '(0274) 380 8888 (HR Extension)',
     hrHours: 'Mon – Fri · 08:00 – 17:00',
     note: 'Walk-in support at the HR Office or submit an online case via iLD Together.'
+  },
+  itConsole: {
+    title: 'IT System & Dev Console',
+    menuIt: 'IT Admin',
+    menuAudit: 'Audit & Dual-Control',
+    rbacNotice: 'RBAC and Dual-Control are enforced at the application layer (API & UI). Production deployment must pair this with full-disk encryption, KMS, and OS/server privilege separation.',
+    staticModeNotice: 'Running in static mode (no server API). Start the Portal server to load live audit logs and Dual-Control approvals.',
+    currentRole: 'Current role',
+    refresh: 'Refresh',
+    tabs: { accounts: 'Accounts', approvals: 'Dual-Control Approvals', audit: 'Audit Logs', config: 'System Config', ai: 'AI Config' },
+    accountsTitle: 'Account Directory (1 person = 1 email)',
+    colId: 'Emp ID',
+    colName: 'Full name',
+    colUsername: 'Username',
+    colEmail: 'Email',
+    colRole: 'Role',
+    colDept: 'Department',
+    colStatus: 'Status',
+    statusActive: 'Active',
+    statusLocked: 'Locked',
+    approvalsTitle: 'Dual-Control Approval Queue',
+    approvalsEmpty: 'No Dual-Control approval requests.',
+    approve: 'Approve',
+    reject: 'Reject',
+    approvedToast: 'Dual-Control request approved.',
+    rejectedToast: 'Dual-Control request rejected.',
+    statusPending: 'Pending',
+    statusApproved: 'Approved',
+    statusRejected: 'Rejected',
+    auditTitle: 'Security Audit Log',
+    auditEmpty: 'No audit log entries yet.',
+    colTime: 'Timestamp',
+    colActor: 'Actor',
+    colAction: 'Action',
+    colTarget: 'Target',
+    colOutcome: 'Outcome',
+    colSummary: 'Summary',
+    maintenancePrefix: 'Maintenance notice:'
+  },
+  hrChat: {
+    title: 'Live HR Support',
+    online: 'HR online',
+    offline: 'HR offline',
+    requestHr: 'Request HR reply',
+    connectedDivider: 'Connected to HR. HR can only view messages from this question onward.',
+    anonDivider: 'Confidential anonymous channel: Only HR Manager and General Director can access.',
+    priorHidden: 'Earlier Crema AI messages remain private.',
+    escalate: 'Convert to HR Case',
+    close: 'End chat session',
+    inputPlaceholder: 'Type a message to HR…',
+    statusOpen: 'Active',
+    statusEscalated: 'Converted to case',
+    statusClosed: 'Closed',
+    presenceToggle: 'HR online status'
+  },
+  ccBcc: {
+    ccLabel: 'CC (Visible copy)',
+    bccLabel: 'BCC (Hidden recipients)',
+    addPlaceholder: 'Select colleague…',
+    addBtn: 'Add',
+    remove: 'Remove',
+    bccHiddenNotice: 'BCC recipients are visible only to the sender and authorized reviewers.',
+    viewerIsBccBadge: 'Received via BCC',
+    disabledSecret: 'CC/BCC is disabled for secret mode.',
+    empty: 'No additional recipients selected.'
+  },
+  aiProfile: {
+    title: 'Crema AI Personalization',
+    lengthLabel: 'Response length',
+    lengths: { short: 'Concise', balanced: 'Balanced', detailed: 'Detailed' },
+    toneLabel: 'Tone',
+    tones: { auto: 'Auto by role', direct: 'Direct', formal: 'Formal', friendly: 'Friendly' },
+    formatLabel: 'Preferred format',
+    formats: { bullets: 'Bullet list', table: 'Comparison table', paragraphs: 'Paragraphs' },
+    customInstructions: 'Custom instructions for Crema',
+    customPlaceholder: 'Example: Always cite the policy document ID and clause number first.',
+    memoriesTitle: 'Personal context memories',
+    memoryPlaceholder: 'Add a short note (max 8 items)…',
+    save: 'Save personalization',
+    saved: 'AI personalization saved.',
+    gdprExport: 'Download personal data copy (JSON)',
+    gdprDelete: 'Delete chat history & AI profile'
   }
 };
 
@@ -17072,7 +18065,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'hr', 'birthday', 'job-new', 'job-detail', 'talent-pool-new',
     'ticket-new', 'application-new', 'news-compose', 'card-new', 'birthday-new', 'provision-new', 'recognition-report',
     'ticket', 'ticket-lookup', 'scan', 'application', 'news-article', 'doc', 'library', 'crema-admin', 'sla-report',
-    'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'birthday-secret'
+    'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'it-console', 'birthday-secret'
   ];
   const ALL_ROUTES = [...MAIN_ROUTES, ...PSEUDO_ROUTES];
   const ROUTES = MAIN_ROUTES;
@@ -17103,6 +18096,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'account': 'settings',
     'password': 'settings',
     'settings': 'settings',
+    'it-console': 'settings',
     'more': 'home',
     'privacy': 'home',
     'forgot': 'home'
@@ -17132,6 +18126,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'account': 'Hồ sơ tài khoản',
     'password': 'Đổi mật khẩu',
     'settings': 'Cài đặt hệ thống',
+    'it-console': 'Quản trị Hệ thống & Dev IT',
     'more': 'Tiện ích & Ứng dụng',
     'privacy': 'Chính sách quyền riêng tư',
     'forgot': 'Hỗ trợ đăng nhập IT'
@@ -17161,6 +18156,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'account': 'Account Profile',
     'password': 'Change Password',
     'settings': 'System Settings',
+    'it-console': 'IT System & Dev Console',
     'more': 'More & Utilities',
     'privacy': 'Privacy Policy',
     'forgot': 'IT Sign-in Support'
@@ -17510,10 +18506,21 @@ function addOverviewSamples(data) {
     return data;
   }
   function makeSeed() {
+    const seedEmails = {
+      'ILD-001': 'anh.a@ildcoffee.vn',
+      'ILD-002': 'chi.b@ildcoffee.vn',
+      'ILD-003': 'chi.c@ildcoffee.vn',
+      'ILD-004': 'anh.d@ildcoffee.vn',
+      'ILD-005': 'linh.pn@ildcoffee.vn',
+      'ILD-006': 'hoang.nm@ildcoffee.vn',
+      'ILD-007': 'minh.lh@ildcoffee.vn',
+      'ILD-008': 'it.nm@ildcoffee.vn'
+    };
     const people=clone(S.people).map(p=>{
       const bVis = p.id === 'ILD-024' ? 'secret' : (p.showBirthday === false ? 'hidden' : 'public');
       return {
         ...p,
+        ...(seedEmails[p.id] ? { email: p.email || seedEmails[p.id], locked: Boolean(p.locked) } : {}),
         mustChange: p.username === 'minh.lh',
         passwordChanged: false,
         birthdayVisibility: bVis,
@@ -17774,7 +18781,18 @@ function addOverviewSamples(data) {
       faqs:S.faqSeed.map((q,i)=>({id:`F${i+1}`,question:q,key:normalize(q),count:[3,2,1,2,1][i],resolved:false,date:ENV.businessDate})),
       chats:{},
       cremaConversations: cremaSeed.conversations,
-      cremaMessages: cremaSeed.messages
+      cremaMessages: cremaSeed.messages,
+      systemConfig: clone(typeof SYSTEM_CONFIG_DEFAULTS !== 'undefined' ? SYSTEM_CONFIG_DEFAULTS : {}),
+      hrPresence: {
+        online: true,
+        updatedBy: 'ILD-002',
+        updatedAt: '2026-11-02T08:00:00.000Z',
+        hoursLabel: '08:00 - 17:00'
+      },
+      hrLiveSessions: [],
+      aiProfiles: {},
+      auditLogs: [],
+      pendingApprovals: []
     });
   }
   function migrateData(input) {
@@ -17844,6 +18862,16 @@ function addOverviewSamples(data) {
         .map(id => [id, S.people.find(x => x.id === id)])
         .filter(([, p]) => !!p)
     );
+    const seedEmails = {
+      'ILD-001': 'anh.a@ildcoffee.vn',
+      'ILD-002': 'chi.b@ildcoffee.vn',
+      'ILD-003': 'chi.c@ildcoffee.vn',
+      'ILD-004': 'anh.d@ildcoffee.vn',
+      'ILD-005': 'linh.pn@ildcoffee.vn',
+      'ILD-006': 'hoang.nm@ildcoffee.vn',
+      'ILD-007': 'minh.lh@ildcoffee.vn',
+      'ILD-008': 'it.nm@ildcoffee.vn'
+    };
     data.people=data.people.map(p=>{
       if(p.job==='Kỹ sư ca xưởng'||p.job==='Kỹ sư ca xưởng · Sấy lạnh')p.job='Kỹ sư vận hành';
       const {password,secret,...safe}=p;
@@ -17860,8 +18888,10 @@ function addOverviewSamples(data) {
         notify: { ticket: true, news: true, social: true, recruit: true, approval: true },
         birthdayVisibility: bVis
       };
+      const emailPatch = seedEmails[safe.id] ? { email: safe.email || seedEmails[safe.id], locked: Boolean(safe.locked) } : {};
       return {
         ...safe,
+        ...emailPatch,
         mustChange: !!safe.mustChange,
         passwordChanged: !!safe.passwordChanged,
         birthdayVisibility: bVis,
@@ -17929,6 +18959,28 @@ function addOverviewSamples(data) {
       };
     });
     if(!data.chats||typeof data.chats!=='object')data.chats={};
+    const defaultCfg = seed.systemConfig || {};
+    const curCfg = (data.systemConfig && typeof data.systemConfig === 'object') ? data.systemConfig : {};
+    data.systemConfig = {
+      features: { ...(defaultCfg.features || {}), ...(curCfg.features || {}) },
+      sla: { ...(defaultCfg.sla || {}), ...(curCfg.sla || {}) },
+      security: { ...(defaultCfg.security || {}), ...(curCfg.security || {}) },
+      storage: { ...(defaultCfg.storage || {}), ...(curCfg.storage || {}) },
+      company: { ...(defaultCfg.company || {}), ...(curCfg.company || {}) },
+      ai: {
+        ...(defaultCfg.ai || {}),
+        ...(curCfg.ai || {}),
+        roleDefaultStyles: {
+          ...(defaultCfg.ai?.roleDefaultStyles || {}),
+          ...(curCfg.ai?.roleDefaultStyles || {})
+        }
+      }
+    };
+    if(!data.hrPresence||typeof data.hrPresence!=='object')data.hrPresence=clone(seed.hrPresence);
+    if(!Array.isArray(data.hrLiveSessions))data.hrLiveSessions=[];
+    if(!data.aiProfiles||typeof data.aiProfiles!=='object')data.aiProfiles={};
+    if(!Array.isArray(data.auditLogs))data.auditLogs=[];
+    if(!Array.isArray(data.pendingApprovals))data.pendingApprovals=[];
     autoCloseExpiredTickets(data, ENV.businessDate);
     return addOverviewSamples(data);
   }
@@ -17967,7 +19019,7 @@ function addOverviewSamples(data) {
     } catch { return 'list'; }
   };
   let db=migrateData(readStored(STORAGE.data));
-  let state={userId:null,route:'home',kiosk:false,standby:false,drawer:false,popover:false,modal:null,pendingUserId:null,rememberAfterChange:false,settingsTab:'appearance',searchOpen:false,profileMenuOpen:false,headerCondensed:false,dragShelfOpen:false,ticketFilter:'all',ticketTypeFilter:'all',ticketPriorityFilter:'all',ticketSort:'sla',ticketDetailTab:'public',deptCoordOpen:false,justCreatedTicket:null,recognitionSendMenuOpen:false,ticketMine:false,ticketToken:null,currentTicket:null,ticketFiles:[],sendingTicket:false,newsTab:'current',recognitionTab:'wall',chatBusy:false,calendarMonth:10,calendarYear:2026,calendarDay:null,draft:null,tests:null,formContext:null,cardMode:'template',cardTemplate:'t1',drawColor:'#5D4037',drawWidth:4,drawHistory:[],manualBg:'bg1',manualStickers:[],recruitFilter:{search:'',job:'all',type:'all',status:'all',sort:'date-desc'},recruitDeptFilter:'all',recruitSubTab:null,newsSearch:'',selectedJob:0,jobDetailTab:'pipeline',jobStageFilter:'all',recruitViewMode:readRecruitView(),jobStatusFilter:'all',appDecisions:{},selectedApps:[],bulkActionMode:'advance',bulkTargetStatus:'next',bulkNotifyUnselected:false,jobSwitcherOpen:false,kanbanHideEmptyAux:false,advancingAppId:null};
+  let state={userId:null,route:'home',serverState:null,kiosk:false,standby:false,drawer:false,popover:false,modal:null,pendingUserId:null,rememberAfterChange:false,settingsTab:'appearance',searchOpen:false,profileMenuOpen:false,headerCondensed:false,dragShelfOpen:false,ticketFilter:'all',ticketTypeFilter:'all',ticketPriorityFilter:'all',ticketSort:'sla',ticketDetailTab:'public',deptCoordOpen:false,justCreatedTicket:null,recognitionSendMenuOpen:false,ticketMine:false,ticketToken:null,currentTicket:null,ticketFiles:[],sendingTicket:false,newsTab:'current',recognitionTab:'wall',chatBusy:false,calendarMonth:10,calendarYear:2026,calendarDay:null,draft:null,tests:null,formContext:null,cardMode:'template',cardTemplate:'t1',drawColor:'#5D4037',drawWidth:4,drawHistory:[],manualBg:'bg1',manualStickers:[],recruitFilter:{search:'',job:'all',type:'all',status:'all',sort:'date-desc'},recruitDeptFilter:'all',recruitSubTab:null,newsSearch:'',selectedJob:0,jobDetailTab:'pipeline',jobStageFilter:'all',recruitViewMode:readRecruitView(),jobStatusFilter:'all',appDecisions:{},selectedApps:[],bulkActionMode:'advance',bulkTargetStatus:'next',bulkNotifyUnselected:false,jobSwitcherOpen:false,kanbanHideEmptyAux:false,advancingAppId:null};
   let epoch=0, audioContext=null, kioskTimer=null, cameraStream=null, cameraTimer=null, particleFrame=null, modalFocus=null, brandTimer=null;
   const timers=new Set();
   const blobUrls=new Set();
@@ -17981,9 +19033,11 @@ function addOverviewSamples(data) {
     const articles = db.news;
     const sharedPrefix = 'demo-news-';
     const isShared = article => typeof article?.id === 'string' && article.id.startsWith(sharedPrefix);
-    const localDb = Array.isArray(articles) && articles.some(isShared)
+    const baseDb = Array.isArray(articles) && articles.some(isShared)
       ? { ...db, news: articles.filter(article => !isShared(article)) }
-      : db;
+      : { ...db };
+    // Never write server-owned security/live-chat records into localStorage.
+    const { auditLogs: _al, pendingApprovals: _pa, hrLiveSessions: _hl, ...localDb } = baseDb;
     return writeStored(STORAGE.data, localDb);
   }
   const currentUser = () => db?.people.find(p=>p.id===state.userId)||null;
@@ -18202,6 +19256,10 @@ const hasRole = (user,...roles) => !!user&&roles.includes(user.role);
   const newsWriter = u => hasRole(u,'HR_HANDLER','HR_MANAGER','DEPT_MANAGER','DIGITAL_ADMIN','GENERAL_DIRECTOR');
   const newsApprover = u => hasRole(u,'HR_MANAGER','GENERAL_DIRECTOR');
   const isLeadOrHead = u => hasRole(u,'DEPT_MANAGER','HR_MANAGER','GENERAL_DIRECTOR');
+  const canAccessItConsole = (u = currentUser()) => hasRole(u, 'SUPER_ADMIN', 'HR_MANAGER', 'GENERAL_DIRECTOR');
+  const canManageItSystem = (u = currentUser()) => hasRole(u, 'SUPER_ADMIN');
+  const canViewAuditLog = (u = currentUser()) => hasRole(u, 'SUPER_ADMIN', 'HR_MANAGER', 'GENERAL_DIRECTOR');
+  const canApproveDualControl = (u = currentUser()) => hasRole(u, 'HR_MANAGER', 'GENERAL_DIRECTOR');
   function userDeptKey(u=currentUser()) {
     const d = normalize(u?.department || '');
     if (d.includes('nhan su')) return 'HR';
@@ -18326,7 +19384,29 @@ const hasRole = (user,...roles) => !!user&&roles.includes(user.role);
   function canReadNews(n,u=currentUser()) {return !!n&&!!u&&((n.status==='published'&&(!n.effective||n.effective<=ENV.businessDate))||n.author===u.id||n.approver===u.id||canApproveNews(n,u)||(n.status!=='published'&&hasRole(u,'HR_MANAGER','GENERAL_DIRECTOR')));}
   function visibleNews(u=currentUser(),data=db) {return (data?.news||[]).filter(n=>canReadNews(n,u));}
   function activeDocuments(data=db) {return (data?.documents||[]).filter(d=>d.effective<=ENV.businessDate&&d.expires>=ENV.businessDate);}
-  function canReadCard(c,u=currentUser()) {if(!u||!c)return false;const st=c.status||'approved';if(c.visibility==='public'&&st==='approved')return true;if(c.visibility==='private'&&(c.sender===u.id||c.recipient===u.id))return true;if(c.sender===u.id)return true;if(c.visibility==='public'&&st!=='approved'&&moderator(u))return true;return false;}
+  function canReadCard(c,u=currentUser()) {
+    if(!u||!c)return false;
+    const st=c.status||'approved';
+    if(c.visibility==='public'&&st==='approved')return true;
+    if(c.visibility==='private'&&(c.sender===u.id||c.recipient===u.id))return true;
+    if(c.sender===u.id)return true;
+    if(!c.secret&&(c.visibility!=='public'||st==='approved')){
+      if(Array.isArray(c.cc)&&c.cc.includes(u.id))return true;
+      if(c.viewerIsBcc===true)return true;
+    }
+    if(c.visibility==='public'&&st!=='approved'&&moderator(u))return true;
+    return false;
+  }
+  function canReadBirthdayWish(w,u=currentUser()) {
+    if(!w||!u)return false;
+    if(w.sender===u.id||w.recipient===u.id)return true;
+    if(!w.secret){
+      if(Array.isArray(w.cc)&&w.cc.includes(u.id))return true;
+      if(w.viewerIsBcc===true)return true;
+    }
+    const slot=(w.recipientSlot||w.date||'').slice(-5);
+    return Boolean(slot&&w.secret&&w.recipient==='SECRET_SLOT'&&u.birthdayVisibility==='secret'&&(u.birthday||u.birthdate||'').slice(-5)===slot);
+  }
   function canModerateCard(c,u=currentUser()) {return !!c&&!!u&&c.visibility==='public'&&c.status==='pending'&&moderator(u);}
   function visibleCards(u=currentUser(),data=db) {return (data?.cards||[]).filter(c=>canReadCard(c,u));}
   function visibleApplications(u=currentUser(),data=db) {return (data?.applications||[]).filter(a=>u&&(a.owner===u.id||hrStaff(u)));}
@@ -19012,14 +20092,15 @@ function renderDemo() {
   }
   function renderLogin() {
     renderDemo();
-    const coreAccounts = (db||makeSeed()).people.filter(p => ['ILD-001','ILD-002','ILD-003','ILD-004'].includes(p.id));
+    const coreAccounts = (db||makeSeed()).people.filter(p => ['ILD-001','ILD-002','ILD-003','ILD-004','ILD-008'].includes(p.id));
     const selected = state.loginAccount || 'ILD-001';
     const chosen = coreAccounts.find(p => p.id === selected) || coreAccounts[0];
     const roleTags = {
       EMPLOYEE_FACTORY: tr('Kỹ sư nhà máy', 'Plant Engineer'),
       HR_HANDLER: tr('Chuyên viên Nhân sự', 'HR Specialist'),
       HR_MANAGER: tr('Quản lý Nhân sự', 'HR Manager'),
-      GENERAL_DIRECTOR: tr('Ban Giám đốc', 'General Director')
+      GENERAL_DIRECTOR: tr('Ban Giám đốc', 'General Director'),
+      SUPER_ADMIN: tr('Quản trị IT', 'IT Admin')
     };
     $('#app').innerHTML=`<main class="login">
       <div class="login-art">
@@ -19109,8 +20190,28 @@ function renderDemo() {
     loader.innerHTML = '';
   }
 
+  function getMaintenanceBannerText() {
+    const serverText = state?.serverState?.systemConfig?.company?.maintenanceBanner;
+    const raw = serverText !== undefined ? serverText : db?.systemConfig?.company?.maintenanceBanner;
+    return String(raw || '').trim();
+  }
+
+  function renderMaintenanceBanner() {
+    const slot = $('#maintenance-banner-slot');
+    if (!slot) return;
+    const text = getMaintenanceBannerText();
+    if (!text) {
+      slot.innerHTML = '';
+      slot.hidden = true;
+      return;
+    }
+    slot.hidden = false;
+    slot.innerHTML = `<div class="maintenance-banner" role="status" aria-live="polite">${icon('alert', 'sm')}<span class="maintenance-banner-text">${esc(text)}</span></div>`;
+  }
+
   function renderHeader() {
     renderTopnav();
+    renderMaintenanceBanner();
     const mobileBell = $('#mobile-more-bell');
     const u = currentUser();
     if (mobileBell && u) {
@@ -19203,6 +20304,7 @@ function renderDemo() {
         <div class="profile-popover-divider"></div>
         <button type="button" class="profile-popover-item" data-action="account">${icon('user','sm')}<span>${S.common.account}</span></button>
         <button type="button" class="profile-popover-item" data-action="navigate" data-route="library">${icon('file','sm')}<span>${esc(tr('Thư viện quy chế', 'Policy Library'))}</span></button>
+        ${typeof canAccessItConsole === 'function' && canAccessItConsole(u) ? `<button type="button" class="profile-popover-item" data-action="open-it-console">${icon(hasRole(u, 'SUPER_ADMIN') ? 'tools' : 'shield', 'sm')}<span>${esc(hasRole(u, 'SUPER_ADMIN') ? tr('Quản trị IT', 'IT Admin') : tr('Kiểm toán & Dual-Control', 'Audit & Dual-Control'))}</span></button>` : ''}
         <button type="button" class="profile-popover-item" data-action="settings">${icon('settings','sm')}<span>${esc(tr('Cài đặt', 'Settings'))}</span></button>
         <div class="profile-popover-divider"></div>
         <button type="button" class="profile-popover-item danger" data-action="logout">${icon('door','sm')}<span>${S.common.logout}</span></button>
@@ -19331,7 +20433,7 @@ function renderDemo() {
 
 function renderShell() {
     if(!currentUser()){state.standby?renderStandby():renderLogin();return;}
-    renderDemo();$('#app').innerHTML=`<div class="shell no-sidebar"><header id="topnav" class="topnav morph-header ${state.headerCondensed?'is-condensed':''} ${(state.popover||state.profileMenuOpen||state.dragShelfOpen)?'has-tray-open':''}"></header><div class="workspace"><div id="content-scroll" class="content-scroll"><main id="page" class="page"></main></div></div><button type="button" id="scroll-top-btn" class="scroll-top-btn" data-action="scroll-to-top" aria-label="${esc(tr('Cuộn lên đầu trang', 'Scroll to top'))}" title="${esc(tr('Lên đầu trang', 'Back to top'))}" hidden>${icon('chevronUp','sm')}</button>${tabbarMarkup()}</div>`;
+    renderDemo();$('#app').innerHTML=`<div class="shell no-sidebar"><header id="topnav" class="topnav morph-header ${state.headerCondensed?'is-condensed':''} ${(state.popover||state.profileMenuOpen||state.dragShelfOpen)?'has-tray-open':''}"></header><div id="maintenance-banner-slot" hidden></div><div class="workspace"><div id="content-scroll" class="content-scroll"><main id="page" class="page"></main></div></div><button type="button" id="scroll-top-btn" class="scroll-top-btn" data-action="scroll-to-top" aria-label="${esc(tr('Cuộn lên đầu trang', 'Scroll to top'))}" title="${esc(tr('Lên đầu trang', 'Back to top'))}" hidden>${icon('chevronUp','sm')}</button>${tabbarMarkup()}</div>`;
     renderHeader();renderPage();updateStatusbar();
   }
 
@@ -19535,6 +20637,7 @@ function renderPage(keepScroll=false) {
       wish: renderWishDetailPage,
       more: renderMorePage,
       settings: renderSettingsPage,
+      'it-console': renderItConsolePage,
       'birthday-secret': renderBirthdaySecretPage
     };
     const prevRoute = state.lastRenderedRoute;
@@ -19622,6 +20725,211 @@ function renderPage(keepScroll=false) {
       }
     }
   }
+
+
+// === MODULE: cc-bcc-picker.ui.js ===
+// === SHARED CC / BCC RECIPIENT PICKER (WAVE 0 SCAFFOLD) ===
+(function () {
+  function uniqueIds(list, excludeSet) {
+    const out = [];
+    const seen = new Set(excludeSet || []);
+    (Array.isArray(list) ? list : []).forEach(raw => {
+      const id = String(raw || '').trim();
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      out.push(id);
+    });
+    return out;
+  }
+
+  function resolvePeople(opts) {
+    if (Array.isArray(opts?.people)) return opts.people;
+    if (typeof db !== 'undefined' && Array.isArray(db?.people)) return db.people;
+    return [];
+  }
+
+  function personLabel(p) {
+    const name = typeof tx === 'function' ? tx(p.name || p.id) : (p.name || p.id);
+    const dept = p.department ? (typeof tx === 'function' ? tx(p.department) : p.department) : '';
+    return dept ? `${name} · ${dept}` : name;
+  }
+
+  function renderChipList(ids, peopleById, group) {
+    if (!ids.length) {
+      const emptyLabel = (typeof S !== 'undefined' && S.ccBcc?.empty) || 'Chưa chọn người nhận phụ.';
+      return `<span class="cc-bcc-empty">${esc(emptyLabel)}</span>`;
+    }
+    const rmLabel = (typeof S !== 'undefined' && S.ccBcc?.remove) || 'Gỡ';
+    return ids.map(id => {
+      const p = peopleById.get(id);
+      const label = p ? personLabel(p) : id;
+      return `
+        <span class="cc-bcc-chip ${group === 'bcc' ? 'is-bcc' : ''}" data-user-id="${esc(id)}">
+          <span class="cc-bcc-chip-text">${esc(label)}</span>
+          <button type="button" class="cc-bcc-chip-remove" data-action="cc-bcc-remove" data-group="${esc(group)}" data-user-id="${esc(id)}" aria-label="${esc(rmLabel)} ${esc(label)}">${icon('close', 'xs')}</button>
+        </span>
+      `;
+    }).join('');
+  }
+
+  function renderGroupMarkup({ idPrefix, group, label, inputName, selectedIds, availablePeople, peopleById, isBcc }) {
+    const selectId = `${idPrefix}-${group}-select`;
+    const placeholder = (typeof S !== 'undefined' && S.ccBcc?.addPlaceholder) || 'Chọn đồng nghiệp…';
+    const addLabel = (typeof S !== 'undefined' && S.ccBcc?.addBtn) || 'Thêm';
+    const options = availablePeople.map(p => `<option value="${esc(p.id)}">${esc(personLabel(p))}</option>`).join('');
+    return `
+      <div class="cc-bcc-group" data-cc-bcc-group="${esc(group)}">
+        <div class="cc-bcc-head">
+          <label for="${esc(selectId)}" class="cc-bcc-label">
+            ${isBcc ? icon('lock', 'xs') : icon('users', 'xs')}
+            <span>${esc(label)}</span>
+          </label>
+          <span class="cc-bcc-count num" data-cc-bcc-count="${esc(group)}">${selectedIds.length}</span>
+        </div>
+        <div class="cc-bcc-controls">
+          <select id="${esc(selectId)}" class="cc-bcc-select" data-cc-bcc-select="${esc(group)}">
+            <option value="">${esc(placeholder)}</option>
+            ${options}
+          </select>
+          <button type="button" class="btn ghost sm cc-bcc-add-btn" data-action="cc-bcc-add" data-group="${esc(group)}">${icon('plus', 'xs')}<span>${esc(addLabel)}</span></button>
+        </div>
+        <div class="cc-bcc-chips" data-cc-bcc-chips="${esc(group)}">${renderChipList(selectedIds, peopleById, group)}</div>
+        <input type="hidden" name="${esc(inputName)}" value="${esc(selectedIds.join(','))}" data-cc-bcc-input="${esc(group)}">
+      </div>
+    `;
+  }
+
+  function renderCcBccPicker(opts = {}) {
+    const idPrefix = String(opts.idPrefix || 'ccbcc').replace(/[^a-zA-Z0-9_-]/g, '');
+    const fieldPrefix = String(opts.fieldPrefix || '');
+    const ccName = `${fieldPrefix}cc`;
+    const bccName = `${fieldPrefix}bcc`;
+    const allowBcc = opts.allowBcc !== false;
+    const disabled = Boolean(opts.disabled);
+    const compact = Boolean(opts.compact);
+
+    if (disabled) {
+      const reason = opts.disabledReason || (typeof S !== 'undefined' && S.ccBcc?.disabledSecret) || 'Chế độ bí mật không áp dụng CC/BCC.';
+      return `
+        <div class="cc-bcc-picker is-disabled${compact ? ' is-compact' : ''}" data-cc-bcc-picker data-field-prefix="${esc(fieldPrefix)}">
+          <div class="cc-bcc-disabled-note">${icon('lock', 'sm')}<span>${esc(reason)}</span></div>
+          <input type="hidden" name="${esc(ccName)}" value="" data-cc-bcc-input="cc">
+          ${allowBcc ? `<input type="hidden" name="${esc(bccName)}" value="" data-cc-bcc-input="bcc">` : ''}
+        </div>
+      `;
+    }
+
+    const me = typeof currentUser === 'function' ? currentUser() : null;
+    const excludeSet = new Set(Array.isArray(opts.excludeIds) ? opts.excludeIds.map(String) : (me?.id ? [me.id] : []));
+    const allPeople = resolvePeople(opts).filter(p => p && p.id && !excludeSet.has(String(p.id)));
+    const peopleById = new Map(allPeople.map(p => [String(p.id), p]));
+
+    const ccIds = uniqueIds(opts.cc, excludeSet).filter(id => peopleById.has(id));
+    const bccExclude = new Set([...excludeSet, ...ccIds]);
+    const bccIds = allowBcc ? uniqueIds(opts.bcc, bccExclude).filter(id => peopleById.has(id)) : [];
+
+    const selectedAll = new Set([...ccIds, ...bccIds]);
+    const availablePeople = allPeople.filter(p => !selectedAll.has(String(p.id)));
+
+    const ccLabel = opts.ccLabel || (typeof S !== 'undefined' && S.ccBcc?.ccLabel) || 'CC (Đồng nhận công khai)';
+    const bccLabel = opts.bccLabel || (typeof S !== 'undefined' && S.ccBcc?.bccLabel) || 'BCC (Đồng nhận ẩn danh sách)';
+    const bccNote = (typeof S !== 'undefined' && S.ccBcc?.bccHiddenNotice) || 'Danh sách BCC chỉ hiển thị với người gửi và quản lý có thẩm quyền.';
+
+    return `
+      <div class="cc-bcc-picker${compact ? ' is-compact' : ''}" data-cc-bcc-picker data-id-prefix="${esc(idPrefix)}" data-field-prefix="${esc(fieldPrefix)}" data-allow-bcc="${allowBcc ? 'true' : 'false'}" data-exclude-ids="${esc([...excludeSet].join(','))}">
+        <div class="cc-bcc-grid${allowBcc ? '' : ' is-single'}">
+          ${renderGroupMarkup({ idPrefix, group: 'cc', label: ccLabel, inputName: ccName, selectedIds: ccIds, availablePeople, peopleById, isBcc: false })}
+          ${allowBcc ? renderGroupMarkup({ idPrefix, group: 'bcc', label: bccLabel, inputName: bccName, selectedIds: bccIds, availablePeople, peopleById, isBcc: true }) : ''}
+        </div>
+        ${allowBcc ? `<p class="cc-bcc-note">${icon('shield', 'xs')}<span>${esc(bccNote)}</span></p>` : ''}
+      </div>
+    `;
+  }
+
+  function parseCsvIds(raw) {
+    return String(raw || '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
+  function refreshPickerDom(root, nextCc, nextBcc) {
+    if (!root) return;
+    const allowBcc = root.dataset.allowBcc !== 'false';
+    const excludeSet = new Set(parseCsvIds(root.dataset.excludeIds));
+    const allPeople = resolvePeople({}).filter(p => p && p.id && !excludeSet.has(String(p.id)));
+    const peopleById = new Map(allPeople.map(p => [String(p.id), p]));
+
+    const ccIds = uniqueIds(nextCc, excludeSet).filter(id => peopleById.has(id));
+    const bccIds = allowBcc ? uniqueIds(nextBcc, new Set([...excludeSet, ...ccIds])).filter(id => peopleById.has(id)) : [];
+    const selectedAll = new Set([...ccIds, ...bccIds]);
+    const availablePeople = allPeople.filter(p => !selectedAll.has(String(p.id)));
+    const placeholder = (typeof S !== 'undefined' && S.ccBcc?.addPlaceholder) || 'Chọn đồng nghiệp…';
+    const optionsHtml = `<option value="">${esc(placeholder)}</option>` + availablePeople.map(p => `<option value="${esc(p.id)}">${esc(personLabel(p))}</option>`).join('');
+
+    [['cc', ccIds], ...(allowBcc ? [['bcc', bccIds]] : [])].forEach(([grp, ids]) => {
+      const inp = root.querySelector(`[data-cc-bcc-input="${grp}"]`);
+      if (inp) inp.value = ids.join(',');
+      const chips = root.querySelector(`[data-cc-bcc-chips="${grp}"]`);
+      if (chips) chips.innerHTML = renderChipList(ids, peopleById, grp);
+      const count = root.querySelector(`[data-cc-bcc-count="${grp}"]`);
+      if (count) count.textContent = String(ids.length);
+      const sel = root.querySelector(`[data-cc-bcc-select="${grp}"]`);
+      if (sel) sel.innerHTML = optionsHtml;
+    });
+  }
+
+  function handleCcBccPickerAction(action, control) {
+    const root = control?.closest?.('[data-cc-bcc-picker]');
+    if (!root) return false;
+    const group = control.dataset.group === 'bcc' ? 'bcc' : 'cc';
+    const ccInput = root.querySelector('[data-cc-bcc-input="cc"]');
+    const bccInput = root.querySelector('[data-cc-bcc-input="bcc"]');
+    const curCc = parseCsvIds(ccInput?.value);
+    const curBcc = parseCsvIds(bccInput?.value);
+
+    if (action === 'cc-bcc-add') {
+      const sel = root.querySelector(`[data-cc-bcc-select="${group}"]`);
+      const picked = String(sel?.value || '').trim();
+      if (!picked) return true;
+      if (group === 'cc') {
+        refreshPickerDom(root, [...curCc, picked], curBcc.filter(id => id !== picked));
+      } else {
+        refreshPickerDom(root, curCc.filter(id => id !== picked), [...curBcc, picked]);
+      }
+      return true;
+    }
+
+    if (action === 'cc-bcc-remove') {
+      const targetId = String(control.dataset.userId || '').trim();
+      if (!targetId) return true;
+      if (group === 'cc') {
+        refreshPickerDom(root, curCc.filter(id => id !== targetId), curBcc);
+      } else {
+        refreshPickerDom(root, curCc, curBcc.filter(id => id !== targetId));
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  function readCcBccFromForm(form, opts = {}) {
+    if (!form) return { cc: [], bcc: [] };
+    const prefix = String(opts.fieldPrefix || '');
+    const ccEl = form.querySelector?.(`[data-cc-bcc-input="cc"]`) || form.elements?.[`${prefix}cc`];
+    const bccEl = form.querySelector?.(`[data-cc-bcc-input="bcc"]`) || form.elements?.[`${prefix}bcc`];
+    const cc = uniqueIds(parseCsvIds(ccEl?.value));
+    const bcc = uniqueIds(parseCsvIds(bccEl?.value), new Set(cc));
+    return { cc, bcc };
+  }
+
+  if (typeof window !== 'undefined') {
+    window.renderCcBccPicker = renderCcBccPicker;
+    window.readCcBccFromForm = readCcBccFromForm;
+    window.handleCcBccPickerAction = handleCcBccPickerAction;
+  }
+})();
 
 
 // === MODULE: 11_view_home.js ===
@@ -30312,15 +31620,7 @@ function renderCardArtwork(design, fallbackMsg='', recipientName='', senderName=
 
 
 // === MODULE: birthdays.js ===
-// History and direct navigation share the same audience rule.
-function canReadBirthdayWish(wish, viewer) {
-  if (!viewer) return false;
-  if (wish.sender === viewer.id || wish.recipient === viewer.id) return true;
-  const slot = (wish.recipientSlot || wish.date || '').slice(-5);
-  return Boolean(slot && wish.secret && wish.recipient === 'SECRET_SLOT' &&
-    viewer.birthdayVisibility === 'secret' &&
-    (viewer.birthday || viewer.birthdate || '').slice(-5) === slot);
-}
+// Audience rule `canReadBirthdayWish` is defined in 07_permissions.js.
 
 function renderBirthday() {
     const u=currentUser();
@@ -33044,6 +34344,366 @@ function renderSettingsPage(tabParam) {
   /* === TICKET DETAIL PAGE === */
 
 
+// === MODULE: it-console.ui.js ===
+// === IT SYSTEM & DEV CONSOLE (WAVE 0 SCAFFOLD — EXPANDED TO 5 TABS IN WAVE 2) ===
+(function () {
+  const itConsoleState = {
+    loading: false,
+    fetchedForUser: null,
+    approvals: null,
+    decidingId: null,
+    lastError: ''
+  };
+
+  function isHttpOrigin() {
+    return typeof window !== 'undefined' &&
+      typeof fetch === 'function' &&
+      typeof location !== 'undefined' &&
+      (location.protocol === 'http:' || location.protocol === 'https:');
+  }
+
+  function str(key, fallback) {
+    return (typeof S !== 'undefined' && S.itConsole && S.itConsole[key]) || fallback;
+  }
+
+  function formatTimestamp(iso) {
+    if (!iso) return '—';
+    const raw = String(iso);
+    if (raw.length >= 16 && raw.includes('T')) {
+      return `${raw.slice(0, 10)} ${raw.slice(11, 16)}`;
+    }
+    return raw;
+  }
+
+  function approvalStatusBadge(status) {
+    if (status === 'APPROVED') {
+      return `<span class="badge st-green">${icon('checkCircle', 'xs')} ${esc(str('statusApproved', 'Đã duyệt'))}</span>`;
+    }
+    if (status === 'REJECTED') {
+      return `<span class="badge st-red">${icon('close', 'xs')} ${esc(str('statusRejected', 'Từ chối'))}</span>`;
+    }
+    return `<span class="badge st-amber">${icon('clock', 'xs')} ${esc(str('statusPending', 'Chờ duyệt'))}</span>`;
+  }
+
+  function outcomeBadge(outcome) {
+    const upper = String(outcome || 'OK').toUpperCase();
+    if (upper === 'DENIED' || upper === 'REJECTED') {
+      return `<span class="badge st-red">${icon('alert', 'xs')} ${esc(upper)}</span>`;
+    }
+    if (upper === 'PENDING') {
+      return `<span class="badge st-amber">${icon('clock', 'xs')} ${esc(upper)}</span>`;
+    }
+    return `<span class="badge st-green">${icon('check', 'xs')} ${esc(upper)}</span>`;
+  }
+
+  function loadItConsoleData(force = false) {
+    const u = typeof currentUser === 'function' ? currentUser() : null;
+    if (!u || !canAccessItConsole(u) || !isHttpOrigin() || !ENV?.portalApiBase) {
+      return Promise.resolve(null);
+    }
+    if (itConsoleState.loading && !force) return Promise.resolve(null);
+
+    itConsoleState.loading = true;
+    itConsoleState.fetchedForUser = u.id;
+    itConsoleState.lastError = '';
+
+    const stateReq = typeof window.syncPortalServerState === 'function'
+      ? window.syncPortalServerState(true)
+      : fetch(`${ENV.portalApiBase}/state`, { credentials: 'same-origin' })
+          .then(r => (r.ok ? r.json().catch(() => null) : null))
+          .catch(() => null);
+
+    const approvalsReq = fetch(`${ENV.portalApiBase}/admin/approvals`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    })
+      .then(r => (r.ok ? r.json().catch(() => null) : null))
+      .catch(() => null);
+
+    return Promise.all([stateReq, approvalsReq])
+      .then(([srvState, approvalsRes]) => {
+        if (srvState && typeof srvState === 'object') {
+          state.serverState = { ...(state.serverState || {}), ...srvState };
+        }
+        if (Array.isArray(approvalsRes)) {
+          itConsoleState.approvals = approvalsRes;
+        } else if (approvalsRes && Array.isArray(approvalsRes.approvals)) {
+          itConsoleState.approvals = approvalsRes.approvals;
+        } else if (Array.isArray(state.serverState?.pendingApprovals)) {
+          itConsoleState.approvals = state.serverState.pendingApprovals;
+        }
+      })
+      .catch(() => {
+        itConsoleState.lastError = S.common.error;
+      })
+      .finally(() => {
+        itConsoleState.loading = false;
+        if (state.route === 'it-console' && typeof renderPage === 'function') {
+          renderPage(true);
+        }
+      });
+  }
+
+  function decideItApproval(approvalId, decision) {
+    const u = typeof currentUser === 'function' ? currentUser() : null;
+    if (!u || !canApproveDualControl(u)) {
+      toast(S.common.denied, true);
+      return Promise.resolve(false);
+    }
+    if (!isHttpOrigin() || !ENV?.portalApiBase) {
+      toast(str('staticModeNotice', 'Cần máy chủ Portal để thực hiện phê duyệt Dual-Control.'), true);
+      return Promise.resolve(false);
+    }
+    if (!approvalId || !['approve', 'reject'].includes(decision) || itConsoleState.decidingId) {
+      return Promise.resolve(false);
+    }
+
+    itConsoleState.decidingId = approvalId;
+    if (state.route === 'it-console' && typeof renderPage === 'function') renderPage(true);
+
+    return fetch(`${ENV.portalApiBase}/admin/approvals/${encodeURIComponent(approvalId)}/decide`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ decision })
+    })
+      .then(async res => {
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast(body?.error || S.common.error, true);
+          return false;
+        }
+        toast(decision === 'approve' ? str('approvedToast', 'Đã phê duyệt yêu cầu Dual-Control.') : str('rejectedToast', 'Đã từ chối yêu cầu Dual-Control.'));
+        await loadItConsoleData(true);
+        return true;
+      })
+      .catch(() => {
+        toast(S.common.error, true);
+        return false;
+      })
+      .finally(() => {
+        itConsoleState.decidingId = null;
+        if (state.route === 'it-console' && typeof renderPage === 'function') renderPage(true);
+      });
+  }
+
+  function renderItConsolePage() {
+    const u = typeof currentUser === 'function' ? currentUser() : null;
+    const pageTitle = str('title', tr('Quản trị Hệ thống & Dev IT', 'IT System & Dev Console'));
+    const isMob = typeof isMobileShell === 'function' && isMobileShell();
+
+    if (!u || typeof canAccessItConsole !== 'function' || !canAccessItConsole(u)) {
+      if (isMob) {
+        return `<div class="m-page">${mSubpageHeader({ title: pageTitle, fallback: 'more' })}<div class="m-sub-body">${mEmptyState({ iconName: 'lock', title: S.common.denied, actionHtml: `<button type="button" class="btn primary" data-action="go-home">${icon('home', 'xs')} ${esc(S.nav.home)}</button>` })}</div></div>`;
+      }
+      return `<div class="subpage-container">${backRow(pageTitle, 'settings')}${empty(S.common.denied, btn(S.nav.home, 'go-home', 'home', 'primary'))}</div>`;
+    }
+
+    const httpActive = isHttpOrigin();
+    if (httpActive && !itConsoleState.loading && itConsoleState.fetchedForUser !== u.id) {
+      loadItConsoleData(false);
+    }
+
+    const srv = state.serverState || null;
+    const cfg = srv?.systemConfig || db?.systemConfig || SYSTEM_CONFIG_DEFAULTS;
+    const users = Array.isArray(srv?.users)
+      ? srv.users
+      : (db?.people || []).filter(p => p && p.username);
+    const approvals = Array.isArray(itConsoleState.approvals)
+      ? itConsoleState.approvals
+      : (Array.isArray(srv?.pendingApprovals) ? srv.pendingApprovals : (db?.pendingApprovals || []));
+    const pendingCount = approvals.filter(a => a && a.status === 'PENDING_DUAL_APPROVAL').length;
+    const auditLogs = (Array.isArray(srv?.auditLogs) ? srv.auditLogs : (db?.auditLogs || [])).slice(0, 20);
+    const canApprove = typeof canApproveDualControl === 'function' && canApproveDualControl(u);
+    const canManage = typeof canManageItSystem === 'function' && canManageItSystem(u);
+    const rbacNotice = cfg?.security?.threatModelNotice || str('rbacNotice', '');
+
+    const refreshBtn = httpActive
+      ? `<button type="button" class="btn ghost sm" data-action="it-console-refresh" ${itConsoleState.loading ? 'disabled' : ''}>${icon('shield', 'xs')}<span>${esc(itConsoleState.loading ? S.common.loading : str('refresh', 'Làm mới'))}</span></button>`
+      : '';
+
+    const bodyHtml = `
+      <div class="itc-page">
+        <section class="panel panel-pad itc-summary-bar">
+          <div class="itc-summary-identity">
+            ${avatar(u.id)}
+            <div class="minw0">
+              <div class="itc-summary-title">${esc(tx(u.name))} <span class="num muted">(${esc(u.id)})</span></div>
+              <div class="itc-role-pills">
+                <span class="badge st-blue">${icon('shield', 'xs')} ${esc(u.role)}</span>
+                ${canManage ? `<span class="badge st-violet">${icon('tools', 'xs')} ${esc(tr('Quản trị cấu hình IT', 'IT System Admin'))}</span>` : ''}
+                ${canApprove ? `<span class="badge st-green">${icon('checkCircle', 'xs')} ${esc(tr('Thẩm quyền duyệt Dual-Control', 'Dual-Control Approver'))}</span>` : ''}
+                <span class="badge ${httpActive && srv ? 'st-green' : 'st-slate'}">${icon(httpActive && srv ? 'wifi' : 'database', 'xs')} ${esc(httpActive && srv ? tr('Đồng bộ máy chủ', 'Server synced') : tr('Chế độ tĩnh', 'Static mode'))}</span>
+              </div>
+            </div>
+          </div>
+          ${!isMob && refreshBtn ? `<div class="itc-summary-actions">${refreshBtn}</div>` : ''}
+        </section>
+
+        <div class="notice itc-rbac-notice" role="note">
+          ${icon('shield', 'sm')}
+          <span>${esc(rbacNotice)}</span>
+        </div>
+
+        ${!httpActive ? `<div class="notice itc-static-notice">${icon('info', 'sm')}<span>${esc(str('staticModeNotice', ''))}</span></div>` : ''}
+
+        <section class="panel panel-pad itc-section">
+          <div class="itc-section-head">
+            <h3 class="itc-section-title">${icon('lock', 'sm')}<span>${esc(str('approvalsTitle', 'Yêu cầu chờ duyệt Dual-Control'))}</span></h3>
+            <span class="badge ${pendingCount > 0 ? 'st-amber' : 'st-slate'} num">${pendingCount}</span>
+          </div>
+          ${approvals.length ? `
+            <div class="itc-approval-list">
+              ${approvals.map(a => {
+                const isPending = a.status === 'PENDING_DUAL_APPROVAL';
+                const canDecideItem = isPending && canApprove && a.requestedBy !== u.id;
+                const busy = itConsoleState.decidingId === a.id;
+                return `
+                  <article class="itc-approval-card">
+                    <div class="itc-approval-head">
+                      <div class="row gap8 wrap items-center">
+                        <strong class="num">${esc(a.id)}</strong>
+                        <span class="badge st-slate">${esc(a.type)}</span>
+                        ${approvalStatusBadge(a.status)}
+                      </div>
+                      <span class="caption muted num">${esc(formatTimestamp(a.requestedAt))}</span>
+                    </div>
+                    <p class="itc-approval-summary">${esc(a.summary || '')}</p>
+                    <div class="itc-approval-meta">
+                      <span class="caption muted">${esc(tr('Người yêu cầu:', 'Requested by:'))} <strong class="num">${esc(a.requestedBy)}</strong> (${esc(a.requestedByRole || '')})</span>
+                      ${a.decidedBy ? `<span class="caption muted">${esc(tr('Người xử lý:', 'Decided by:'))} <strong class="num">${esc(a.decidedBy)}</strong></span>` : ''}
+                    </div>
+                    ${canDecideItem ? `
+                      <div class="itc-approval-actions">
+                        <button type="button" class="btn primary sm" data-action="it-approval-decide" data-id="${esc(a.id)}" data-decision="approve" ${busy ? 'disabled' : ''}>${icon('check', 'xs')}<span>${esc(str('approve', 'Phê duyệt'))}</span></button>
+                        <button type="button" class="btn ghost danger sm" data-action="it-approval-decide" data-id="${esc(a.id)}" data-decision="reject" ${busy ? 'disabled' : ''}>${icon('close', 'xs')}<span>${esc(str('reject', 'Từ chối'))}</span></button>
+                      </div>
+                    ` : (isPending ? `<div class="itc-approval-wait"><span class="badge st-amber">${icon('clock', 'xs')} ${esc(tr('Chờ Trưởng phòng HR hoặc Tổng Giám đốc phê duyệt', 'Awaiting HR Manager or General Director approval'))}</span></div>` : '')}
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          ` : empty(str('approvalsEmpty', 'Không có yêu cầu Dual-Control nào.'))}
+        </section>
+
+        <section class="panel panel-pad itc-section">
+          <div class="itc-section-head">
+            <h3 class="itc-section-title">${icon('users', 'sm')}<span>${esc(str('accountsTitle', 'Danh sách tài khoản (1 người = 1 email)'))}</span></h3>
+            <span class="badge st-slate num">${users.length}</span>
+          </div>
+          <div class="table-wrap itc-table-wrap">
+            <table class="data-table itc-table">
+              <thead>
+                <tr>
+                  <th>${esc(str('colId', 'Mã NV'))}</th>
+                  <th>${esc(str('colName', 'Họ tên'))}</th>
+                  <th>${esc(str('colUsername', 'Tên đăng nhập'))}</th>
+                  <th>${esc(str('colEmail', 'Email'))}</th>
+                  <th>${esc(str('colRole', 'Vai trò'))}</th>
+                  <th>${esc(str('colDept', 'Bộ phận'))}</th>
+                  <th>${esc(str('colStatus', 'Trạng thái'))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${users.map(p => `
+                  <tr>
+                    <td data-label="${esc(str('colId', 'Mã NV'))}" class="num">${esc(p.id)}</td>
+                    <td data-label="${esc(str('colName', 'Họ tên'))}"><strong>${esc(tx(p.name))}</strong></td>
+                    <td data-label="${esc(str('colUsername', 'Tên đăng nhập'))}" class="num">${esc(p.username || '—')}</td>
+                    <td data-label="${esc(str('colEmail', 'Email'))}" class="num itc-email-cell">${esc(p.email || '—')}</td>
+                    <td data-label="${esc(str('colRole', 'Vai trò'))}"><span class="badge st-blue">${esc(p.role || '—')}</span></td>
+                    <td data-label="${esc(str('colDept', 'Bộ phận'))}">${esc(tx(p.department || '—'))}</td>
+                    <td data-label="${esc(str('colStatus', 'Trạng thái'))}">
+                      ${p.locked
+                        ? `<span class="badge st-red">${icon('lock', 'xs')} ${esc(str('statusLocked', 'Đã khóa'))}</span>`
+                        : `<span class="badge st-green">${icon('checkCircle', 'xs')} ${esc(str('statusActive', 'Hoạt động'))}</span>`}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel panel-pad itc-section">
+          <div class="itc-section-head">
+            <h3 class="itc-section-title">${icon('file', 'sm')}<span>${esc(str('auditTitle', 'Nhật ký kiểm toán bảo mật'))}</span></h3>
+            <span class="badge st-slate num">${auditLogs.length}</span>
+          </div>
+          ${auditLogs.length ? `
+            <div class="table-wrap itc-table-wrap">
+              <table class="data-table itc-table">
+                <thead>
+                  <tr>
+                    <th>${esc(str('colTime', 'Thời gian'))}</th>
+                    <th>${esc(str('colActor', 'Người thực hiện'))}</th>
+                    <th>${esc(str('colAction', 'Hành động'))}</th>
+                    <th>${esc(str('colTarget', 'Đối tượng'))}</th>
+                    <th>${esc(str('colOutcome', 'Kết quả'))}</th>
+                    <th>${esc(str('colSummary', 'Tóm tắt'))}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${auditLogs.map(log => `
+                    <tr>
+                      <td data-label="${esc(str('colTime', 'Thời gian'))}" class="num">${esc(formatTimestamp(log.timestamp))}</td>
+                      <td data-label="${esc(str('colActor', 'Người thực hiện'))}" class="num">${esc(log.actorId)} · ${esc(log.actorRole)}</td>
+                      <td data-label="${esc(str('colAction', 'Hành động'))}" class="num">${esc(log.action)}</td>
+                      <td data-label="${esc(str('colTarget', 'Đối tượng'))}" class="num">${esc(log.target || '—')}</td>
+                      <td data-label="${esc(str('colOutcome', 'Kết quả'))}">${outcomeBadge(log.outcome)}</td>
+                      <td data-label="${esc(str('colSummary', 'Tóm tắt'))}">${esc(log.summary || '—')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : empty(str('auditEmpty', 'Chưa có bản ghi kiểm toán.'))}
+        </section>
+
+        <section class="panel panel-pad itc-section">
+          <div class="itc-section-head">
+            <h3 class="itc-section-title">${icon('settings', 'sm')}<span>${esc(tr('Cấu hình vận hành hiện hành', 'Active System Configuration'))}</span></h3>
+          </div>
+          <dl class="detail-facts itc-config-facts">
+            <dt>${esc(tr('Mô hình AI chính', 'Primary AI Model'))}</dt>
+            <dd class="num">${esc(cfg?.ai?.geminiModel || 'gemini-3.5-flash-lite')} · Azure ${esc(cfg?.ai?.azureDeployment || 'gpt-6-luna')} (${esc(cfg?.ai?.azureDataZone || 'EU Data Zone')})</dd>
+            <dt>${esc(tr('Định mức SLA', 'SLA Policy'))}</dt>
+            <dd class="num">${esc(String(cfg?.sla?.standardWorkDays ?? 7))}d · max ${esc(String(cfg?.sla?.maxCalendarDays ?? 15))}d · CSAT ${esc(String(cfg?.sla?.autoCloseDays ?? 3))}d</dd>
+            <dt>${esc(tr('Cơ chế Dual-Control', 'Dual-Control Policy'))}</dt>
+            <dd><span class="badge st-green">${icon('shield', 'xs')} ${esc(cfg?.security?.dualControlRequired !== false ? S.common.on : S.common.off)}</span></dd>
+            <dt>${esc(tr('Banner bảo trì', 'Maintenance Banner'))}</dt>
+            <dd>${esc(cfg?.company?.maintenanceBanner || S.common.none)}</dd>
+          </dl>
+        </section>
+      </div>
+    `;
+
+    if (isMob) {
+      return `
+        <div class="m-page">
+          ${mSubpageHeader({ title: pageTitle, fallback: 'more', rightHtml: refreshBtn })}
+          <div class="m-sub-body">${bodyHtml}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="subpage-container">
+        ${backRow(pageTitle, 'settings')}
+        ${bodyHtml}
+      </div>
+    `;
+  }
+
+  if (typeof window !== 'undefined') {
+    window.renderItConsolePage = renderItConsolePage;
+    window.loadItConsoleData = loadItConsoleData;
+    window.decideItApproval = decideItApproval;
+  }
+})();
+
+
 // === MODULE: 18_events.js ===
 // === GLOBAL EVENT LISTENERS, SCANNER & KIOSK TIMERS ===
 function resetKioskTimer() {
@@ -33487,6 +35147,28 @@ function resetKioskTimer() {
       case 'settings': {
         const tab = control.dataset.tab || 'appearance';
         go('settings', tab);
+        break;
+      }
+      case 'open-it-console': {
+        state.profileMenuOpen = false;
+        go('it-console');
+        break;
+      }
+      case 'it-console-refresh': {
+        if (typeof window.loadItConsoleData === 'function') window.loadItConsoleData(true);
+        break;
+      }
+      case 'it-approval-decide': {
+        if (typeof window.decideItApproval === 'function') {
+          window.decideItApproval(control.dataset.id, control.dataset.decision);
+        }
+        break;
+      }
+      case 'cc-bcc-add':
+      case 'cc-bcc-remove': {
+        if (typeof window.handleCcBccPickerAction === 'function') {
+          window.handleCcBccPickerAction(action, control);
+        }
         break;
       }
       case 'switch-settings-tab': {
@@ -35308,6 +36990,72 @@ function resetKioskTimer() {
   });
   let lastMinute='';
   setInterval(()=>{const minute=new Date().toTimeString().slice(0,5);if(minute!==lastMinute){lastMinute=minute;updateStatusbar();}},1000);
+
+  // === WAVE 0 SERVER STATE SYNC (NON-BLOCKING HTTP HELPER) ===
+  function isPortalHttpMode() {
+    return typeof window !== 'undefined' &&
+      typeof fetch === 'function' &&
+      typeof location !== 'undefined' &&
+      (location.protocol === 'http:' || location.protocol === 'https:');
+  }
+  let _portalStateSyncPromise = null;
+  function syncPortalServerState(force = false) {
+    if (!isPortalHttpMode() || !ENV?.portalApiBase) return Promise.resolve(null);
+    if (_portalStateSyncPromise && !force) return _portalStateSyncPromise;
+    const req = fetch(`${ENV.portalApiBase}/state`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    })
+      .then(res => (res.ok ? res.json().catch(() => null) : null))
+      .then(data => {
+        if (!data || typeof data !== 'object') return null;
+        state.serverState = {
+          ...(state.serverState || {}),
+          ...data,
+          syncedAt: new Date().toISOString()
+        };
+        if (data.systemConfig && db) {
+          db.systemConfig = clone(data.systemConfig);
+        }
+        if (data.hrPresence && db) {
+          db.hrPresence = clone(data.hrPresence);
+        }
+        if (typeof renderMaintenanceBanner === 'function') renderMaintenanceBanner();
+        if (state.route === 'it-console' && typeof renderPage === 'function') {
+          renderPage(true);
+        }
+        return state.serverState;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (_portalStateSyncPromise === req) _portalStateSyncPromise = null;
+      });
+    _portalStateSyncPromise = req;
+    return req;
+  }
+  if (typeof window !== 'undefined') window.syncPortalServerState = syncPortalServerState;
+
+  if (typeof syncPortalAuthSession === 'function') {
+    const _baseSyncPortalAuthSession = syncPortalAuthSession;
+    syncPortalAuthSession = function (userObj, password = '') {
+      const req = _baseSyncPortalAuthSession(userObj, password);
+      if (req && typeof req.then === 'function') {
+        return req.then(res => {
+          if (res && isPortalHttpMode()) syncPortalServerState(true);
+          return res;
+        });
+      }
+      return req;
+    };
+  }
+  if (typeof clearPortalAuthSession === 'function') {
+    const _baseClearPortalAuthSession = clearPortalAuthSession;
+    clearPortalAuthSession = function () {
+      state.serverState = null;
+      return _baseClearPortalAuthSession();
+    };
+  }
 
 
 // === MODULE: 19_boot.js ===

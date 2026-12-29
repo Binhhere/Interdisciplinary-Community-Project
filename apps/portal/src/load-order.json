@@ -30,7 +30,10 @@
     "20_editorial_arc.css",
     "20_hr_crema_arc.css",
     "20_recruit_settings_arc.css",
-    "20_shell_arc.css"
+    "20_shell_arc.css",
+    "21_it_console.css",
+    "22_crema_shopee_hr.css",
+    "23_cc_bcc.css"
   ],
   "js": [
     "01_config.js",
@@ -45,6 +48,7 @@
     "08b_mobile_primitives.js",
     "09_shell.js",
     "10_router.js",
+    "features/shared/cc-bcc-picker.ui.js",
     "11_view_home.js",
     "features/tickets/queue.js",
     "features/tickets/detail-view.js",
@@ -80,6 +84,7 @@
     "features/social/recognition-report.js",
     "features/social/wish-detail.js",
     "features/settings/settings.js",
+    "features/settings/it-console.ui.js",
     "18_events.js",
     "19_boot.js"
   ]

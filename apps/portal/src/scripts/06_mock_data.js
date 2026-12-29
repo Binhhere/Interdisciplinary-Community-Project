@@ -125,10 +125,21 @@ function addOverviewSamples(data) {
     return data;
   }
   function makeSeed() {
+    const seedEmails = {
+      'ILD-001': 'anh.a@ildcoffee.vn',
+      'ILD-002': 'chi.b@ildcoffee.vn',
+      'ILD-003': 'chi.c@ildcoffee.vn',
+      'ILD-004': 'anh.d@ildcoffee.vn',
+      'ILD-005': 'linh.pn@ildcoffee.vn',
+      'ILD-006': 'hoang.nm@ildcoffee.vn',
+      'ILD-007': 'minh.lh@ildcoffee.vn',
+      'ILD-008': 'it.nm@ildcoffee.vn'
+    };
     const people=clone(S.people).map(p=>{
       const bVis = p.id === 'ILD-024' ? 'secret' : (p.showBirthday === false ? 'hidden' : 'public');
       return {
         ...p,
+        ...(seedEmails[p.id] ? { email: p.email || seedEmails[p.id], locked: Boolean(p.locked) } : {}),
         mustChange: p.username === 'minh.lh',
         passwordChanged: false,
         birthdayVisibility: bVis,
@@ -389,7 +400,18 @@ function addOverviewSamples(data) {
       faqs:S.faqSeed.map((q,i)=>({id:`F${i+1}`,question:q,key:normalize(q),count:[3,2,1,2,1][i],resolved:false,date:ENV.businessDate})),
       chats:{},
       cremaConversations: cremaSeed.conversations,
-      cremaMessages: cremaSeed.messages
+      cremaMessages: cremaSeed.messages,
+      systemConfig: clone(typeof SYSTEM_CONFIG_DEFAULTS !== 'undefined' ? SYSTEM_CONFIG_DEFAULTS : {}),
+      hrPresence: {
+        online: true,
+        updatedBy: 'ILD-002',
+        updatedAt: '2026-11-02T08:00:00.000Z',
+        hoursLabel: '08:00 - 17:00'
+      },
+      hrLiveSessions: [],
+      aiProfiles: {},
+      auditLogs: [],
+      pendingApprovals: []
     });
   }
   function migrateData(input) {
@@ -459,6 +481,16 @@ function addOverviewSamples(data) {
         .map(id => [id, S.people.find(x => x.id === id)])
         .filter(([, p]) => !!p)
     );
+    const seedEmails = {
+      'ILD-001': 'anh.a@ildcoffee.vn',
+      'ILD-002': 'chi.b@ildcoffee.vn',
+      'ILD-003': 'chi.c@ildcoffee.vn',
+      'ILD-004': 'anh.d@ildcoffee.vn',
+      'ILD-005': 'linh.pn@ildcoffee.vn',
+      'ILD-006': 'hoang.nm@ildcoffee.vn',
+      'ILD-007': 'minh.lh@ildcoffee.vn',
+      'ILD-008': 'it.nm@ildcoffee.vn'
+    };
     data.people=data.people.map(p=>{
       if(p.job==='Kỹ sư ca xưởng'||p.job==='Kỹ sư ca xưởng · Sấy lạnh')p.job='Kỹ sư vận hành';
       const {password,secret,...safe}=p;
@@ -475,8 +507,10 @@ function addOverviewSamples(data) {
         notify: { ticket: true, news: true, social: true, recruit: true, approval: true },
         birthdayVisibility: bVis
       };
+      const emailPatch = seedEmails[safe.id] ? { email: safe.email || seedEmails[safe.id], locked: Boolean(safe.locked) } : {};
       return {
         ...safe,
+        ...emailPatch,
         mustChange: !!safe.mustChange,
         passwordChanged: !!safe.passwordChanged,
         birthdayVisibility: bVis,
@@ -544,6 +578,28 @@ function addOverviewSamples(data) {
       };
     });
     if(!data.chats||typeof data.chats!=='object')data.chats={};
+    const defaultCfg = seed.systemConfig || {};
+    const curCfg = (data.systemConfig && typeof data.systemConfig === 'object') ? data.systemConfig : {};
+    data.systemConfig = {
+      features: { ...(defaultCfg.features || {}), ...(curCfg.features || {}) },
+      sla: { ...(defaultCfg.sla || {}), ...(curCfg.sla || {}) },
+      security: { ...(defaultCfg.security || {}), ...(curCfg.security || {}) },
+      storage: { ...(defaultCfg.storage || {}), ...(curCfg.storage || {}) },
+      company: { ...(defaultCfg.company || {}), ...(curCfg.company || {}) },
+      ai: {
+        ...(defaultCfg.ai || {}),
+        ...(curCfg.ai || {}),
+        roleDefaultStyles: {
+          ...(defaultCfg.ai?.roleDefaultStyles || {}),
+          ...(curCfg.ai?.roleDefaultStyles || {})
+        }
+      }
+    };
+    if(!data.hrPresence||typeof data.hrPresence!=='object')data.hrPresence=clone(seed.hrPresence);
+    if(!Array.isArray(data.hrLiveSessions))data.hrLiveSessions=[];
+    if(!data.aiProfiles||typeof data.aiProfiles!=='object')data.aiProfiles={};
+    if(!Array.isArray(data.auditLogs))data.auditLogs=[];
+    if(!Array.isArray(data.pendingApprovals))data.pendingApprovals=[];
     autoCloseExpiredTickets(data, ENV.businessDate);
     return addOverviewSamples(data);
   }
@@ -582,7 +638,7 @@ function addOverviewSamples(data) {
     } catch { return 'list'; }
   };
   let db=migrateData(readStored(STORAGE.data));
-  let state={userId:null,route:'home',kiosk:false,standby:false,drawer:false,popover:false,modal:null,pendingUserId:null,rememberAfterChange:false,settingsTab:'appearance',searchOpen:false,profileMenuOpen:false,headerCondensed:false,dragShelfOpen:false,ticketFilter:'all',ticketTypeFilter:'all',ticketPriorityFilter:'all',ticketSort:'sla',ticketDetailTab:'public',deptCoordOpen:false,justCreatedTicket:null,recognitionSendMenuOpen:false,ticketMine:false,ticketToken:null,currentTicket:null,ticketFiles:[],sendingTicket:false,newsTab:'current',recognitionTab:'wall',chatBusy:false,calendarMonth:10,calendarYear:2026,calendarDay:null,draft:null,tests:null,formContext:null,cardMode:'template',cardTemplate:'t1',drawColor:'#5D4037',drawWidth:4,drawHistory:[],manualBg:'bg1',manualStickers:[],recruitFilter:{search:'',job:'all',type:'all',status:'all',sort:'date-desc'},recruitDeptFilter:'all',recruitSubTab:null,newsSearch:'',selectedJob:0,jobDetailTab:'pipeline',jobStageFilter:'all',recruitViewMode:readRecruitView(),jobStatusFilter:'all',appDecisions:{},selectedApps:[],bulkActionMode:'advance',bulkTargetStatus:'next',bulkNotifyUnselected:false,jobSwitcherOpen:false,kanbanHideEmptyAux:false,advancingAppId:null};
+  let state={userId:null,route:'home',serverState:null,kiosk:false,standby:false,drawer:false,popover:false,modal:null,pendingUserId:null,rememberAfterChange:false,settingsTab:'appearance',searchOpen:false,profileMenuOpen:false,headerCondensed:false,dragShelfOpen:false,ticketFilter:'all',ticketTypeFilter:'all',ticketPriorityFilter:'all',ticketSort:'sla',ticketDetailTab:'public',deptCoordOpen:false,justCreatedTicket:null,recognitionSendMenuOpen:false,ticketMine:false,ticketToken:null,currentTicket:null,ticketFiles:[],sendingTicket:false,newsTab:'current',recognitionTab:'wall',chatBusy:false,calendarMonth:10,calendarYear:2026,calendarDay:null,draft:null,tests:null,formContext:null,cardMode:'template',cardTemplate:'t1',drawColor:'#5D4037',drawWidth:4,drawHistory:[],manualBg:'bg1',manualStickers:[],recruitFilter:{search:'',job:'all',type:'all',status:'all',sort:'date-desc'},recruitDeptFilter:'all',recruitSubTab:null,newsSearch:'',selectedJob:0,jobDetailTab:'pipeline',jobStageFilter:'all',recruitViewMode:readRecruitView(),jobStatusFilter:'all',appDecisions:{},selectedApps:[],bulkActionMode:'advance',bulkTargetStatus:'next',bulkNotifyUnselected:false,jobSwitcherOpen:false,kanbanHideEmptyAux:false,advancingAppId:null};
   let epoch=0, audioContext=null, kioskTimer=null, cameraStream=null, cameraTimer=null, particleFrame=null, modalFocus=null, brandTimer=null;
   const timers=new Set();
   const blobUrls=new Set();
@@ -596,9 +652,11 @@ function addOverviewSamples(data) {
     const articles = db.news;
     const sharedPrefix = 'demo-news-';
     const isShared = article => typeof article?.id === 'string' && article.id.startsWith(sharedPrefix);
-    const localDb = Array.isArray(articles) && articles.some(isShared)
+    const baseDb = Array.isArray(articles) && articles.some(isShared)
       ? { ...db, news: articles.filter(article => !isShared(article)) }
-      : db;
+      : { ...db };
+    // Never write server-owned security/live-chat records into localStorage.
+    const { auditLogs: _al, pendingApprovals: _pa, hrLiveSessions: _hl, ...localDb } = baseDb;
     return writeStored(STORAGE.data, localDb);
   }
   const currentUser = () => db?.people.find(p=>p.id===state.userId)||null;

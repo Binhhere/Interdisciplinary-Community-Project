@@ -4,14 +4,15 @@ function renderDemo() {
   }
   function renderLogin() {
     renderDemo();
-    const coreAccounts = (db||makeSeed()).people.filter(p => ['ILD-001','ILD-002','ILD-003','ILD-004'].includes(p.id));
+    const coreAccounts = (db||makeSeed()).people.filter(p => ['ILD-001','ILD-002','ILD-003','ILD-004','ILD-008'].includes(p.id));
     const selected = state.loginAccount || 'ILD-001';
     const chosen = coreAccounts.find(p => p.id === selected) || coreAccounts[0];
     const roleTags = {
       EMPLOYEE_FACTORY: tr('Kỹ sư nhà máy', 'Plant Engineer'),
       HR_HANDLER: tr('Chuyên viên Nhân sự', 'HR Specialist'),
       HR_MANAGER: tr('Quản lý Nhân sự', 'HR Manager'),
-      GENERAL_DIRECTOR: tr('Ban Giám đốc', 'General Director')
+      GENERAL_DIRECTOR: tr('Ban Giám đốc', 'General Director'),
+      SUPER_ADMIN: tr('Quản trị IT', 'IT Admin')
     };
     $('#app').innerHTML=`<main class="login">
       <div class="login-art">
@@ -101,8 +102,28 @@ function renderDemo() {
     loader.innerHTML = '';
   }
 
+  function getMaintenanceBannerText() {
+    const serverText = state?.serverState?.systemConfig?.company?.maintenanceBanner;
+    const raw = serverText !== undefined ? serverText : db?.systemConfig?.company?.maintenanceBanner;
+    return String(raw || '').trim();
+  }
+
+  function renderMaintenanceBanner() {
+    const slot = $('#maintenance-banner-slot');
+    if (!slot) return;
+    const text = getMaintenanceBannerText();
+    if (!text) {
+      slot.innerHTML = '';
+      slot.hidden = true;
+      return;
+    }
+    slot.hidden = false;
+    slot.innerHTML = `<div class="maintenance-banner" role="status" aria-live="polite">${icon('alert', 'sm')}<span class="maintenance-banner-text">${esc(text)}</span></div>`;
+  }
+
   function renderHeader() {
     renderTopnav();
+    renderMaintenanceBanner();
     const mobileBell = $('#mobile-more-bell');
     const u = currentUser();
     if (mobileBell && u) {
@@ -195,6 +216,7 @@ function renderDemo() {
         <div class="profile-popover-divider"></div>
         <button type="button" class="profile-popover-item" data-action="account">${icon('user','sm')}<span>${S.common.account}</span></button>
         <button type="button" class="profile-popover-item" data-action="navigate" data-route="library">${icon('file','sm')}<span>${esc(tr('Thư viện quy chế', 'Policy Library'))}</span></button>
+        ${typeof canAccessItConsole === 'function' && canAccessItConsole(u) ? `<button type="button" class="profile-popover-item" data-action="open-it-console">${icon(hasRole(u, 'SUPER_ADMIN') ? 'tools' : 'shield', 'sm')}<span>${esc(hasRole(u, 'SUPER_ADMIN') ? tr('Quản trị IT', 'IT Admin') : tr('Kiểm toán & Dual-Control', 'Audit & Dual-Control'))}</span></button>` : ''}
         <button type="button" class="profile-popover-item" data-action="settings">${icon('settings','sm')}<span>${esc(tr('Cài đặt', 'Settings'))}</span></button>
         <div class="profile-popover-divider"></div>
         <button type="button" class="profile-popover-item danger" data-action="logout">${icon('door','sm')}<span>${S.common.logout}</span></button>
@@ -323,6 +345,6 @@ function renderDemo() {
 
 function renderShell() {
     if(!currentUser()){state.standby?renderStandby():renderLogin();return;}
-    renderDemo();$('#app').innerHTML=`<div class="shell no-sidebar"><header id="topnav" class="topnav morph-header ${state.headerCondensed?'is-condensed':''} ${(state.popover||state.profileMenuOpen||state.dragShelfOpen)?'has-tray-open':''}"></header><div class="workspace"><div id="content-scroll" class="content-scroll"><main id="page" class="page"></main></div></div><button type="button" id="scroll-top-btn" class="scroll-top-btn" data-action="scroll-to-top" aria-label="${esc(tr('Cuộn lên đầu trang', 'Scroll to top'))}" title="${esc(tr('Lên đầu trang', 'Back to top'))}" hidden>${icon('chevronUp','sm')}</button>${tabbarMarkup()}</div>`;
+    renderDemo();$('#app').innerHTML=`<div class="shell no-sidebar"><header id="topnav" class="topnav morph-header ${state.headerCondensed?'is-condensed':''} ${(state.popover||state.profileMenuOpen||state.dragShelfOpen)?'has-tray-open':''}"></header><div id="maintenance-banner-slot" hidden></div><div class="workspace"><div id="content-scroll" class="content-scroll"><main id="page" class="page"></main></div></div><button type="button" id="scroll-top-btn" class="scroll-top-btn" data-action="scroll-to-top" aria-label="${esc(tr('Cuộn lên đầu trang', 'Scroll to top'))}" title="${esc(tr('Lên đầu trang', 'Back to top'))}" hidden>${icon('chevronUp','sm')}</button>${tabbarMarkup()}</div>`;
     renderHeader();renderPage();updateStatusbar();
   }

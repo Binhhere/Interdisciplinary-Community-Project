@@ -196,6 +196,7 @@ function renderPage(keepScroll=false) {
       wish: renderWishDetailPage,
       more: renderMorePage,
       settings: renderSettingsPage,
+      'it-console': renderItConsolePage,
       'birthday-secret': renderBirthdaySecretPage
     };
     const prevRoute = state.lastRenderedRoute;

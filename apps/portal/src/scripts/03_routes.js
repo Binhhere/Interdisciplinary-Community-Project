@@ -3,7 +3,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'hr', 'birthday', 'job-new', 'job-detail', 'talent-pool-new',
     'ticket-new', 'application-new', 'news-compose', 'card-new', 'birthday-new', 'provision-new', 'recognition-report',
     'ticket', 'ticket-lookup', 'scan', 'application', 'news-article', 'doc', 'library', 'crema-admin', 'sla-report',
-    'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'birthday-secret'
+    'privacy', 'forgot', 'account', 'password', 'wish', 'more', 'settings', 'it-console', 'birthday-secret'
   ];
   const ALL_ROUTES = [...MAIN_ROUTES, ...PSEUDO_ROUTES];
   const ROUTES = MAIN_ROUTES;
@@ -34,6 +34,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'account': 'settings',
     'password': 'settings',
     'settings': 'settings',
+    'it-console': 'settings',
     'more': 'home',
     'privacy': 'home',
     'forgot': 'home'
@@ -63,6 +64,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'account': 'Hồ sơ tài khoản',
     'password': 'Đổi mật khẩu',
     'settings': 'Cài đặt hệ thống',
+    'it-console': 'Quản trị Hệ thống & Dev IT',
     'more': 'Tiện ích & Ứng dụng',
     'privacy': 'Chính sách quyền riêng tư',
     'forgot': 'Hỗ trợ đăng nhập IT'
@@ -92,6 +94,7 @@ const MAIN_ROUTES = ['home', 'tickets', 'recruitment', 'chatbot', 'news', 'recog
     'account': 'Account Profile',
     'password': 'Change Password',
     'settings': 'System Settings',
+    'it-console': 'IT System & Dev Console',
     'more': 'More & Utilities',
     'privacy': 'Privacy Policy',
     'forgot': 'IT Sign-in Support'

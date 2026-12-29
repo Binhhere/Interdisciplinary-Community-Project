@@ -1,0 +1,317 @@
+/* === IT CONSOLE & MAINTENANCE BANNER (WAVE 0) === */
+#maintenance-banner-slot[hidden] {
+  display: none;
+}
+
+.maintenance-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 16px;
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+  border-bottom: 1px solid var(--st-amber-bd);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  z-index: 25;
+}
+
+.maintenance-banner .icon {
+  flex: 0 0 auto;
+}
+
+.maintenance-banner-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.itc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.itc-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.itc-summary-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.itc-summary-title {
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.itc-role-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.itc-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.itc-rbac-notice,
+.itc-static-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: var(--lh-normal);
+}
+
+.itc-rbac-notice .icon,
+.itc-static-notice .icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.itc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+
+.itc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.itc-tab.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.itc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.itc-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.itc-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--ink);
+}
+
+.itc-approval-list {
+  display: grid;
+  gap: 12px;
+}
+
+.itc-approval-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--soft);
+}
+
+.itc-approval-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.itc-approval-summary {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--ink);
+  line-height: var(--lh-normal);
+}
+
+.itc-approval-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.itc-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.itc-approval-actions .btn {
+  min-height: 44px;
+}
+
+.itc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.itc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.itc-email-cell {
+  overflow-wrap: anywhere;
+}
+
+.itc-select {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 10px 12px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.itc-filter-select {
+  width: auto;
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 0;
+  padding: 7px 10px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.itc-config-facts {
+  margin: 0;
+}
+
+[data-night="true"] .itc-approval-card {
+  background: color-mix(in srgb, var(--soft) 80%, var(--surface));
+  border-color: var(--line);
+}
+
+[data-night="true"] .maintenance-banner {
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+  border-bottom-color: var(--st-amber-bd);
+}
+
+@media (max-width: 1024px) {
+  .itc-summary-bar {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .maintenance-banner {
+    justify-content: flex-start;
+    padding: 8px 12px;
+    font-size: var(--fs-caption);
+  }
+
+  .itc-table thead {
+    display: none;
+  }
+
+  .itc-table,
+  .itc-table tbody,
+  .itc-table tr,
+  .itc-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .itc-table tr {
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+  }
+
+  .itc-table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+  }
+
+  .itc-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .itc-table td::before {
+    content: attr(data-label);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-semibold);
+    color: var(--muted);
+    text-align: left;
+    flex: 0 0 auto;
+  }
+}
+
+html[data-mobile="true"] .itc-approval-actions .btn {
+  flex: 1 1 120px;
+  justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .itc-section {
+    padding: 14px;
+  }
+
+  .itc-approval-card {
+    padding: 12px;
+  }
+}

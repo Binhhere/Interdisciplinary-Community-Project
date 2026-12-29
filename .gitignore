@@ -34,6 +34,7 @@ htmlcov/
 *.db
 *.sqlite
 *.sqlite3
+apps/portal/.portal-data/
 apps/crema-rag/eval/eval_checkpoint_progress.json
 apps/crema-rag/data/processed/
 

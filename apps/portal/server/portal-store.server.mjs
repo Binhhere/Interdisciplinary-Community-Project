@@ -1,0 +1,1403 @@
+/**
+ * Server-side persistent store with serialized write queue, atomic file rename,
+ * application-level RBAC projection, 4-path Dual-Control, and explicit state machines.
+ *
+ * Boundary rule (*.server.mjs): Node.js server only — never bundled into browser HTML.
+ * Persistence note: set PORTAL_DATA_DIR to a mounted volume (e.g. /data on Railway)
+ * or replace with PostgreSQL in production so redeploys do not reset ephemeral files.
+ */
+
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+
+export const SENSITIVE_ROLES = new Set(["HR_MANAGER", "GENERAL_DIRECTOR"]);
+export const AUDIT_VIEWER_ROLES = new Set(["SUPER_ADMIN", "HR_MANAGER", "GENERAL_DIRECTOR"]);
+export const HR_STAFF_ROLES = new Set(["HR_HANDLER", "HR_MANAGER", "GENERAL_DIRECTOR"]);
+export const VALID_ROLES = new Set([
+  "EMPLOYEE_FACTORY",
+  "ENGINEER",
+  "HR_HANDLER",
+  "HR_MANAGER",
+  "GENERAL_DIRECTOR",
+  "DEPT_MANAGER",
+  "DIGITAL_ADMIN",
+  "SUPER_ADMIN",
+]);
+
+export const HR_CHAT_TRANSITIONS = Object.freeze({
+  open: new Set(["escalated", "closed"]),
+  escalated: new Set([]),
+  closed: new Set([]),
+});
+
+export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
+  features: {
+    enableLiveHrChat: true,
+    enableNewsCcBcc: true,
+    enableCardCcBcc: true,
+    enableTicketCc: false,
+    enableAiPersonalization: true,
+    enableRestLock: true,
+  },
+  sla: {
+    standardWorkDays: 7,
+    maxCalendarDays: 15,
+    autoCloseDays: 3,
+  },
+  security: {
+    minPasswordLength: 8,
+    requireComplexPassword: true,
+    sessionTimeoutHours: 8,
+    gdprRetentionMonths: 24,
+    dualControlRequired: true,
+    threatModelNotice:
+      "RBAC và Dual-Control thực thi ở tầng ứng dụng (API & giao diện). Khi triển khai vận hành thực tế, doanh nghiệp cần kết hợp mã hóa toàn đĩa, KMS và phân tách quyền truy cập hệ điều hành/máy chủ.",
+  },
+  storage: {
+    maxImageMb: 8,
+    maxPdfMb: 10,
+    storageQuotaGb: 100,
+    mode: "cloud_payg",
+  },
+  company: {
+    name: "Công ty TNHH Cà phê iLD Việt Nam",
+    hrPhone: "0274 3589 110",
+    hrEmail: "hr@ildcoffee.vn",
+    hrHours: "08:00 - 17:00 (Thứ 2 - Thứ 6)",
+    maintenanceBanner: "",
+  },
+  ai: {
+    preferredProvider: "gemini",
+    azureDeployment: "gpt-6-luna",
+    azureDataZone: "EU Data Zone",
+    geminiModel: "gemini-3.5-flash-lite",
+    tauCosineReject: 0.65,
+    rateLimitPerMin: 20,
+    freeTierPolicyNotice:
+      "Gói Gemini miễn phí chỉ dùng cho dữ liệu giả lập/văn bản công khai. Vận hành dữ liệu thật bắt buộc dùng gói trả phí có DPA (Azure OpenAI trong tenant iLD hoặc Vertex AI trả phí).",
+    roleDefaultStyles: {
+      GENERAL_DIRECTOR: { length: "short", tone: "direct", format: "bullets" },
+      HR_MANAGER: { length: "detailed", tone: "formal", format: "bullets" },
+      HR_HANDLER: { length: "detailed", tone: "formal", format: "bullets" },
+      SUPER_ADMIN: { length: "balanced", tone: "direct", format: "bullets" },
+      DEPT_MANAGER: { length: "balanced", tone: "direct", format: "bullets" },
+      EMPLOYEE_FACTORY: { length: "balanced", tone: "friendly", format: "bullets" },
+      ENGINEER: { length: "balanced", tone: "friendly", format: "bullets" },
+      DIGITAL_ADMIN: { length: "balanced", tone: "friendly", format: "bullets" },
+    },
+  },
+});
+
+function clone(v) {
+  return JSON.parse(JSON.stringify(v));
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function todayIso() {
+  return nowIso().slice(0, 10);
+}
+
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function makeId(prefix) {
+  return `${prefix}-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
+export class StoreError extends Error {
+  constructor(status, code, message, extra = {}) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+export function createInitialServerState() {
+  return {
+    schemaVersion: 2,
+    users: [
+      { id: "ILD-001", username: "anh.a", email: "anh.a@ildcoffee.vn", name: "Anh A", role: "EMPLOYEE_FACTORY", department: "Sấy lạnh", locked: false, mustChange: false },
+      { id: "ILD-002", username: "chi.b", email: "chi.b@ildcoffee.vn", name: "Chị B", role: "HR_HANDLER", department: "Nhân sự", locked: false, mustChange: false },
+      { id: "ILD-003", username: "chi.c", email: "chi.c@ildcoffee.vn", name: "Chị C", role: "HR_MANAGER", department: "Nhân sự", locked: false, mustChange: false },
+      { id: "ILD-004", username: "anh.d", email: "anh.d@ildcoffee.vn", name: "Anh D", role: "GENERAL_DIRECTOR", department: "Ban Giám đốc", locked: false, mustChange: false },
+      { id: "ILD-005", username: "linh.pn", email: "linh.pn@ildcoffee.vn", name: "Phạm Ngọc Linh", role: "DIGITAL_ADMIN", department: "Truyền thông", locked: false, mustChange: false },
+      { id: "ILD-006", username: "hoang.nm", email: "hoang.nm@ildcoffee.vn", name: "Nguyễn Minh Hoàng", role: "DEPT_MANAGER", department: "Sản xuất", locked: false, mustChange: false },
+      { id: "ILD-007", username: "minh.lh", email: "minh.lh@ildcoffee.vn", name: "Lê Hoàng Minh", role: "ENGINEER", department: "Kỹ thuật", locked: false, mustChange: true },
+      { id: "ILD-008", username: "it.nm", email: "it.nm@ildcoffee.vn", name: "Nguyễn Nhật Minh", role: "SUPER_ADMIN", department: "IT", locked: false, mustChange: false },
+    ],
+    systemConfig: clone(DEFAULT_SYSTEM_CONFIG),
+    hrPresence: {
+      online: true,
+      updatedBy: "ILD-002",
+      updatedAt: "2026-11-02T08:00:00.000Z",
+      hoursLabel: "08:00 - 17:00",
+    },
+    tickets: [
+      {
+        id: "T-SRV-001",
+        code: "HR-0501",
+        creator: "ILD-001",
+        ticketType: "request",
+        serviceType: "payroll",
+        title: "Đối chiếu giờ làm thêm tháng 10",
+        body: "Nhờ HR kiểm tra giúp 4 giờ làm thêm ngày 22/10 tại phân xưởng sấy lạnh.",
+        anonymous: false,
+        status: "progress",
+        priority: "normal",
+        assignee: "ILD-002",
+        primaryDept: "HR",
+        cc: [],
+        source: "portal",
+        createdAt: "2026-10-30T09:15:00.000Z",
+        updatedAt: "2026-10-31T10:00:00.000Z",
+        messages: [
+          { id: "TM-1", senderId: "ILD-002", senderRole: "HR_HANDLER", text: "HR đã tiếp nhận và đang đối chiếu bảng công.", createdAt: "2026-10-31T10:00:00.000Z" },
+        ],
+      },
+      {
+        id: "T-SRV-002",
+        code: "HR-0502",
+        creator: null,
+        lookupOwnerId: "ILD-001",
+        ticketType: "report",
+        serviceType: "report",
+        title: "Phản ánh bảo mật Quy tắc ứng xử",
+        body: "Đề nghị Trưởng phòng Nhân sự và Tổng Giám đốc rà soát nội dung ứng xử tại phân xưởng.",
+        anonymous: true,
+        status: "assigned",
+        priority: null,
+        assignee: "ILD-003",
+        primaryDept: "HR",
+        cc: [],
+        source: "portal",
+        createdAt: "2026-11-01T14:20:00.000Z",
+        updatedAt: "2026-11-01T15:00:00.000Z",
+        messages: [],
+      },
+    ],
+    hrLiveSessions: [
+      {
+        id: "HRC-001",
+        convId: "CONV-ILD-001-1",
+        userId: "ILD-001",
+        anonymous: false,
+        status: "open",
+        linkedTicketCode: null,
+        hrSeenFromMsgId: "HCM-3",
+        createdAt: "2026-11-02T08:30:00.000Z",
+        updatedAt: "2026-11-02T08:36:00.000Z",
+        rating: null,
+        messages: [
+          { id: "HCM-1", senderType: "user", senderId: "ILD-001", text: "[LỊCH SỬ CŨ RIÊNG TƯ] Nếu tôi muốn chuyển bộ phận thì hỏi ai?", createdAt: "2026-11-02T08:10:00.000Z" },
+          { id: "HCM-2", senderType: "bot", senderId: "crema", text: "Crema chỉ hỗ trợ quy định chung, bạn có thể liên hệ phòng Nhân sự.", createdAt: "2026-11-02T08:10:05.000Z" },
+          { id: "HCM-3", senderType: "user", senderId: "ILD-001", text: "Nhờ HR kiểm tra phụ cấp độc hại tháng 10 của tôi chưa thấy hiện trên phiếu.", createdAt: "2026-11-02T08:35:00.000Z" },
+          { id: "HCM-4", senderType: "bot", senderId: "crema", text: "Nội dung này thuộc hồ sơ cá nhân. Bạn có thể bấm Yêu cầu HR trả lời ngay bên dưới.", createdAt: "2026-11-02T08:35:04.000Z" },
+          { id: "HCM-5", senderType: "divider", senderId: "system", text: "Đã kết nối Phòng Nhân sự. HR chỉ xem được nội dung từ câu hỏi này trở đi.", createdAt: "2026-11-02T08:36:00.000Z" },
+        ],
+      },
+      {
+        id: "HRC-002",
+        convId: "CONV-ANON-002",
+        userId: null,
+        anonymous: true,
+        status: "open",
+        linkedTicketCode: null,
+        hrSeenFromMsgId: "HCMA-2",
+        createdAt: "2026-11-02T09:00:00.000Z",
+        updatedAt: "2026-11-02T09:01:00.000Z",
+        rating: null,
+        messages: [
+          { id: "HCMA-1", senderType: "user", senderId: null, text: "[RIÊNG TƯ CŨ] Quy định PPE khu vực sấy lạnh?", createdAt: "2026-11-02T08:50:00.000Z" },
+          { id: "HCMA-2", senderType: "user", senderId: null, text: "Tôi muốn báo cáo ẩn danh một vi phạm Quy tắc ứng xử.", createdAt: "2026-11-02T09:00:00.000Z" },
+          { id: "HCMA-3", senderType: "divider", senderId: "system", text: "Kênh bảo mật ẩn danh: Chỉ Trưởng phòng Nhân sự và Tổng Giám đốc được tiếp nhận.", createdAt: "2026-11-02T09:01:00.000Z" },
+        ],
+      },
+    ],
+    ccBccItems: {
+      news: [
+        {
+          id: "N-SRV-001",
+          title: "Thông báo diễn tập PCCC quý IV/2026",
+          sender: "ILD-005",
+          dept: "HSE",
+          cc: ["ILD-006", "ILD-003"],
+          bcc: ["ILD-004", "ILD-008"],
+          createdAt: "2026-11-01T08:00:00.000Z",
+        },
+      ],
+      cards: [
+        {
+          id: "C-SRV-001",
+          sender: "ILD-001",
+          recipient: "ILD-007",
+          visibility: "private",
+          message: "Cảm ơn bạn đã hỗ trợ xử lý sự cố cảm biến nhiệt sáng nay.",
+          cc: ["ILD-006"],
+          bcc: ["ILD-003", "ILD-002"],
+          createdAt: "2026-11-02T07:45:00.000Z",
+        },
+      ],
+      wishes: [
+        {
+          id: "W-SRV-001",
+          sender: "ILD-002",
+          recipient: "ILD-001",
+          secret: false,
+          message: "Chúc mừng sinh nhật sức khỏe và nhiều niềm vui.",
+          cc: ["ILD-006"],
+          bcc: ["ILD-003"],
+          createdAt: "2026-11-02T08:00:00.000Z",
+        },
+      ],
+    },
+    aiProfiles: {},
+    pendingApprovals: [],
+    alerts: [],
+    auditLogs: [
+      {
+        id: "AUD-0001",
+        timestamp: "2026-11-02T08:00:00.000Z",
+        actorId: "SYSTEM",
+        actorRole: "SYSTEM",
+        action: "STORE_INITIALIZED",
+        target: "portal-state",
+        outcome: "OK",
+        summary: "Khởi tạo kho trạng thái máy chủ với kiểm soát RBAC và Dual-Control.",
+      },
+    ],
+  };
+}
+
+export function createPortalStore({ dataDir }) {
+  const stateDir = path.resolve(dataDir);
+  const stateFile = path.join(stateDir, "portal-state.json");
+  let cachedState = null;
+  let writeQueue = Promise.resolve();
+
+  async function ensureLoaded() {
+    if (cachedState) return cachedState;
+    await fs.mkdir(stateDir, { recursive: true });
+    try {
+      const raw = await fs.readFile(stateFile, "utf8");
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && Array.isArray(parsed.users)) {
+        cachedState = parsed;
+        return cachedState;
+      }
+    } catch {
+      // Seed cleanly on first run or empty dir
+    }
+    cachedState = createInitialServerState();
+    await persistLocked(cachedState);
+    return cachedState;
+  }
+
+  async function persistLocked(stateObj) {
+    await fs.mkdir(stateDir, { recursive: true });
+    const tmpFile = `${stateFile}.${process.pid}.${Date.now()}.${crypto.randomBytes(3).toString("hex")}.tmp`;
+    const serialized = JSON.stringify(stateObj, null, 2);
+    await fs.writeFile(tmpFile, serialized, "utf8");
+    let lastErr = null;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        await fs.rename(tmpFile, stateFile);
+        return;
+      } catch (err) {
+        lastErr = err;
+        const code = err?.code;
+        if (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 15 * (attempt + 1)));
+      }
+    }
+    try {
+      await fs.unlink(tmpFile);
+    } catch {
+      // ignore cleanup error
+    }
+    throw lastErr;
+  }
+
+  function nextTicketCode(state) {
+    let n = 510 + state.tickets.length;
+    while (state.tickets.some((t) => t.code === `HR-${String(n).padStart(4, "0")}`)) n++;
+    return `HR-${String(n).padStart(4, "0")}`;
+  }
+
+  function runSerialized(mutator) {
+    const task = writeQueue.then(async () => {
+      const state = await ensureLoaded();
+      const result = await mutator(state);
+      await persistLocked(state);
+      return result;
+    });
+    // Keep queue alive even if one operation rejects
+    writeQueue = task.then(
+      () => undefined,
+      () => undefined
+    );
+    return task;
+  }
+
+  function appendAudit(state, { actorId, actorRole, action, target, outcome = "OK", summary = "" }) {
+    state.auditLogs.push({
+      id: makeId("AUD"),
+      timestamp: nowIso(),
+      actorId: actorId || "ANONYMOUS",
+      actorRole: actorRole || "GUEST",
+      action,
+      target: String(target || ""),
+      outcome,
+      summary: String(summary || "").slice(0, 240),
+    });
+    if (state.auditLogs.length > 2000) {
+      state.auditLogs.splice(0, state.auditLogs.length - 2000);
+    }
+  }
+
+  function notifySensitiveReviewers(state, summary, approvalId) {
+    for (const user of state.users) {
+      if (SENSITIVE_ROLES.has(user.role) && !user.locked) {
+        state.alerts.unshift({
+          id: makeId("ALR"),
+          to: user.id,
+          type: "dual_control",
+          approvalId,
+          summary,
+          createdAt: nowIso(),
+          read: false,
+        });
+      }
+    }
+    if (state.alerts.length > 200) state.alerts.length = 200;
+  }
+
+  function sanitizeUser(u) {
+    return {
+      id: u.id,
+      username: u.username,
+      email: u.email || "",
+      name: u.name,
+      role: u.role,
+      department: u.department || "",
+      locked: !!u.locked,
+      mustChange: !!u.mustChange,
+    };
+  }
+
+  function projectTicketForSession(ticket, session, lookupCode = null) {
+    if (!ticket || !session) return null;
+    if (ticket.anonymous) {
+      const allowedRole = SENSITIVE_ROLES.has(session.role);
+      const allowedCode = lookupCode && String(lookupCode).trim().toUpperCase() === ticket.code;
+      if (!allowedRole && !allowedCode) return null;
+      const copy = clone(ticket);
+      delete copy.lookupOwnerId;
+      return copy;
+    }
+    const isOwner = ticket.creator === session.userId;
+    const isHr = HR_STAFF_ROLES.has(session.role);
+    const isCc = Array.isArray(ticket.cc) && ticket.cc.includes(session.userId);
+    if (!isOwner && !isHr && !isCc) return null;
+    return clone(ticket);
+  }
+
+  function sliceHrVisibleMessages(sessionObj) {
+    const msgs = Array.isArray(sessionObj.messages) ? sessionObj.messages : [];
+    const anchorId = sessionObj.hrSeenFromMsgId;
+    if (!anchorId) return [];
+    const startIdx = msgs.findIndex((m) => m.id === anchorId);
+    if (startIdx < 0) return [];
+    return clone(msgs.slice(startIdx));
+  }
+
+  function projectHrChatForSession(chat, session) {
+    if (!chat || !session) return null;
+    const isOwner = Boolean(chat.userId) && chat.userId === session.userId;
+    const isConfidential = SENSITIVE_ROLES.has(session.role);
+    const isHrStaff = HR_STAFF_ROLES.has(session.role);
+
+    if (chat.anonymous) {
+      if (isOwner) {
+        return { ...clone(chat), viewerScope: "owner" };
+      }
+      if (!isConfidential) return null;
+      return {
+        ...clone(chat),
+        userId: null,
+        messages: sliceHrVisibleMessages(chat),
+        viewerScope: "confidential_hr",
+        priorBotHistoryHidden: true,
+      };
+    }
+
+    if (isOwner) {
+      return { ...clone(chat), viewerScope: "owner" };
+    }
+    if (isHrStaff) {
+      return {
+        ...clone(chat),
+        messages: sliceHrVisibleMessages(chat),
+        viewerScope: "hr",
+        priorBotHistoryHidden: true,
+      };
+    }
+    return null;
+  }
+
+  function projectCcBccItem(item, session) {
+    if (!item || !session) return null;
+    const isSender = item.sender === session.userId;
+    const isReviewer = SENSITIVE_ROLES.has(session.role);
+    const isRecipient = item.recipient === session.userId;
+    const isCc = Array.isArray(item.cc) && item.cc.includes(session.userId);
+    const isBcc = Array.isArray(item.bcc) && item.bcc.includes(session.userId);
+
+    // For private cards/wishes or secret wishes, restrict visibility strictly to participants or reviewers
+    if (item.secret && !isSender && !isRecipient && !isReviewer) {
+      return null;
+    }
+    if (item.visibility === "private" && !isSender && !isRecipient && !isCc && !isBcc && !isReviewer) {
+      return null;
+    }
+
+    const out = clone(item);
+    if (!isSender && !isReviewer) {
+      delete out.bcc;
+      out.viewerIsBcc = isBcc;
+    } else {
+      out.viewerIsBcc = isBcc;
+    }
+    return out;
+  }
+
+  function getUserAiProfile(state, session) {
+    const existing = state.aiProfiles[session.userId];
+    const roleDefault =
+      state.systemConfig.ai?.roleDefaultStyles?.[session.role] || {
+        length: "balanced",
+        tone: "friendly",
+        format: "bullets",
+      };
+    if (!existing) {
+      return {
+        length: roleDefault.length,
+        tone: "auto",
+        format: roleDefault.format,
+        customInstructions: "",
+        memories: [],
+        resolvedDefault: roleDefault,
+      };
+    }
+    return { ...clone(existing), resolvedDefault: roleDefault };
+  }
+
+  return {
+    stateFile,
+
+    async getUserByIdentifier(identifier) {
+      const state = await ensureLoaded();
+      const raw = String(identifier || "").trim();
+      if (!raw) return null;
+      const lower = raw.toLowerCase();
+      const found = state.users.find(
+        (u) =>
+          u.id.toLowerCase() === lower ||
+          u.username.toLowerCase() === lower ||
+          (u.email && u.email.toLowerCase() === lower)
+      );
+      return found ? sanitizeUser(found) : null;
+    },
+
+    async recordLoginAudit(user, outcome, summary) {
+      return runSerialized((state) => {
+        appendAudit(state, {
+          actorId: user?.id || "UNKNOWN",
+          actorRole: user?.role || "GUEST",
+          action: outcome === "OK" ? "AUTH_LOGIN" : "AUTH_LOGIN_DENIED",
+          target: user?.id || "session",
+          outcome,
+          summary,
+        });
+      });
+    },
+
+    async projectStateForSession(session) {
+      const state = await ensureLoaded();
+      if (!session) throw new StoreError(401, "UNAUTHORIZED", "Chưa đăng nhập.");
+      const isAuditViewer = AUDIT_VIEWER_ROLES.has(session.role);
+      return {
+        me: sanitizeUser(state.users.find((u) => u.id === session.userId) || { id: session.userId, username: session.username, role: session.role, name: session.username }),
+        users: state.users.map(sanitizeUser),
+        systemConfig: clone(state.systemConfig),
+        hrPresence: clone(state.hrPresence),
+        tickets: state.tickets.map((t) => projectTicketForSession(t, session)).filter(Boolean),
+        hrLiveSessions: state.hrLiveSessions.map((c) => projectHrChatForSession(c, session)).filter(Boolean),
+        ccBccItems: {
+          news: (state.ccBccItems.news || []).map((i) => projectCcBccItem(i, session)).filter(Boolean),
+          cards: (state.ccBccItems.cards || []).map((i) => projectCcBccItem(i, session)).filter(Boolean),
+          wishes: (state.ccBccItems.wishes || []).map((i) => projectCcBccItem(i, session)).filter(Boolean),
+        },
+        aiProfile: getUserAiProfile(state, session),
+        alerts: state.alerts.filter((a) => a.to === session.userId),
+        pendingApprovals: isAuditViewer ? clone(state.pendingApprovals) : [],
+        auditLogs: isAuditViewer ? clone(state.auditLogs.slice(-200).reverse()) : [],
+      };
+    },
+
+    async listTickets(session, lookupCode = null) {
+      const state = await ensureLoaded();
+      return state.tickets.map((t) => projectTicketForSession(t, session, lookupCode)).filter(Boolean);
+    },
+
+    async getTicket(session, ticketIdOrCode, lookupCode = null) {
+      const state = await ensureLoaded();
+      const target = state.tickets.find((t) => t.id === ticketIdOrCode || t.code === ticketIdOrCode);
+      if (!target) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiếu.");
+      const projected = projectTicketForSession(target, session, lookupCode);
+      if (!projected) throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền truy cập phiếu này.");
+      return projected;
+    },
+
+    async createTicket(session, body) {
+      const title = String(body?.title || "").trim();
+      const content = String(body?.body || "").trim();
+      if (title.length < 3 || content.length < 5) {
+        throw new StoreError(400, "INVALID_INPUT", "Tiêu đề và nội dung phiếu chưa đủ dài.");
+      }
+      const anonymous = Boolean(body?.anonymous);
+      return runSerialized((state) => {
+        const allowCc = !anonymous && Boolean(state.systemConfig.features?.enableTicketCc);
+        const ccList = allowCc && Array.isArray(body?.cc)
+          ? [...new Set(body.cc.map(String).filter((id) => state.users.some((u) => u.id === id && id !== session.userId)))]
+          : [];
+        const code = nextTicketCode(state);
+        const ticket = {
+          id: makeId("T"),
+          code,
+          creator: anonymous ? null : session.userId,
+          lookupOwnerId: anonymous ? session.userId : null,
+          ticketType: anonymous ? "report" : String(body?.ticketType || "request"),
+          serviceType: anonymous ? "report" : String(body?.serviceType || "payroll"),
+          title: title.slice(0, 160),
+          body: content.slice(0, 4000),
+          anonymous,
+          status: anonymous ? "assigned" : "new",
+          priority: anonymous ? null : (body?.priority === "high" ? "high" : "normal"),
+          assignee: anonymous ? "ILD-003" : null,
+          primaryDept: String(body?.primaryDept || "HR"),
+          cc: ccList,
+          source: String(body?.source || "portal"),
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
+          messages: [],
+        };
+        state.tickets.unshift(ticket);
+        appendAudit(state, {
+          actorId: anonymous ? "ANONYMOUS" : session.userId,
+          actorRole: anonymous ? "ANONYMOUS" : session.role,
+          action: anonymous ? "TICKET_ANONYMOUS_CREATED" : "TICKET_CREATED",
+          target: code,
+          summary: anonymous ? "Tạo phiếu bảo mật ẩn danh (nội dung được cô lập)." : `Tạo phiếu ${code}`,
+        });
+        const out = clone(ticket);
+        delete out.lookupOwnerId;
+        return out;
+      });
+    },
+
+    async replyTicket(session, ticketId, text, lookupCode = null) {
+      const cleanText = String(text || "").trim();
+      if (!cleanText) throw new StoreError(400, "INVALID_INPUT", "Nội dung phản hồi trống.");
+      return runSerialized((state) => {
+        const ticket = state.tickets.find((t) => t.id === ticketId || t.code === ticketId);
+        if (!ticket) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiếu.");
+        if (!projectTicketForSession(ticket, session, lookupCode)) {
+          throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền phản hồi phiếu này.");
+        }
+        if (ticket.status === "done") {
+          throw new StoreError(409, "TICKET_CLOSED", "Phiếu đã đóng và khóa vĩnh viễn.");
+        }
+        const msg = {
+          id: makeId("TM"),
+          senderId: ticket.anonymous && !SENSITIVE_ROLES.has(session.role) ? null : session.userId,
+          senderRole: session.role,
+          text: cleanText.slice(0, 2000),
+          createdAt: nowIso(),
+        };
+        ticket.messages.push(msg);
+        ticket.updatedAt = nowIso();
+        return clone(msg);
+      });
+    },
+
+    async listHrChats(session) {
+      const state = await ensureLoaded();
+      return state.hrLiveSessions.map((c) => projectHrChatForSession(c, session)).filter(Boolean);
+    },
+
+    async getHrChat(session, chatId) {
+      const state = await ensureLoaded();
+      const chat = state.hrLiveSessions.find((c) => c.id === chatId);
+      if (!chat) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiên hỗ trợ HR.");
+      const projected = projectHrChatForSession(chat, session);
+      if (!projected) throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền truy cập phiên hỗ trợ này.");
+      return projected;
+    },
+
+    async startHrChat(session, body) {
+      const question = String(body?.question || "").trim();
+      if (!question) throw new StoreError(400, "INVALID_INPUT", "Thiếu câu hỏi cần chuyển cho HR.");
+      const anonymous = Boolean(body?.anonymous);
+      const botReply = String(body?.botReply || "").trim();
+      const priorMessages = Array.isArray(body?.priorMessages) ? body.priorMessages.slice(-6) : [];
+      const convId = String(body?.convId || makeId("CONV"));
+
+      return runSerialized((state) => {
+        if (!state.systemConfig.features?.enableLiveHrChat) {
+          throw new StoreError(403, "FEATURE_DISABLED", "Chức năng chat trực tiếp HR đang tắt trong cấu hình IT.");
+        }
+        const messages = [];
+        for (const pm of priorMessages) {
+          if (pm && pm.text) {
+            messages.push({
+              id: makeId("HCM"),
+              senderType: pm.senderType === "bot" ? "bot" : "user",
+              senderId: pm.senderType === "bot" ? "crema" : session.userId,
+              text: String(pm.text).slice(0, 1500),
+              createdAt: pm.createdAt || nowIso(),
+            });
+          }
+        }
+        const anchorMsg = {
+          id: makeId("HCM"),
+          senderType: "user",
+          senderId: anonymous ? null : session.userId,
+          text: question.slice(0, 2000),
+          createdAt: nowIso(),
+        };
+        messages.push(anchorMsg);
+        if (botReply) {
+          messages.push({
+            id: makeId("HCM"),
+            senderType: "bot",
+            senderId: "crema",
+            text: botReply.slice(0, 2000),
+            createdAt: nowIso(),
+          });
+        }
+        messages.push({
+          id: makeId("HCM"),
+          senderType: "divider",
+          senderId: "system",
+          text: anonymous
+            ? "Kênh bảo mật ẩn danh: Chỉ Trưởng phòng Nhân sự và Tổng Giám đốc xem được từ câu hỏi này trở đi."
+            : (state.hrPresence.online
+                ? "Đã kết nối Phòng Nhân sự. HR chỉ xem được nội dung từ câu hỏi này trở đi."
+                : "HR đang ngoài giờ trực. Tin nhắn đã được giữ lại và chỉ hiển thị từ câu hỏi này trở đi."),
+          createdAt: nowIso(),
+        });
+
+        const chat = {
+          id: makeId("HRC"),
+          convId,
+          userId: session.userId,
+          anonymous,
+          status: "open",
+          linkedTicketCode: null,
+          hrSeenFromMsgId: anchorMsg.id,
+          createdAt: nowIso(),
+          updatedAt: nowIso(),
+          rating: null,
+          messages,
+        };
+        state.hrLiveSessions.unshift(chat);
+        appendAudit(state, {
+          actorId: anonymous ? "ANONYMOUS" : session.userId,
+          actorRole: anonymous ? "ANONYMOUS" : session.role,
+          action: anonymous ? "HR_CHAT_ANON_STARTED" : "HR_CHAT_STARTED",
+          target: chat.id,
+          summary: anonymous ? "Mở phiên hỗ trợ HR ẩn danh." : `Mở phiên hỗ trợ trực tiếp ${chat.id}.`,
+        });
+        return projectHrChatForSession(chat, session);
+      });
+    },
+
+    async postHrChatMessage(session, chatId, text) {
+      const cleanText = String(text || "").trim();
+      if (!cleanText) throw new StoreError(400, "INVALID_INPUT", "Nội dung tin nhắn trống.");
+      return runSerialized((state) => {
+        const chat = state.hrLiveSessions.find((c) => c.id === chatId);
+        if (!chat) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiên hỗ trợ HR.");
+        const projected = projectHrChatForSession(chat, session);
+        if (!projected) throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền tham gia phiên hỗ trợ này.");
+        if (chat.status !== "open") {
+          throw new StoreError(409, "INVALID_STATE", `Phiên hỗ trợ đã ở trạng thái ${chat.status}.`);
+        }
+        const isOwner = chat.userId === session.userId;
+        const senderType = isOwner ? "user" : "hr";
+        const msg = {
+          id: makeId("HCM"),
+          senderType,
+          senderId: chat.anonymous && isOwner ? null : session.userId,
+          senderRole: session.role,
+          text: cleanText.slice(0, 2000),
+          createdAt: nowIso(),
+        };
+        chat.messages.push(msg);
+        chat.updatedAt = nowIso();
+        return { message: clone(msg), session: projectHrChatForSession(chat, session) };
+      });
+    },
+
+    async transitionHrChat(session, chatId, targetStatus, payload = {}) {
+      return runSerialized((state) => {
+        const chat = state.hrLiveSessions.find((c) => c.id === chatId);
+        if (!chat) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiên hỗ trợ HR.");
+        const projected = projectHrChatForSession(chat, session);
+        if (!projected) throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền thao tác trên phiên này.");
+
+        const allowedTargets = HR_CHAT_TRANSITIONS[chat.status] || new Set();
+        if (!allowedTargets.has(targetStatus)) {
+          throw new StoreError(
+            409,
+            "INVALID_TRANSITION",
+            `Không thể chuyển phiên hỗ trợ từ '${chat.status}' sang '${targetStatus}'.`
+          );
+        }
+
+        if (targetStatus === "escalated") {
+          const canEscalate = chat.anonymous ? SENSITIVE_ROLES.has(session.role) : HR_STAFF_ROLES.has(session.role);
+          if (!canEscalate) {
+            throw new StoreError(403, "FORBIDDEN", "Chỉ bộ phận HR có quyền chuyển phiên chat thành phiếu chính thức.");
+          }
+          const visibleMsgs = sliceHrVisibleMessages(chat).filter((m) => m.senderType !== "divider");
+          const compiledBody = visibleMsgs
+            .map((m) => `[${m.senderType === "hr" ? "HR" : m.senderType === "bot" ? "Crema" : "Nhân sự"}]: ${m.text}`)
+            .join("\n");
+          const code = nextTicketCode(state);
+          const ticket = {
+            id: makeId("T"),
+            code,
+            creator: chat.anonymous ? null : chat.userId,
+            lookupOwnerId: chat.anonymous ? chat.userId : null,
+            ticketType: chat.anonymous ? "report" : "request",
+            serviceType: chat.anonymous ? "report" : String(payload?.serviceType || "payroll"),
+            title: String(payload?.title || `Chuyển tiếp từ Chat HR (${chat.id})`).slice(0, 160),
+            body: compiledBody.slice(0, 4000) || "Chuyển tiếp từ phiên chat trực tiếp HR.",
+            anonymous: chat.anonymous,
+            status: "assigned",
+            priority: chat.anonymous ? null : "normal",
+            assignee: session.userId,
+            primaryDept: "HR",
+            cc: [],
+            source: "crema_live_chat",
+            linkedChatId: chat.id,
+            createdAt: nowIso(),
+            updatedAt: nowIso(),
+            messages: [],
+          };
+          state.tickets.unshift(ticket);
+          chat.status = "escalated";
+          chat.linkedTicketCode = code;
+          chat.updatedAt = nowIso();
+          chat.messages.push({
+            id: makeId("HCM"),
+            senderType: "divider",
+            senderId: "system",
+            text: `Phiên hỗ trợ đã được chuyển thành Phiếu chính thức ${code} để theo dõi tiến độ SLA.`,
+            createdAt: nowIso(),
+          });
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "HR_CHAT_ESCALATED",
+            target: `${chat.id} -> ${code}`,
+            summary: `Chuyển phiên chat ${chat.id} thành phiếu ${code}.`,
+          });
+          const ticketOut = clone(ticket);
+          delete ticketOut.lookupOwnerId;
+          return { session: projectHrChatForSession(chat, session), ticket: ticketOut };
+        }
+
+        // targetStatus === 'closed'
+        const ratingVal = payload?.rating != null ? Number(payload.rating) : null;
+        if (ratingVal !== null && (!Number.isInteger(ratingVal) || ratingVal < 1 || ratingVal > 5)) {
+          throw new StoreError(400, "INVALID_RATING", "Đánh giá phải từ 1 đến 5 sao.");
+        }
+        chat.status = "closed";
+        chat.rating = ratingVal;
+        chat.updatedAt = nowIso();
+        chat.messages.push({
+          id: makeId("HCM"),
+          senderType: "divider",
+          senderId: "system",
+          text: ratingVal
+            ? `Phiên hỗ trợ HR đã kết thúc (${ratingVal}/5 sao). Quay lại trợ lý Crema AI.`
+            : "Phiên hỗ trợ HR đã kết thúc. Quay lại trợ lý Crema AI.",
+          createdAt: nowIso(),
+        });
+        return { session: projectHrChatForSession(chat, session) };
+      });
+    },
+
+    async updateHrPresence(session, online) {
+      if (!HR_STAFF_ROLES.has(session.role)) {
+        throw new StoreError(403, "FORBIDDEN", "Chỉ bộ phận Nhân sự mới được đổi trạng thái trực tuyến.");
+      }
+      return runSerialized((state) => {
+        state.hrPresence = {
+          ...state.hrPresence,
+          online: Boolean(online),
+          updatedBy: session.userId,
+          updatedAt: nowIso(),
+        };
+        return clone(state.hrPresence);
+      });
+    },
+
+    async listCcBccItems(session, kind) {
+      if (!["news", "cards", "wishes"].includes(kind)) {
+        throw new StoreError(400, "INVALID_KIND", "Loại dữ liệu CC/BCC không hợp lệ.");
+      }
+      const state = await ensureLoaded();
+      return (state.ccBccItems[kind] || []).map((i) => projectCcBccItem(i, session)).filter(Boolean);
+    },
+
+    async createCcBccItem(session, kind, body) {
+      if (!["news", "cards", "wishes"].includes(kind)) {
+        throw new StoreError(400, "INVALID_KIND", "Loại dữ liệu CC/BCC không hợp lệ.");
+      }
+      return runSerialized((state) => {
+        const secret = kind === "wishes" && Boolean(body?.secret);
+        const ccAllowed =
+          !secret &&
+          (kind === "news" ? state.systemConfig.features?.enableNewsCcBcc : state.systemConfig.features?.enableCardCcBcc);
+        const validUserIds = new Set(state.users.map((u) => u.id));
+        const cc = ccAllowed && Array.isArray(body?.cc)
+          ? [...new Set(body.cc.map(String).filter((id) => validUserIds.has(id) && id !== session.userId))]
+          : [];
+        const bcc = ccAllowed && Array.isArray(body?.bcc)
+          ? [...new Set(body.bcc.map(String).filter((id) => validUserIds.has(id) && id !== session.userId && !cc.includes(id)))]
+          : [];
+        const item = {
+          id: makeId(kind.slice(0, 1).toUpperCase()),
+          sender: session.userId,
+          recipient: body?.recipient ? String(body.recipient) : null,
+          visibility: body?.visibility === "public" ? "public" : "private",
+          secret,
+          title: body?.title ? String(body.title).slice(0, 160) : undefined,
+          message: body?.message ? String(body.message).slice(0, 1000) : undefined,
+          cc,
+          bcc,
+          createdAt: nowIso(),
+        };
+        state.ccBccItems[kind].unshift(item);
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: `CC_BCC_${kind.toUpperCase()}_CREATED`,
+          target: item.id,
+          summary: `Tạo ${kind} (${cc.length} CC, ${bcc.length} BCC).`,
+        });
+        return projectCcBccItem(item, session);
+      });
+    },
+
+    async getAiProfile(session) {
+      const state = await ensureLoaded();
+      return getUserAiProfile(state, session);
+    },
+
+    async saveAiProfile(session, body) {
+      const allowedLen = new Set(["short", "balanced", "detailed"]);
+      const allowedTone = new Set(["auto", "direct", "formal", "friendly"]);
+      const allowedFmt = new Set(["bullets", "table", "paragraphs"]);
+      const length = allowedLen.has(body?.length) ? body.length : "balanced";
+      const tone = allowedTone.has(body?.tone) ? body.tone : "auto";
+      const format = allowedFmt.has(body?.format) ? body.format : "bullets";
+      const customInstructions = String(body?.customInstructions || "").trim().slice(0, 300);
+      const rawMemories = Array.isArray(body?.memories) ? body.memories : [];
+      const memories = rawMemories
+        .slice(0, 8)
+        .map((m) => ({
+          id: typeof m === "object" && m?.id ? String(m.id) : makeId("MEM"),
+          text: String(typeof m === "string" ? m : m?.text || "").trim().slice(0, 160),
+          createdAt: typeof m === "object" && m?.createdAt ? String(m.createdAt) : todayIso(),
+        }))
+        .filter((m) => m.text.length > 0);
+
+      return runSerialized((state) => {
+        if (!state.systemConfig.features?.enableAiPersonalization) {
+          throw new StoreError(403, "FEATURE_DISABLED", "Quản trị IT đang tắt tính năng cá nhân hóa AI.");
+        }
+        state.aiProfiles[session.userId] = { length, tone, format, customInstructions, memories, updatedAt: nowIso() };
+        return getUserAiProfile(state, session);
+      });
+    },
+
+    // === IT ADMIN & 4-PATH DUAL-CONTROL ===
+    async adminListUsers(session) {
+      if (!AUDIT_VIEWER_ROLES.has(session.role)) {
+        throw new StoreError(403, "FORBIDDEN", "Không có quyền xem danh sách tài khoản quản trị.");
+      }
+      const state = await ensureLoaded();
+      return state.users.map(sanitizeUser);
+    },
+
+    async adminCreateUser(session, body) {
+      if (session.role !== "SUPER_ADMIN") {
+        throw new StoreError(403, "FORBIDDEN", "Chỉ Quản trị IT (SUPER_ADMIN) được tạo tài khoản.");
+      }
+      const name = String(body?.name || "").trim();
+      const username = String(body?.username || "").trim().toLowerCase();
+      const email = normalizeEmail(body?.email);
+      const role = String(body?.role || "EMPLOYEE_FACTORY").trim();
+      const department = String(body?.department || "Sản xuất").trim();
+
+      if (name.length < 2 || !/^[a-z][a-z0-9.]{2,49}$/.test(username) || !VALID_ROLES.has(role)) {
+        throw new StoreError(400, "INVALID_INPUT", "Thông tin họ tên, username hoặc vai trò không hợp lệ.");
+      }
+      if (email && !isValidEmail(email)) {
+        throw new StoreError(400, "INVALID_EMAIL", "Định dạng email không hợp lệ.");
+      }
+
+      return runSerialized((state) => {
+        if (state.users.some((u) => u.username.toLowerCase() === username)) {
+          throw new StoreError(409, "DUPLICATE_USERNAME", "Tên đăng nhập đã tồn tại.");
+        }
+        if (email && state.users.some((u) => u.email && u.email.toLowerCase() === email)) {
+          throw new StoreError(409, "DUPLICATE_EMAIL", "Email này đã được gán cho một tài khoản khác (quy tắc 1 người = 1 email).");
+        }
+
+        // Dual-Control Path 1: Creating user with HR_MANAGER or GENERAL_DIRECTOR role
+        if (SENSITIVE_ROLES.has(role)) {
+          const approval = {
+            id: makeId("APR"),
+            type: "CREATE_SENSITIVE_USER",
+            status: "PENDING_DUAL_APPROVAL",
+            requestedBy: session.userId,
+            requestedByRole: session.role,
+            requestedAt: nowIso(),
+            payload: { name, username, email, role, department },
+            summary: `IT (${session.userId}) yêu cầu tạo tài khoản mới '${username}' với vai trò nhạy cảm ${role}.`,
+          };
+          state.pendingApprovals.unshift(approval);
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "DUAL_CONTROL_REQUESTED",
+            target: username,
+            outcome: "PENDING",
+            summary: approval.summary,
+          });
+          notifySensitiveReviewers(state, approval.summary, approval.id);
+          return { status: "PENDING_DUAL_APPROVAL", approval: clone(approval) };
+        }
+
+        let n = state.users.length + 1;
+        while (state.users.some((u) => u.id === `ILD-${String(n).padStart(3, "0")}`)) n++;
+        const newUser = {
+          id: `ILD-${String(n).padStart(3, "0")}`,
+          username,
+          email,
+          name,
+          role,
+          department,
+          locked: false,
+          mustChange: true,
+        };
+        state.users.push(newUser);
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: "USER_CREATED",
+          target: newUser.id,
+          summary: `Cấp tài khoản ${newUser.id} (${username}, ${role}).`,
+        });
+        return { status: "CREATED", user: sanitizeUser(newUser) };
+      });
+    },
+
+    async adminUpdateUser(session, targetId, body) {
+      if (session.role !== "SUPER_ADMIN") {
+        throw new StoreError(403, "FORBIDDEN", "Chỉ Quản trị IT (SUPER_ADMIN) được chỉnh sửa tài khoản.");
+      }
+      return runSerialized((state) => {
+        const target = state.users.find((u) => u.id === targetId);
+        if (!target) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy tài khoản.");
+
+        const nextRole = body?.role !== undefined ? String(body.role).trim() : target.role;
+        const nextEmail = body?.email !== undefined ? normalizeEmail(body.email) : target.email;
+        const nextLocked = body?.locked !== undefined ? Boolean(body.locked) : target.locked;
+        const nextDept = body?.department !== undefined ? String(body.department).trim() : target.department;
+
+        if (!VALID_ROLES.has(nextRole)) {
+          throw new StoreError(400, "INVALID_ROLE", "Vai trò không hợp lệ.");
+        }
+        if (nextEmail && !isValidEmail(nextEmail)) {
+          throw new StoreError(400, "INVALID_EMAIL", "Định dạng email không hợp lệ.");
+        }
+
+        // Hard ban: IT Admin can NEVER change their own role or lock themselves
+        if (session.userId === target.id && (nextRole !== target.role || nextLocked !== target.locked)) {
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "SELF_ROLE_CHANGE_BLOCKED",
+            target: target.id,
+            outcome: "DENIED",
+            summary: "Chặn Quản trị IT tự thay đổi vai trò hoặc trạng thái khóa của chính mình.",
+          });
+          throw new StoreError(403, "SELF_PRIVILEGE_CHANGE_FORBIDDEN", "Quản trị IT không được phép tự thay đổi vai trò của chính mình.");
+        }
+
+        // Enforce 1-person = 1 unique email
+        if (nextEmail && state.users.some((u) => u.id !== target.id && u.email && u.email.toLowerCase() === nextEmail)) {
+          throw new StoreError(409, "DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác (1 người = 1 email).");
+        }
+
+        const roleChanged = nextRole !== target.role;
+        const emailChanged = nextEmail !== (target.email || "");
+        const lockChanged = nextLocked !== Boolean(target.locked);
+        const touchesSensitiveRole = SENSITIVE_ROLES.has(target.role) || SENSITIVE_ROLES.has(nextRole);
+
+        // Dual-Control Path 2 (role change into/out of HR_MANAGER/GD) & Path 3 (email/lock change on HR_MANAGER/GD)
+        if ((roleChanged && touchesSensitiveRole) || ((emailChanged || lockChanged) && SENSITIVE_ROLES.has(target.role))) {
+          const approvalType = roleChanged
+            ? "SENSITIVE_ROLE_CHANGE"
+            : emailChanged
+              ? "SENSITIVE_EMAIL_CHANGE"
+              : "SENSITIVE_LOCK_CHANGE";
+          const approval = {
+            id: makeId("APR"),
+            type: approvalType,
+            status: "PENDING_DUAL_APPROVAL",
+            requestedBy: session.userId,
+            requestedByRole: session.role,
+            requestedAt: nowIso(),
+            payload: { targetId: target.id, nextRole, nextEmail, nextDept, nextLocked },
+            summary: roleChanged
+              ? `IT (${session.userId}) yêu cầu đổi vai trò ${target.id} từ ${target.role} sang ${nextRole}.`
+              : emailChanged
+                ? `IT (${session.userId}) yêu cầu đổi email của vai trò nhạy cảm ${target.id} (${target.role}).`
+                : `IT (${session.userId}) yêu cầu đổi trạng thái khóa của vai trò nhạy cảm ${target.id} (${target.role}).`,
+          };
+          state.pendingApprovals.unshift(approval);
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "DUAL_CONTROL_REQUESTED",
+            target: target.id,
+            outcome: "PENDING",
+            summary: approval.summary,
+          });
+          notifySensitiveReviewers(state, approval.summary, approval.id);
+          return { status: "PENDING_DUAL_APPROVAL", approval: clone(approval) };
+        }
+
+        target.role = nextRole;
+        target.email = nextEmail;
+        target.locked = nextLocked;
+        target.department = nextDept;
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: "USER_UPDATED",
+          target: target.id,
+          summary: `Cập nhật tài khoản ${target.id} (role=${target.role}, locked=${target.locked}).`,
+        });
+        return { status: "UPDATED", user: sanitizeUser(target) };
+      });
+    },
+
+    async adminResetPassword(session, targetId) {
+      if (session.role !== "SUPER_ADMIN") {
+        throw new StoreError(403, "FORBIDDEN", "Chỉ Quản trị IT (SUPER_ADMIN) được đặt lại mật khẩu.");
+      }
+      return runSerialized((state) => {
+        const target = state.users.find((u) => u.id === targetId);
+        if (!target) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy tài khoản.");
+
+        // Dual-Control Path 3: Password reset on HR_MANAGER or GENERAL_DIRECTOR
+        if (SENSITIVE_ROLES.has(target.role)) {
+          const approval = {
+            id: makeId("APR"),
+            type: "SENSITIVE_PASSWORD_RESET",
+            status: "PENDING_DUAL_APPROVAL",
+            requestedBy: session.userId,
+            requestedByRole: session.role,
+            requestedAt: nowIso(),
+            payload: { targetId: target.id },
+            summary: `IT (${session.userId}) yêu cầu đặt lại mật khẩu tài khoản nhạy cảm ${target.id} (${target.role}).`,
+          };
+          state.pendingApprovals.unshift(approval);
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "DUAL_CONTROL_REQUESTED",
+            target: target.id,
+            outcome: "PENDING",
+            summary: approval.summary,
+          });
+          notifySensitiveReviewers(state, approval.summary, approval.id);
+          return { status: "PENDING_DUAL_APPROVAL", approval: clone(approval) };
+        }
+
+        target.mustChange = true;
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: "PASSWORD_RESET_FLAGGED",
+          target: target.id,
+          summary: `Đặt cờ yêu cầu đổi mật khẩu cho ${target.id}.`,
+        });
+        return { status: "UPDATED", user: sanitizeUser(target) };
+      });
+    },
+
+    async adminUpdateConfig(session, patch) {
+      if (session.role !== "SUPER_ADMIN") {
+        throw new StoreError(403, "FORBIDDEN", "Chỉ Quản trị IT (SUPER_ADMIN) được thay đổi cấu hình hệ thống.");
+      }
+      return runSerialized((state) => {
+        const allowedSections = ["features", "sla", "storage", "company", "ai", "security"];
+        for (const sec of allowedSections) {
+          if (patch && typeof patch[sec] === "object" && patch[sec] !== null) {
+            if (sec === "security" && patch.security.dualControlRequired === false) {
+              throw new StoreError(403, "DUAL_CONTROL_IMMUTABLE", "Không được tắt cơ chế Dual-Control bằng thao tác đơn lẻ.");
+            }
+            state.systemConfig[sec] = { ...state.systemConfig[sec], ...patch[sec] };
+          }
+        }
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: "SYSTEM_CONFIG_UPDATED",
+          target: "systemConfig",
+          summary: `Cập nhật cấu hình hệ thống (${Object.keys(patch || {}).join(", ")}).`,
+        });
+        return { status: "UPDATED", systemConfig: clone(state.systemConfig) };
+      });
+    },
+
+    async adminImportConfig(session, importedJson) {
+      if (session.role !== "SUPER_ADMIN") {
+        throw new StoreError(403, "FORBIDDEN", "Chỉ Quản trị IT (SUPER_ADMIN) được nhập cấu hình JSON.");
+      }
+      if (!importedJson || typeof importedJson !== "object") {
+        throw new StoreError(400, "INVALID_JSON", "Tệp JSON cấu hình không hợp lệ.");
+      }
+      return runSerialized((state) => {
+        // Dual-Control Path 4: Importing JSON touching security, roles, users, or dualControl
+        const touchesProtected =
+          Boolean(importedJson.security) ||
+          Boolean(importedJson.users) ||
+          Boolean(importedJson.roles) ||
+          Boolean(importedJson.dualControl);
+
+        if (touchesProtected) {
+          const approval = {
+            id: makeId("APR"),
+            type: "SENSITIVE_CONFIG_IMPORT",
+            status: "PENDING_DUAL_APPROVAL",
+            requestedBy: session.userId,
+            requestedByRole: session.role,
+            requestedAt: nowIso(),
+            payload: { importedJson: clone(importedJson) },
+            summary: `IT (${session.userId}) yêu cầu nhập tệp JSON cấu hình có tác động tới bảo mật/vai trò.`,
+          };
+          state.pendingApprovals.unshift(approval);
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "DUAL_CONTROL_REQUESTED",
+            target: "config_import",
+            outcome: "PENDING",
+            summary: approval.summary,
+          });
+          notifySensitiveReviewers(state, approval.summary, approval.id);
+          return { status: "PENDING_DUAL_APPROVAL", approval: clone(approval) };
+        }
+
+        for (const sec of ["features", "sla", "storage", "company", "ai"]) {
+          if (importedJson[sec] && typeof importedJson[sec] === "object") {
+            state.systemConfig[sec] = { ...state.systemConfig[sec], ...importedJson[sec] };
+          }
+        }
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: "SYSTEM_CONFIG_IMPORTED",
+          target: "systemConfig",
+          summary: "Nhập cấu hình vận hành (không tác động bảo mật/vai trò).",
+        });
+        return { status: "IMPORTED", systemConfig: clone(state.systemConfig) };
+      });
+    },
+
+    async adminDecideApproval(session, approvalId, decision) {
+      if (!SENSITIVE_ROLES.has(session.role)) {
+        throw new StoreError(403, "FORBIDDEN", "Chỉ Trưởng phòng Nhân sự hoặc Tổng Giám đốc mới có quyền duyệt Dual-Control.");
+      }
+      if (!["approve", "reject"].includes(decision)) {
+        throw new StoreError(400, "INVALID_DECISION", "Quyết định phải là 'approve' hoặc 'reject'.");
+      }
+      return runSerialized((state) => {
+        const approval = state.pendingApprovals.find((a) => a.id === approvalId);
+        if (!approval) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy yêu cầu chờ duyệt.");
+        if (approval.status !== "PENDING_DUAL_APPROVAL") {
+          throw new StoreError(409, "ALREADY_DECIDED", "Yêu cầu này đã được xử lý trước đó.");
+        }
+        // Hard invariant: Approver MUST NOT be the requester
+        if (approval.requestedBy === session.userId) {
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "SELF_APPROVAL_BLOCKED",
+            target: approval.id,
+            outcome: "DENIED",
+            summary: "Chặn người yêu cầu tự phê duyệt yêu cầu Dual-Control của chính mình.",
+          });
+          throw new StoreError(403, "SELF_APPROVAL_FORBIDDEN", "Người duyệt bắt buộc phải khác người gửi yêu cầu.");
+        }
+
+        approval.decidedBy = session.userId;
+        approval.decidedByRole = session.role;
+        approval.decidedAt = nowIso();
+
+        if (decision === "reject") {
+          approval.status = "REJECTED";
+          appendAudit(state, {
+            actorId: session.userId,
+            actorRole: session.role,
+            action: "DUAL_CONTROL_REJECTED",
+            target: approval.id,
+            outcome: "REJECTED",
+            summary: `Từ chối yêu cầu ${approval.type} (${approval.id}).`,
+          });
+          return { status: "REJECTED", approval: clone(approval) };
+        }
+
+        // Apply approved action
+        const p = approval.payload || {};
+        if (approval.type === "CREATE_SENSITIVE_USER") {
+          if (state.users.some((u) => u.username.toLowerCase() === String(p.username || "").toLowerCase())) {
+            throw new StoreError(409, "DUPLICATE_USERNAME", "Tên đăng nhập đã tồn tại.");
+          }
+          if (p.email && state.users.some((u) => u.email && u.email.toLowerCase() === String(p.email).toLowerCase())) {
+            throw new StoreError(409, "DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác (1 người = 1 email).");
+          }
+          let n = state.users.length + 1;
+          while (state.users.some((u) => u.id === `ILD-${String(n).padStart(3, "0")}`)) n++;
+          state.users.push({
+            id: `ILD-${String(n).padStart(3, "0")}`,
+            username: p.username,
+            email: p.email || "",
+            name: p.name,
+            role: p.role,
+            department: p.department || "Nhân sự",
+            locked: false,
+            mustChange: true,
+          });
+        } else if (
+          approval.type === "SENSITIVE_ROLE_CHANGE" ||
+          approval.type === "SENSITIVE_EMAIL_CHANGE" ||
+          approval.type === "SENSITIVE_LOCK_CHANGE"
+        ) {
+          const target = state.users.find((u) => u.id === p.targetId);
+          if (target) {
+            if (p.nextEmail && state.users.some((u) => u.id !== target.id && u.email && u.email.toLowerCase() === String(p.nextEmail).toLowerCase())) {
+              throw new StoreError(409, "DUPLICATE_EMAIL", "Email này đã thuộc về tài khoản khác (1 người = 1 email).");
+            }
+            if (p.nextRole && VALID_ROLES.has(p.nextRole)) target.role = p.nextRole;
+            if (p.nextEmail !== undefined) target.email = p.nextEmail;
+            if (p.nextDept !== undefined) target.department = p.nextDept;
+            if (p.nextLocked !== undefined) target.locked = Boolean(p.nextLocked);
+          }
+        } else if (approval.type === "SENSITIVE_PASSWORD_RESET") {
+          const target = state.users.find((u) => u.id === p.targetId);
+          if (target) target.mustChange = true;
+        } else if (approval.type === "SENSITIVE_CONFIG_IMPORT" && p.importedJson) {
+          for (const sec of ["features", "sla", "storage", "company", "ai", "security"]) {
+            if (p.importedJson[sec] && typeof p.importedJson[sec] === "object") {
+              state.systemConfig[sec] = { ...state.systemConfig[sec], ...p.importedJson[sec] };
+            }
+          }
+          state.systemConfig.security.dualControlRequired = true;
+        }
+
+        approval.status = "APPROVED";
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: "DUAL_CONTROL_APPROVED",
+          target: approval.id,
+          outcome: "OK",
+          summary: `Phê duyệt và áp dụng ${approval.type} (${approval.id}).`,
+        });
+        return { status: "APPROVED", approval: clone(approval) };
+      });
+    },
+
+    async listAuditLogs(session) {
+      if (!AUDIT_VIEWER_ROLES.has(session.role)) {
+        throw new StoreError(403, "FORBIDDEN", "Không có quyền xem Nhật ký Kiểm toán Bảo mật.");
+      }
+      const state = await ensureLoaded();
+      return clone(state.auditLogs.slice().reverse());
+    },
+
+    async listApprovals(session) {
+      if (!AUDIT_VIEWER_ROLES.has(session.role)) {
+        throw new StoreError(403, "FORBIDDEN", "Không có quyền xem danh sách yêu cầu duyệt Dual-Control.");
+      }
+      const state = await ensureLoaded();
+      return clone(state.pendingApprovals);
+    },
+
+    async exportGdprData(session) {
+      const state = await ensureLoaded();
+      const me = state.users.find((u) => u.id === session.userId);
+      const myTickets = state.tickets.filter((t) => t.creator === session.userId).map(clone);
+      const myChats = state.hrLiveSessions.filter((c) => c.userId === session.userId).map(clone);
+      const myProfile = getUserAiProfile(state, session);
+      return {
+        exportedAt: nowIso(),
+        legalNotice: "Bản sao dữ liệu cá nhân theo quyền truy cập dữ liệu (GDPR Điều 15 & Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15).",
+        account: me ? sanitizeUser(me) : null,
+        aiProfile: myProfile,
+        namedTickets: myTickets,
+        hrLiveSessions: myChats,
+      };
+    },
+
+    async deleteUserCremaHistory(session) {
+      return runSerialized((state) => {
+        const before = state.hrLiveSessions.length;
+        state.hrLiveSessions = state.hrLiveSessions.filter((c) => c.userId !== session.userId);
+        delete state.aiProfiles[session.userId];
+        const removed = before - state.hrLiveSessions.length;
+        appendAudit(state, {
+          actorId: session.userId,
+          actorRole: session.role,
+          action: "GDPR_CREMA_HISTORY_DELETED",
+          target: session.userId,
+          summary: `Người dùng tự xóa hồ sơ AI và ${removed} phiên chat Crema/HR.`,
+        });
+        return { deletedSessions: removed, aiProfileCleared: true };
+      });
+    },
+  };
+}

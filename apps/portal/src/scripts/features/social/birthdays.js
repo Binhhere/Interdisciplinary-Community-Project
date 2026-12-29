@@ -1,12 +1,4 @@
-// History and direct navigation share the same audience rule.
-function canReadBirthdayWish(wish, viewer) {
-  if (!viewer) return false;
-  if (wish.sender === viewer.id || wish.recipient === viewer.id) return true;
-  const slot = (wish.recipientSlot || wish.date || '').slice(-5);
-  return Boolean(slot && wish.secret && wish.recipient === 'SECRET_SLOT' &&
-    viewer.birthdayVisibility === 'secret' &&
-    (viewer.birthday || viewer.birthdate || '').slice(-5) === slot);
-}
+// Audience rule `canReadBirthdayWish` is defined in 07_permissions.js.
 
 function renderBirthday() {
     const u=currentUser();

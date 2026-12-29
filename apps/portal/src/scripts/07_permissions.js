@@ -7,6 +7,10 @@ const hasRole = (user,...roles) => !!user&&roles.includes(user.role);
   const newsWriter = u => hasRole(u,'HR_HANDLER','HR_MANAGER','DEPT_MANAGER','DIGITAL_ADMIN','GENERAL_DIRECTOR');
   const newsApprover = u => hasRole(u,'HR_MANAGER','GENERAL_DIRECTOR');
   const isLeadOrHead = u => hasRole(u,'DEPT_MANAGER','HR_MANAGER','GENERAL_DIRECTOR');
+  const canAccessItConsole = (u = currentUser()) => hasRole(u, 'SUPER_ADMIN', 'HR_MANAGER', 'GENERAL_DIRECTOR');
+  const canManageItSystem = (u = currentUser()) => hasRole(u, 'SUPER_ADMIN');
+  const canViewAuditLog = (u = currentUser()) => hasRole(u, 'SUPER_ADMIN', 'HR_MANAGER', 'GENERAL_DIRECTOR');
+  const canApproveDualControl = (u = currentUser()) => hasRole(u, 'HR_MANAGER', 'GENERAL_DIRECTOR');
   function userDeptKey(u=currentUser()) {
     const d = normalize(u?.department || '');
     if (d.includes('nhan su')) return 'HR';
@@ -131,7 +135,29 @@ const hasRole = (user,...roles) => !!user&&roles.includes(user.role);
   function canReadNews(n,u=currentUser()) {return !!n&&!!u&&((n.status==='published'&&(!n.effective||n.effective<=ENV.businessDate))||n.author===u.id||n.approver===u.id||canApproveNews(n,u)||(n.status!=='published'&&hasRole(u,'HR_MANAGER','GENERAL_DIRECTOR')));}
   function visibleNews(u=currentUser(),data=db) {return (data?.news||[]).filter(n=>canReadNews(n,u));}
   function activeDocuments(data=db) {return (data?.documents||[]).filter(d=>d.effective<=ENV.businessDate&&d.expires>=ENV.businessDate);}
-  function canReadCard(c,u=currentUser()) {if(!u||!c)return false;const st=c.status||'approved';if(c.visibility==='public'&&st==='approved')return true;if(c.visibility==='private'&&(c.sender===u.id||c.recipient===u.id))return true;if(c.sender===u.id)return true;if(c.visibility==='public'&&st!=='approved'&&moderator(u))return true;return false;}
+  function canReadCard(c,u=currentUser()) {
+    if(!u||!c)return false;
+    const st=c.status||'approved';
+    if(c.visibility==='public'&&st==='approved')return true;
+    if(c.visibility==='private'&&(c.sender===u.id||c.recipient===u.id))return true;
+    if(c.sender===u.id)return true;
+    if(!c.secret&&(c.visibility!=='public'||st==='approved')){
+      if(Array.isArray(c.cc)&&c.cc.includes(u.id))return true;
+      if(c.viewerIsBcc===true)return true;
+    }
+    if(c.visibility==='public'&&st!=='approved'&&moderator(u))return true;
+    return false;
+  }
+  function canReadBirthdayWish(w,u=currentUser()) {
+    if(!w||!u)return false;
+    if(w.sender===u.id||w.recipient===u.id)return true;
+    if(!w.secret){
+      if(Array.isArray(w.cc)&&w.cc.includes(u.id))return true;
+      if(w.viewerIsBcc===true)return true;
+    }
+    const slot=(w.recipientSlot||w.date||'').slice(-5);
+    return Boolean(slot&&w.secret&&w.recipient==='SECRET_SLOT'&&u.birthdayVisibility==='secret'&&(u.birthday||u.birthdate||'').slice(-5)===slot);
+  }
   function canModerateCard(c,u=currentUser()) {return !!c&&!!u&&c.visibility==='public'&&c.status==='pending'&&moderator(u);}
   function visibleCards(u=currentUser(),data=db) {return (data?.cards||[]).filter(c=>canReadCard(c,u));}
   function visibleApplications(u=currentUser(),data=db) {return (data?.applications||[]).filter(a=>u&&(a.owner===u.id||hrStaff(u)));}

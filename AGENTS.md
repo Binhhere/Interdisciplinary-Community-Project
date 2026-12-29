@@ -103,3 +103,19 @@ Khi được yêu cầu sửa đổi hoặc tái tạo 2 file báo cáo `.docx`:
 - Khi viết hoặc biên tập văn xuôi trong dự án, dùng skill `humanizer` tại `C:\Users\PC\.codex\skills\humanizer\SKILL.md` để câu chữ tự nhiên, rõ ràng và phù hợp người đọc.
 - Giữ nguyên sự thật có nguồn, số liệu, phạm vi, mức độ chắc chắn và tài liệu tham khảo. Không áp dụng máy móc cho mã, định danh, trích dẫn, tên riêng hoặc dữ liệu; tôn trọng yêu cầu mới nhất của người dùng và các quy tắc chuyên môn khác trong tệp này.
 - Khi sửa báo cáo iLD Portal, tuân thủ thêm `docs/deliverables/ICPC_FINAL_REPORT_RULES.md` và kiểm tra bản dựng trực quan sau chỉnh sửa.
+
+---
+
+## 9. QUY CHUẨN HARNESS & RANH GIỚI SWARM
+
+- **Mốc an toàn (`pre-final-v1`):** Nhãn Git `pre-final-v1` đánh dấu trạng thái ổn định trước khi triển khai các đợt mở rộng tính năng để phục hồi nhanh khi cần.
+- **Cổng kiểm định theo đợt (`run_all_gates.py --wave`):** Mọi thay đổi phải vượt qua đầy đủ cổng kiểm định tương ứng trước khi báo hoàn tất:
+  - `python scripts/audit/run_all_gates.py --wave 0` (lint bất biến, build nguyên tử, kiểm thử RBAC/Dual-Control máy chủ, kiểm thử logic nguyên mẫu & bản tin dùng chung).
+  - `python scripts/audit/run_all_gates.py --wave 1` (bổ sung `pytest apps/crema-rag/tests -q` bằng mock xác định, không gọi LLM trực tiếp).
+  - `python scripts/audit/run_all_gates.py --wave 2 --browser` hoặc `--wave all --browser` (bổ sung toàn bộ bộ kiểm thử trình duyệt đa màn hình).
+- **Cấm làm yếu bộ kiểm thử:** Agent không được sửa, xóa, bỏ qua hoặc nới lỏng các bài kiểm thử và quy tắc lint hiện có trong `scripts/audit/` để ép vượt cổng; khi cổng báo lỗi phải xử lý nguyên nhân gốc trong đúng phạm vi tệp được giao.
+- **Giới hạn vòng sửa lỗi:** Mỗi worker thực hiện tối đa **2 vòng sửa lỗi** liên tiếp cho cùng một lỗi cổng kiểm định. Nếu sau 2 vòng vẫn chưa đạt, dừng sửa và báo thẳng nguyên nhân lên `@coordinator`.
+- **Quy ước ranh giới tên tệp:**
+  - `*.server.mjs`: mã máy chủ Node.js thuần nằm trong `apps/portal/server/`, tuyệt đối không đưa vào `apps/portal/src/` hoặc `apps/portal/src/load-order.json`.
+  - `*.ui.js`: mô-đun giao diện trình duyệt mới trong `apps/portal/src/scripts/`, không dùng `setTimeout`/`setInterval`/`requestAnimationFrame`, không đặt `<form>` trong `setModal`, không lưu dữ liệu bảo mật (`auditLogs`, `pendingApprovals`, `hrLiveSessions`) vào `localStorage`, và không dùng từ `kiosk` trong chuỗi hiển thị người dùng.
+  - `*_provider.py`: lớp tích hợp nhà cung cấp AI phía backend trong `apps/crema-rag/`, bắt buộc có đường dẫn giả lập xác định (deterministic mock) để kiểm thử ngoại tuyến.

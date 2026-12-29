@@ -442,6 +442,28 @@ function resetKioskTimer() {
         go('settings', tab);
         break;
       }
+      case 'open-it-console': {
+        state.profileMenuOpen = false;
+        go('it-console');
+        break;
+      }
+      case 'it-console-refresh': {
+        if (typeof window.loadItConsoleData === 'function') window.loadItConsoleData(true);
+        break;
+      }
+      case 'it-approval-decide': {
+        if (typeof window.decideItApproval === 'function') {
+          window.decideItApproval(control.dataset.id, control.dataset.decision);
+        }
+        break;
+      }
+      case 'cc-bcc-add':
+      case 'cc-bcc-remove': {
+        if (typeof window.handleCcBccPickerAction === 'function') {
+          window.handleCcBccPickerAction(action, control);
+        }
+        break;
+      }
       case 'switch-settings-tab': {
         const tab = control.dataset.tab || 'appearance';
         state.settingsTab = tab;
@@ -2261,3 +2283,69 @@ function resetKioskTimer() {
   });
   let lastMinute='';
   setInterval(()=>{const minute=new Date().toTimeString().slice(0,5);if(minute!==lastMinute){lastMinute=minute;updateStatusbar();}},1000);
+
+  // === WAVE 0 SERVER STATE SYNC (NON-BLOCKING HTTP HELPER) ===
+  function isPortalHttpMode() {
+    return typeof window !== 'undefined' &&
+      typeof fetch === 'function' &&
+      typeof location !== 'undefined' &&
+      (location.protocol === 'http:' || location.protocol === 'https:');
+  }
+  let _portalStateSyncPromise = null;
+  function syncPortalServerState(force = false) {
+    if (!isPortalHttpMode() || !ENV?.portalApiBase) return Promise.resolve(null);
+    if (_portalStateSyncPromise && !force) return _portalStateSyncPromise;
+    const req = fetch(`${ENV.portalApiBase}/state`, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    })
+      .then(res => (res.ok ? res.json().catch(() => null) : null))
+      .then(data => {
+        if (!data || typeof data !== 'object') return null;
+        state.serverState = {
+          ...(state.serverState || {}),
+          ...data,
+          syncedAt: new Date().toISOString()
+        };
+        if (data.systemConfig && db) {
+          db.systemConfig = clone(data.systemConfig);
+        }
+        if (data.hrPresence && db) {
+          db.hrPresence = clone(data.hrPresence);
+        }
+        if (typeof renderMaintenanceBanner === 'function') renderMaintenanceBanner();
+        if (state.route === 'it-console' && typeof renderPage === 'function') {
+          renderPage(true);
+        }
+        return state.serverState;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (_portalStateSyncPromise === req) _portalStateSyncPromise = null;
+      });
+    _portalStateSyncPromise = req;
+    return req;
+  }
+  if (typeof window !== 'undefined') window.syncPortalServerState = syncPortalServerState;
+
+  if (typeof syncPortalAuthSession === 'function') {
+    const _baseSyncPortalAuthSession = syncPortalAuthSession;
+    syncPortalAuthSession = function (userObj, password = '') {
+      const req = _baseSyncPortalAuthSession(userObj, password);
+      if (req && typeof req.then === 'function') {
+        return req.then(res => {
+          if (res && isPortalHttpMode()) syncPortalServerState(true);
+          return res;
+        });
+      }
+      return req;
+    };
+  }
+  if (typeof clearPortalAuthSession === 'function') {
+    const _baseClearPortalAuthSession = clearPortalAuthSession;
+    clearPortalAuthSession = function () {
+      state.serverState = null;
+      return _baseClearPortalAuthSession();
+    };
+  }

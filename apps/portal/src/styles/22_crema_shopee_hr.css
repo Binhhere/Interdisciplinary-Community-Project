@@ -1,0 +1,228 @@
+/* === CREMA LIVE HR CHAT & AI PERSONALIZATION (WAVE 0 STARTER) === */
+.hr-chat-presence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-round);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  border: 1px solid var(--st-slate-bd);
+  background: var(--st-slate-bg);
+  color: var(--st-slate-fg);
+}
+
+.hr-chat-presence-pill.is-online {
+  border-color: var(--st-green-bd);
+  background: var(--st-green-bg);
+  color: var(--st-green-fg);
+}
+
+.hr-chat-presence-pill.is-offline {
+  border-color: var(--st-amber-bd);
+  background: var(--st-amber-bg);
+  color: var(--st-amber-fg);
+}
+
+.hr-chat-handoff-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--soft);
+}
+
+.hr-chat-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+
+.hr-chat-divider::before,
+.hr-chat-divider::after {
+  content: "";
+  flex: 1 1 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.hr-chat-privacy-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--st-blue-bd);
+  border-radius: var(--r-input);
+  background: var(--st-blue-bg);
+  color: var(--st-blue-fg);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-normal);
+}
+
+.hr-chat-bubble {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: var(--lh-normal);
+  overflow-wrap: anywhere;
+}
+
+.hr-chat-bubble.is-hr {
+  border-color: var(--st-blue-bd);
+  background: var(--st-blue-bg);
+  color: var(--ink);
+}
+
+.hr-chat-bubble.is-user {
+  margin-left: auto;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.hr-chat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hr-chat-actions .btn {
+  min-height: 44px;
+}
+
+.hr-chat-queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hr-chat-queue-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.hr-chat-queue-item.active {
+  border-color: var(--primary);
+  background: var(--soft);
+}
+
+.ai-profile-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.ai-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ai-profile-select {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 10px 12px;
+  line-height: 20px;
+  background-image: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.ai-memory-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-memory-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--fs-caption);
+}
+
+[data-night="true"] .hr-chat-handoff-card,
+[data-night="true"] .hr-chat-queue-item.active,
+[data-night="true"] .ai-memory-chip {
+  background: var(--soft);
+  border-color: var(--line);
+}
+
+[data-night="true"] .hr-chat-bubble.is-hr {
+  background: var(--st-blue-bg);
+  color: var(--ink);
+  border-color: var(--st-blue-bd);
+}
+
+@media (max-width: 1024px) {
+  .ai-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .ai-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hr-chat-bubble {
+    max-width: 92%;
+  }
+}
+
+html[data-mobile="true"] .hr-chat-handoff-card {
+  padding: 10px 12px;
+}
+
+html[data-mobile="true"] .hr-chat-actions .btn {
+  flex: 1 1 130px;
+  justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .hr-chat-handoff-card {
+    padding: 10px 12px;
+  }
+
+  .hr-chat-actions .btn {
+    flex: 1 1 130px;
+    justify-content: center;
+  }
+}
