@@ -497,6 +497,7 @@ function openAccount() { go("account"); return;
           <div class="form-grid">
             <div class="field"><label for="provision-name">${S.account.fullName}</label><input id="provision-name" name="name" maxlength="100" placeholder="${esc(tr('Nguyễn Văn A', 'Nguyen Van A'))}" required></div>
             <div class="field"><label for="provision-user">${S.account.newUsername}</label><input id="provision-user" name="username" maxlength="50" autocomplete="off" placeholder="a.nv" required></div>
+            <div class="field"><label for="provision-email">${esc(tr('Email công việc (tùy chọn, duy nhất 1 người = 1 email)', 'Work email (optional, unique 1-to-1)'))}</label><input id="provision-email" name="email" type="email" maxlength="120" autocomplete="off" placeholder="a.nv@ildcoffee.vn"></div>
             <div class="field"><label for="provision-role">${S.account.role}</label><select id="provision-role" name="role">${S.people.slice(0,8).map(p=>`<option value="${p.role}">${p.role}</option>`).join('')}</select></div>
             <div class="field"><label for="provision-department">${S.account.department}</label><input id="provision-department" name="department" maxlength="60" placeholder="${esc(tr('Sấy lạnh', 'Freeze Drying'))}" required></div>
           </div>
@@ -510,10 +511,45 @@ function openAccount() { go("account"); return;
     </div>`;
   }
   function submitProvision(form) {
-    if(!hasRole(currentUser(),'SUPER_ADMIN'))return toast(S.common.denied,true);const fd=new FormData(form),name=String(fd.get('name')).trim(),username=String(fd.get('username')).trim(),department=String(fd.get('department')).trim(),role=fd.get('role'),model=S.people.find(p=>p.role===role);clearError(form);
+    if(!hasRole(currentUser(),'SUPER_ADMIN'))return toast(S.common.denied,true);
+    const fd=new FormData(form),name=String(fd.get('name')).trim(),username=String(fd.get('username')).trim().toLowerCase(),email=String(fd.get('email')||'').trim().toLowerCase(),department=String(fd.get('department')).trim(),role=fd.get('role'),model=S.people.find(p=>p.role===role);
+    clearError(form);
     if(!validText(name,2,100)||!validText(department,1,60)||!model)return formError(form,S.common.required);
     if(!/^[a-z][a-z0-9.]{2,49}$/.test(username)||db.people.some(p=>p.username===username))return formError(form,S.account.duplicate);
-    let n=db.people.length+1;while(person(`ILD-${String(n).padStart(3,'0')}`))n++;db.people.push({id:`ILD-${String(n).padStart(3,'0')}`,username,name,job:model.job,role,department,shift:model.shift,mustChange:true,passwordChanged:false,showBirthday:true});persist();go('home');toast(S.account.created);
+    if(email){
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return formError(form,tr('Định dạng email không hợp lệ.','Invalid email format.'));
+      const knownUsers=[...(db.people||[]),...(Array.isArray(state.serverState?.users)?state.serverState.users:[])];
+      if(knownUsers.some(p=>p&&p.email&&String(p.email).toLowerCase()===email)){
+        return formError(form,tr('Email này đã được gán cho một tài khoản khác (1 người = 1 email).','This email is already assigned to another account (1 person = 1 email).'));
+      }
+    }
+    const isHttp=typeof fetch==='function'&&typeof location!=='undefined'&&(location.protocol==='http:'||location.protocol==='https:')&&ENV?.portalApiBase;
+    if(isHttp){
+      fetch(`${ENV.portalApiBase}/admin/users`,{
+        method:'POST',
+        credentials:'same-origin',
+        headers:{'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify({name,username,email,role,department})
+      }).then(async res=>{
+        const body=await res.json().catch(()=>({}));
+        if(!res.ok){formError(form,body?.error||S.common.error);return;}
+        if(res.status===202||body?.status==='PENDING_DUAL_APPROVAL'){
+          toast(tr('Yêu cầu tạo tài khoản vai trò nhạy cảm đã chuyển sang hàng chờ Dual-Control.','Sensitive role account creation queued for Dual-Control approval.'));
+          if(typeof window.syncPortalServerState==='function')window.syncPortalServerState(true);
+          go('it-console');
+          return;
+        }
+        if(body?.user&&!person(body.user.id)){
+          db.people.push({id:body.user.id,username,email,name,job:model.job,role,department,shift:model.shift,locked:false,mustChange:true,passwordChanged:false,showBirthday:true});
+          persist();
+        }
+        if(typeof window.syncPortalServerState==='function')window.syncPortalServerState(true);
+        go('home');
+        toast(S.account.created);
+      }).catch(()=>{formError(form,S.common.error);});
+      return;
+    }
+    let n=db.people.length+1;while(person(`ILD-${String(n).padStart(3,'0')}`))n++;db.people.push({id:`ILD-${String(n).padStart(3,'0')}`,username,email,name,job:model.job,role,department,shift:model.shift,locked:false,mustChange:true,passwordChanged:false,showBirthday:true});persist();go('home');toast(S.account.created);
   }
   function resetPasswordFlag() {if(!hasRole(currentUser(),'SUPER_ADMIN'))return toast(S.common.denied,true);const u=person($('#reset-account')?.value);if(!u?.username)return;u.mustChange=true;u.passwordChanged=false;persist();toast(S.account.reset);}
   function openMore() { go("more"); return; }
@@ -713,6 +749,22 @@ function renderSettingsPage(tabParam) {
               <div class="mt16">
                 <button type="button" class="btn ghost" data-action="privacy">${icon('file','sm')}<span>${tr('Xem chính sách quyền riêng tư', 'View privacy policy')}</span></button>
               </div>
+
+              <section class="settings-gdpr-card" id="gdpr-self-service-section" aria-label="${esc(tr('Quyền dữ liệu cá nhân (GDPR & Luật 91/2025)', 'Personal Data Self-Service (GDPR & VN Law 91/2025)'))}">
+                <div class="settings-itc-card-head">
+                  <div class="row gap8 items-center">
+                    ${icon('shield', 'sm')}
+                    <strong>${esc(tr('Quyền tự quản dữ liệu cá nhân (GDPR / Luật 91/2025)', 'Personal Data Self-Service (GDPR / Law 91/2025)'))}</strong>
+                  </div>
+                  <span class="badge st-blue">${esc(tr('Điều 15 & Xóa lịch sử AI', 'Art. 15 & AI Erasure'))}</span>
+                </div>
+                <p class="small muted m0">${esc(tr('Tải bản sao JSON dữ liệu tài khoản, phiếu HR có tên, phiên chat HR và hồ sơ AI của bạn, hoặc xóa sạch lịch sử trò chuyện Crema và ghi nhớ AI cá nhân.', 'Download a JSON copy of your account, named HR cases, live HR sessions, and AI profile, or erase your Crema chat history and AI memories.'))}</p>
+                <div class="row gap12 wrap">
+                  <button type="button" id="gdpr-export-btn" class="btn ghost" data-action="gdpr-export">${icon('download', 'sm')}<span>${esc(tr('Tải bản sao dữ liệu của tôi (JSON)', 'Export my data (JSON)'))}</span></button>
+                  <button type="button" id="gdpr-delete-crema-btn" class="btn ghost danger" data-action="gdpr-delete-crema">${icon('trash', 'sm')}<span>${esc(tr('Xóa lịch sử Crema & hồ sơ AI', 'Delete my Crema history'))}</span></button>
+                </div>
+                ${state.gdprFeedback ? `<div id="gdpr-selfservice-status" class="notice" role="status">${icon('checkCircle', 'sm')}<span>${esc(state.gdprFeedback)}</span></div>` : '<div id="gdpr-selfservice-status" hidden></div>'}
+              </section>
             </div>
           `;
         }
@@ -755,6 +807,22 @@ function renderSettingsPage(tabParam) {
                 <button type="button" class="btn primary" data-action="change-password">${icon('lock','sm')}<span>${tr('Đổi mật khẩu', 'Change password')}</span></button>
                 <button type="button" class="btn ghost danger" data-action="logout">${icon('door','sm')}<span>${tr('Đăng xuất tài khoản', 'Sign out')}</span></button>
               </div>
+
+              ${typeof canAccessItConsole === 'function' && canAccessItConsole(u) ? `
+                <section class="settings-itc-card" id="settings-it-console-card">
+                  <div class="settings-itc-card-head">
+                    <div class="row gap8 items-center">
+                      ${icon(hasRole(u, 'SUPER_ADMIN') ? 'tools' : 'shield', 'sm')}
+                      <strong>${esc(hasRole(u, 'SUPER_ADMIN') ? tr('Bảng điều khiển Quản trị IT & DevOps', 'IT Admin & DevOps Console') : tr('Kiểm toán Bảo mật & Phê duyệt Dual-Control', 'Security Audit & Dual-Control Console'))}</strong>
+                    </div>
+                    <span class="badge st-violet">${esc(u.role)}</span>
+                  </div>
+                  <p class="small muted m0">${esc(hasRole(u, 'SUPER_ADMIN') ? tr('Quản lý tài khoản (1 người = 1 email), cấu hình nhà cung cấp AI, cờ tính năng, bảo mật EU/VN và sao lưu JSON.', 'Manage accounts (1-to-1 unique emails), AI providers, feature flags, EU/VN security, and JSON backups.') : tr('Xem hàng chờ phê duyệt Dual-Control, xử lý yêu cầu nhạy cảm và xuất nhật ký kiểm toán bảo mật.', 'Review Dual-Control approvals, decide sensitive requests, and export security audit logs.'))}</p>
+                  <div class="row gap12 wrap">
+                    <button type="button" id="settings-open-it-console" class="btn primary" data-action="open-it-console">${icon(hasRole(u, 'SUPER_ADMIN') ? 'tools' : 'shield', 'sm')}<span>${esc(hasRole(u, 'SUPER_ADMIN') ? tr('Mở Bảng điều khiển IT', 'Open IT Console') : tr('Mở Kiểm toán & Dual-Control', 'Open Audit & Dual-Control'))}</span></button>
+                  </div>
+                </section>
+              ` : ''}
             </div>
           `;
         }
@@ -859,7 +927,8 @@ function renderSettingsPage(tabParam) {
               <p class="settings-group-desc">${tr('Cấp phát tài khoản, thiết lập lại cờ bảo mật và kiểm tra logic nghiệp vụ.','Provision user accounts, reset password flags, and monitor portal access.')}</p>
 
               <div class="row gap12 wrap mb20">
-                <button type="button" class="btn primary" data-action="provision">${icon('plus','sm')}<span>${tr('Cấp tài khoản mới','Provision new account')}</span></button>
+                <button type="button" class="btn primary" data-action="open-it-console">${icon('tools','sm')}<span>${esc(tr('Mở Bảng điều khiển IT (5 phân mục)', 'Open IT Admin Console (5 tabs)'))}</span></button>
+                <button type="button" class="btn ghost" data-action="provision">${icon('plus','sm')}<span>${tr('Cấp tài khoản mới','Provision new account')}</span></button>
                 <button type="button" class="btn ghost" data-action="reset-password-flag">${icon('lock','sm')}<span>${tr('Yêu cầu tất cả đổi mật khẩu','Require password change for all')}</span></button>
               </div>
 
@@ -921,6 +990,11 @@ function renderSettingsPage(tabParam) {
                 ${icon(n.icon,'sm')}<span>${n.label}</span>
               </button>
             `).join('')}
+            ${u && typeof canAccessItConsole === 'function' && canAccessItConsole(u) ? `
+              <button type="button" class="settings-nav-item" data-action="open-it-console">
+                ${icon(hasRole(u, 'SUPER_ADMIN') ? 'tools' : 'shield','sm')}<span>${esc(hasRole(u, 'SUPER_ADMIN') ? tr('Quản trị IT & DevOps','IT & DevOps Console') : tr('Kiểm toán & Dual-Control','Audit & Dual-Control'))}</span>
+              </button>
+            ` : ''}
           </nav>
           <div class="settings-content">
             ${renderGroupContent(currentTabObj.id)}
@@ -1101,6 +1175,7 @@ function renderSettingsPage(tabParam) {
               ${btn(tr('Thông báo','Sound & Notifications'), 'settings', 'bell', 'mobile-more-action', 'data-tab="sound"')}
             </div>
             <div class="mobile-more-group">
+              ${u && typeof canAccessItConsole === 'function' && canAccessItConsole(u) ? btn(hasRole(u, 'SUPER_ADMIN') ? tr('Quản trị IT & DevOps','IT & DevOps Console') : tr('Kiểm toán & Dual-Control','Audit & Dual-Control'), 'open-it-console', hasRole(u, 'SUPER_ADMIN') ? 'tools' : 'shield', 'mobile-more-action') : ''}
               ${btn(tr('Phân quyền','RBAC Permissions'), 'settings', 'shield', 'mobile-more-action', 'data-tab="rbac"')}
               ${btn(tr('Dữ liệu trên máy','Local Data'), 'settings', 'database', 'mobile-more-action', 'data-tab="demo-data"')}
               ${btn(tr('Thông tin về hệ thống','System Information'), 'settings', 'info', 'mobile-more-action', 'data-tab="about"')}
@@ -1203,6 +1278,118 @@ function renderSettingsPage(tabParam) {
         </div>
       </div>
     `;
+  }
+
+  /* === GDPR SELF-SERVICE ACTIONS (SETTINGS > PRIVACY) === */
+  function isSettingsHttpMode() {
+    return typeof fetch === 'function' &&
+      typeof location !== 'undefined' &&
+      (location.protocol === 'http:' || location.protocol === 'https:') &&
+      Boolean(ENV?.portalApiBase);
+  }
+
+  async function handleGdprExport() {
+    const u = currentUser();
+    if (!u) return toast(S.common.denied, true);
+    const stamp = new Date().toISOString().slice(0, 10);
+    const filename = `iLD_GDPR-Data_${u.id}_${stamp}.json`;
+    try {
+      let data;
+      if (isSettingsHttpMode()) {
+        const res = await fetch(`${ENV.portalApiBase}/gdpr/export`, {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' }
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          return toast(err?.error || S.common.error, true);
+        }
+        data = await res.json();
+      } else {
+        data = {
+          exportedAt: new Date().toISOString(),
+          legalNotice: 'Bản sao dữ liệu cá nhân (chế độ tĩnh cục bộ) theo GDPR Điều 15 & Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.',
+          account: { id: u.id, username: u.username, email: u.email || '', name: u.name, role: u.role, department: u.department || '' },
+          namedTickets: (db?.tickets || []).filter(t => t && !t.anonymous && t.creator === u.id),
+          cremaConversations: (db?.cremaConversations || []).filter(c => c && c.owner === u.id)
+        };
+      }
+      if (typeof downloadBlob === 'function') {
+        downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' }), filename);
+      }
+      state.gdprFeedback = tr(`Đã tải bản sao dữ liệu cá nhân (${filename}).`, `Downloaded personal data export (${filename}).`);
+      toast(state.gdprFeedback);
+      if (state.route === 'settings') renderPage(true);
+    } catch {
+      toast(S.common.error, true);
+    }
+  }
+
+  async function handleGdprDeleteCremaHistory() {
+    const u = currentUser();
+    if (!u) return toast(S.common.denied, true);
+    const confirmed = await confirmDialog({
+      title: tr('Xóa lịch sử Crema & hồ sơ AI?', 'Delete Crema history & AI profile?'),
+      message: tr('Thao tác này sẽ xóa toàn bộ lịch sử trò chuyện Crema, các phiên chat HR của bạn và thiết lập cá nhân hóa AI trên máy chủ. Không thể hoàn tác.', 'This permanently deletes your Crema conversations, personal live HR chat sessions, and AI personalization profile. This cannot be undone.'),
+      confirmText: tr('Xóa vĩnh viễn', 'Delete permanently'),
+      cancelText: S.common.cancel,
+      danger: true
+    });
+    if (!confirmed) return;
+
+    try {
+      let deletedSessions = 0;
+      if (isSettingsHttpMode()) {
+        const res = await fetch(`${ENV.portalApiBase}/gdpr/crema-history`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' }
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return toast(body?.error || S.common.error, true);
+        }
+        deletedSessions = Number(body?.deletedSessions || 0);
+      }
+      if (db && Array.isArray(db.cremaConversations)) {
+        db.cremaConversations = db.cremaConversations.filter(c => c && c.owner !== u.id);
+      }
+      if (db && db.aiProfiles && db.aiProfiles[u.id]) {
+        delete db.aiProfiles[u.id];
+      }
+      state.cremaActiveConvId = null;
+      if (state.serverState) {
+        if (Array.isArray(state.serverState.hrLiveSessions)) {
+          state.serverState.hrLiveSessions = state.serverState.hrLiveSessions.filter(s => s && s.userId !== u.id);
+        }
+        state.serverState.aiProfile = null;
+      }
+      persist();
+      if (typeof window.syncPortalServerState === 'function' && isSettingsHttpMode()) {
+        await window.syncPortalServerState(true);
+      }
+      state.gdprFeedback = tr(
+        `Đã xóa lịch sử Crema, hồ sơ AI và ${deletedSessions} phiên hỗ trợ HR cá nhân.`,
+        `Deleted Crema history, AI profile, and ${deletedSessions} personal HR chat session(s).`
+      );
+      toast(state.gdprFeedback);
+      if (state.route === 'settings') renderPage(true);
+    } catch {
+      toast(S.common.error, true);
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', event => {
+      const btnEl = event.target.closest?.('[data-action="gdpr-export"], [data-action="gdpr-delete-crema"]');
+      if (!btnEl || btnEl.disabled) return;
+      if (btnEl.dataset.action === 'gdpr-export') {
+        handleGdprExport();
+      } else if (btnEl.dataset.action === 'gdpr-delete-crema') {
+        handleGdprDeleteCremaHistory();
+      }
+    });
   }
 
   /* === TICKET DETAIL PAGE === */

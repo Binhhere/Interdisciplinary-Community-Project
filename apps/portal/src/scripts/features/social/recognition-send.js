@@ -1,8 +1,19 @@
+  function isCardCcBccEnabled() {
+    if (typeof window !== 'undefined' && typeof window.isCcBccFeatureEnabled === 'function') {
+      return window.isCcBccFeatureEnabled('enableCardCcBcc');
+    }
+    const srvVal = typeof state !== 'undefined' ? state?.serverState?.systemConfig?.features?.enableCardCcBcc : undefined;
+    if (srvVal !== undefined) return srvVal !== false;
+    const dbVal = typeof db !== 'undefined' ? db?.systemConfig?.features?.enableCardCcBcc : undefined;
+    if (dbVal !== undefined) return dbVal !== false;
+    return true;
+  }
+
   function openCardForm(recipient=null) {
     const u = currentUser(); if (!u) return;
     const targetId = recipient || (db.people.find(p => p.id !== u.id)?.id);
     const recPerson = person(targetId);
-    state.formContext = { recipient: targetId };
+    state.formContext = { recipient: targetId, cc: [], bcc: [], ccBccOpen: false };
     cardDesignState.currentKind = 'thanks';
     cardDesignState.mode = cardDesignState.mode || 'template';
     cardDesignState.recipientName = recPerson ? recPerson.name : '';
@@ -23,6 +34,19 @@
     const recName = tx(recPerson ? recPerson.name : tr('Kỹ sư đồng nghiệp', 'Fellow Engineer'));
     const recDept = tx(recPerson ? recPerson.department : tr('Phân xưởng sản xuất', 'Production Plant'));
     const cardMsg = tr('Cảm ơn sự đóng góp bền bỉ và những sáng kiến Kaizen quý báu của bạn trong việc nâng tầm chất lượng mẻ cà phê sấy thăng hoa!', 'Thank you for your steady dedication and valuable Kaizen ideas elevating our freeze-dried coffee batches!');
+    const ccBccEnabled = isCardCcBccEnabled();
+    const draftCc = Array.isArray(state.formContext?.cc) ? state.formContext.cc : [];
+    const draftBcc = Array.isArray(state.formContext?.bcc) ? state.formContext.bcc : [];
+    const ccBccOpen = Boolean(state.formContext?.ccBccOpen);
+    const ccBccTotal = draftCc.length + draftBcc.length;
+    const cardCcBccToggle = (ccBccEnabled && typeof window.renderCcBccTrayToggle === 'function')
+      ? window.renderCcBccTrayToggle({ idPrefix: 'card-ccbcc', trayId: 'card-ccbcc-tray', count: ccBccTotal, expanded: ccBccOpen })
+      : '';
+    const cardCcBccTray = (ccBccEnabled && typeof window.renderCcBccPicker === 'function')
+      ? `<div id="card-ccbcc-tray" class="cc-bcc-inline-tray" data-cc-bcc-tray${ccBccOpen ? '' : ' hidden'}>
+          ${window.renderCcBccPicker({ context: 'cards', idPrefix: 'card-ccbcc', compact: true, allowBcc: true, cc: draftCc, bcc: draftBcc, excludeIds: [u.id, recipient].filter(Boolean) })}
+        </div>`
+      : '';
     if (typeof isMobileShell === 'function' && isMobileShell() && !state.mobileFullStudio) {
       return `
         <div class="m-page m-has-sticky-footer">
@@ -42,6 +66,7 @@
                   <option value="public" ${state.formContext?.visibility === 'public' ? 'selected' : ''}>🌐 ${tr('Tường công khai (chờ duyệt)', 'Public Wall (pending approval)')}</option>
                 </select>
               </div>
+              ${ccBccEnabled ? `<div class="stack gap8">${cardCcBccToggle}${cardCcBccTray}</div>` : ''}
               <div class="field">
                 <label>${tr('Giá trị cốt lõi', 'Core Value')}</label>
                 <div class="row gap8 wrap">
@@ -74,7 +99,7 @@
     }
 
     return `
-      <div class="studio-page-layout" style="display:flex; flex-direction:column; width:100%; height:100%; flex:1 1 0%; min-height:0; overflow:hidden; gap:8px;">
+      <div class="studio-page-layout${ccBccEnabled && ccBccOpen ? ' has-cc-bcc-open' : ''}" style="display:flex; flex-direction:column; width:100%; height:100%; flex:1 1 0%; min-height:0; overflow:hidden; gap:8px;">
         <!-- TOP STUDIO COMMAND BAR -->
         <form id="card-form" data-editor-mode="${editorMode}" novalidate style="margin:0; display:flex; flex-direction:column; flex:1 1 0%; height:100%; min-height:0; overflow:hidden; gap:8px;">
           <div class="studio-header-card">
@@ -117,11 +142,15 @@
                 </select>
               </div>
 
+              ${cardCcBccToggle}
+
               <button type="submit" class="btn primary studio-send">
                 ${icon('send','sm')} ${tr('Gửi Thiệp Tri Ân', 'Send Card')}
               </button>
             </div>
           </div>
+
+          ${cardCcBccTray}
 
           <!-- FULL-WIDTH CANVA CANVAS FRAME -->
           <div id="canva-editor-frame-container" style="flex:1 1 0%; height:100%; min-height:0; width:100%; border-radius:10px; overflow:hidden; border:1px solid var(--line); box-shadow:0 4px 16px rgba(0,0,0,0.06); background:#f8f9fb; position:relative;">
@@ -267,6 +296,10 @@
     }
 
     const isPublicPending = visibility === 'public';
+    const ccBccEnabled = isCardCcBccEnabled();
+    const pickedCcBcc = (ccBccEnabled && typeof window.readCcBccFromForm === 'function')
+      ? window.readCcBccFromForm(form, { excludeIds: [u.id, recipient] })
+      : { cc: [], bcc: [] };
     const c = {
       id: uid('C'),
       sender: u.id,
@@ -280,7 +313,10 @@
       opened: [],
       hearts: [],
       claps: [],
-      moderator: null
+      moderator: null,
+      cc: pickedCcBcc.cc,
+      bcc: pickedCcBcc.bcc,
+      ccBccId: null
     };
 
     const notificationsBefore = db.notifications.slice();
@@ -298,6 +334,25 @@
       formError(form, state.kiosk ? tr('Không thể gửi thiệp ở chế độ thiết bị dùng chung.', 'Cannot send card in shared terminal mode.') : tr('Không thể lưu thiệp. Vui lòng thử lại sau khi kiểm tra bộ nhớ trình duyệt.', 'Could not save card. Check browser storage and try again.'));
       return;
     }
+    if (ccBccEnabled && typeof window.submitCcBccItem === 'function') {
+      const srvCard = await window.submitCcBccItem('cards', {
+        recipient,
+        visibility,
+        message: design.message,
+        cc: pickedCcBcc.cc,
+        bcc: pickedCcBcc.bcc
+      });
+      if (srvCard?.id) {
+        const oldCardId = c.id;
+        c.id = srvCard.id;
+        c.ccBccId = srvCard.id;
+        (db.notifications || []).forEach(nt => {
+          if (nt && nt.ref === oldCardId && nt.route === 'recognition') nt.ref = srvCard.id;
+        });
+        persist();
+      }
+    }
+    state.formContext = { recipient, visibility, cc: [], bcc: [], ccBccOpen: false };
     state.recognitionTab = 'sent';
     go('recognition');
     renderHeader();

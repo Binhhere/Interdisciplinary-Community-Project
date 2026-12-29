@@ -12,11 +12,60 @@ function newsInternalReviewMarkup({ signedBy, signedRole }) {
   </p>` : '';
 }
 
+function resolveServerCcBccNewsArticle(id) {
+  if (!id || typeof window === 'undefined' || typeof window.getCachedCcBccItems !== 'function') return null;
+  const list = window.getCachedCcBccItems('news');
+  const srv = list.find(item => item && item.id === id);
+  if (!srv) return null;
+  const dateStr = String(srv.createdAt || ENV.businessDate).slice(0, 10);
+  const msg = String(srv.message || '').trim();
+  return {
+    id: srv.id,
+    ccBccId: srv.id,
+    title: srv.title || tr('Bản tin nội bộ', 'Internal News'),
+    lead: msg,
+    summary: msg,
+    body1: msg ? [msg] : [],
+    body2: [],
+    body: msg ? [msg] : [],
+    category: tr('Bản tin nội bộ', 'Internal News'),
+    kicker: tr('BẢN TIN', 'NEWS'),
+    dept: srv.dept || 'ALL',
+    audience: srv.dept || 'ALL',
+    author: srv.sender,
+    status: 'published',
+    published: dateStr,
+    effective: ENV.businessDate,
+    expires: '2099-12-31',
+    readBy: [],
+    reactionsMap: { heart: [], wow: [], smile: [], sad: [], coffee: [], clap: [] },
+    cc: Array.isArray(srv.cc) ? srv.cc : [],
+    ...(Object.hasOwn(srv, 'bcc') ? { bcc: srv.bcc } : {}),
+    viewerIsBcc: srv.viewerIsBcc === true,
+    _fromServerCcBcc: true
+  };
+}
+
 function renderNewsDetailPage(id) {
-    const n = (db.news || []).find(item => item.id === id);
     const u = currentUser();
+    const n = (db.news || []).find(item => item.id === id || item.ccBccId === id) || resolveServerCcBccNewsArticle(id);
+    if (typeof window !== 'undefined' && typeof window.fetchCcBccItems === 'function' && window.needsCcBccFetch?.('news')) {
+      window.fetchCcBccItems('news', {
+        rerenderRoutes: ['news-article'],
+        shouldRerender: n
+          ? (nextList, prevList) => {
+              const prevMatch = window.findServerCcBccMatch?.('news', n, prevList) || null;
+              const nextMatch = window.findServerCcBccMatch?.('news', n, nextList) || null;
+              return JSON.stringify(prevMatch) !== JSON.stringify(nextMatch);
+            }
+          : null
+      });
+    }
     const loading = !n && sharedArticleLoading(id);
     if (loading) return loading;
+    if (!n && typeof window !== 'undefined' && window.isCcBccLoading?.('news')) {
+      return `<div class="news-article-page-wrap"><div class="panel panel-pad" data-cc-bcc-loading="true"><p class="muted m0">${esc(S.common.loading)}</p></div></div>`;
+    }
     if (!n) {
       toast(S.common.notFound, true);
       go('news');
@@ -64,6 +113,9 @@ function renderNewsDetailPage(id) {
     const dispKicker = tx(n.kicker || categoryName || tr('BẢN TIN', 'NEWS'));
     const dispLead = tx(n.lead || n.excerpt || '');
     const dispPull = tx(n.pull || n.quote || '');
+    const ccBccMetaHtml = typeof window !== 'undefined' && typeof window.renderCcBccMeta === 'function'
+      ? window.renderCcBccMeta(n, u, { kind: 'news' })
+      : '';
 
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return `
@@ -90,6 +142,7 @@ function renderNewsDetailPage(id) {
               <p class="small muted m0">${esc(personName(n.author) || tx(n.author) || tr('Ban Giám đốc', 'Executive Board'))} · ${dateLabel(detailDate)} · ${tr('Hạn', 'Exp')} ${dateLabel(n.expires)}</p>
               ${categoryName ? `<p class="news-story-category">${esc(categoryName)}</p>` : ''}
               ${readCountText ? `<p class="small muted m0">${esc(readCountText)}</p>` : ''}
+              ${ccBccMetaHtml}
             </div>
             ${heroImg ? `<figure class="news-editor-inline-photo">
               <img src="${esc(heroImg)}" alt="" onerror="this.onerror=null;this.src='ild.png';">
@@ -192,6 +245,7 @@ function renderNewsDetailPage(id) {
               <span><span class="meta-label">${tr('Trạng thái:', 'Status:')}</span> <strong class="news-article-read-state" data-is-read="${isRead}">${isRead ? tr('Đã đọc', 'Read') : tr('Chưa đọc', 'Unread')}</strong></span>
             </div>
           </div>
+          ${ccBccMetaHtml ? `<div class="mb16">${ccBccMetaHtml}</div>` : ''}
 
           <!-- Tags -->
           ${tagsList.length > 0 ? `

@@ -45,12 +45,88 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
       (card.status || 'approved') === 'approved' && person(card.sender)?.department === department
     ).length);
   }
-  function recognitionList(tab) {
+  function isCardCcOrBccParticipant(c, u) {
+    if (!c || !u || c.secret) return false;
+    if (Array.isArray(c.cc) && c.cc.includes(u.id)) return true;
+    return c.viewerIsBcc === true;
+  }
+
+  function synthesizeServerRecognitionCard(srv) {
+    const dateStr = String(srv.createdAt || ENV.businessDate).slice(0, 10);
+    const msg = String(srv.message || '');
+    return {
+      id: srv.id,
+      ccBccId: srv.id,
+      sender: srv.sender,
+      recipient: srv.recipient,
+      value: 0,
+      visibility: srv.visibility === 'public' ? 'public' : 'private',
+      status: 'approved',
+      message: msg,
+      design: {
+        mode: 'template',
+        templateId: 'crema-gold',
+        recipientName: personName(srv.recipient),
+        wishMessage: msg,
+        message: msg,
+        senderName: personName(srv.sender),
+        date: dateStr
+      },
+      date: dateStr,
+      opened: srv.recipient ? [srv.recipient] : [],
+      hearts: [],
+      claps: [],
+      moderator: null,
+      cc: Array.isArray(srv.cc) ? srv.cc : [],
+      ...(Object.hasOwn(srv, 'bcc') ? { bcc: srv.bcc } : {}),
+      viewerIsBcc: srv.viewerIsBcc === true,
+      _fromServerCcBcc: true
+    };
+  }
+
+  function allVisibleRecognitionCards(u = currentUser()) {
+    if (!u) return [];
+    const serverItems = typeof window !== 'undefined' && typeof window.getCachedCcBccItems === 'function'
+      ? window.getCachedCcBccItems('cards')
+      : [];
+    const matchedServerIds = new Set();
+    const isReviewer = typeof window !== 'undefined' && typeof window.isCcBccReviewer === 'function' && window.isCcBccReviewer(u);
+
+    const localProjected = visibleCards(u).map(c => {
+      if (typeof window === 'undefined' || typeof window.projectCcBccForViewer !== 'function') return c;
+      const proj = window.projectCcBccForViewer(c, u, 'cards', serverItems);
+      if (proj.matchedServerItem?.id) matchedServerIds.add(proj.matchedServerItem.id);
+      const copy = { ...c, cc: proj.cc, viewerIsBcc: proj.viewerIsBcc };
+      if (proj.canSeeFullBcc && Array.isArray(proj.bcc)) copy.bcc = proj.bcc;
+      else delete copy.bcc;
+      return copy;
+    });
+
+    const serverExtras = [];
+    for (const srv of serverItems) {
+      if (!srv || !srv.id || matchedServerIds.has(srv.id)) continue;
+      if (localProjected.some(c => c.id === srv.id || c.ccBccId === srv.id)) continue;
+      const synth = synthesizeServerRecognitionCard(srv);
+      if (canReadCard(synth, u) || isReviewer) {
+        serverExtras.push(synth);
+      }
+    }
+
+    return [...serverExtras, ...localProjected];
+  }
+
+  function recognitionList(tab, cards = null) {
     const u = currentUser();
-    return visibleCards().filter(c => {
+    const pool = Array.isArray(cards) ? cards : allVisibleRecognitionCards(u);
+    const isReviewer = typeof window !== 'undefined' && typeof window.isCcBccReviewer === 'function' && window.isCcBccReviewer(u);
+    return pool.filter(c => {
       const st = c.status || 'approved';
       if (tab === 'wall') return c.visibility === 'public' && st === 'approved';
-      if (tab === 'mine') return c.recipient === u.id && (c.visibility === 'private' || st === 'approved');
+      if (tab === 'mine') {
+        const readableStage = c.visibility === 'private' || st === 'approved';
+        if (!readableStage) return false;
+        return c.recipient === u.id || isCardCcOrBccParticipant(c, u) || (c._fromServerCcBcc && isReviewer && c.sender !== u.id);
+      }
       if (tab === 'pending') return moderator(u) && c.visibility === 'public' && st === 'pending';
       return c.sender === u.id;
     });
@@ -77,15 +153,19 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
   }
   function renderRecognition() {
     const u = currentUser();
+    if (typeof window !== 'undefined' && typeof window.fetchCcBccItems === 'function' && window.needsCcBccFetch?.('cards')) {
+      window.fetchCcBccItems('cards', { rerenderRoutes: ['recognition'] });
+    }
     const canMod = moderator(u);
     const allowedTabs = canMod ? ['wall', 'mine', 'sent', 'pending'] : ['wall', 'mine', 'sent'];
     if (!allowedTabs.includes(state.recognitionTab)) state.recognitionTab = 'wall';
     const count = recognitionDepartmentBeans(u.department);
-    const list = recognitionList(state.recognitionTab);
-    const countWall = db.cards.filter(c => c.visibility === 'public' && (c.status || 'approved') === 'approved').length;
-    const countMine = db.cards.filter(c => c.recipient === u.id && (c.visibility === 'private' || (c.status || 'approved') === 'approved')).length;
-    const countSent = db.cards.filter(c => c.sender === u.id).length;
-    const countPending = canMod ? db.cards.filter(c => c.visibility === 'public' && c.status === 'pending').length : 0;
+    const pool = allVisibleRecognitionCards(u);
+    const list = recognitionList(state.recognitionTab, pool);
+    const countWall = recognitionList('wall', pool).length;
+    const countMine = recognitionList('mine', pool).length;
+    const countSent = recognitionList('sent', pool).length;
+    const countPending = canMod ? recognitionList('pending', pool).length : 0;
 
     const leadActions = isLeadOrHead(u)
       ? `<div class="wall-lead-actions">${btn(tr('Báo cáo', 'Report'),'recognition-report','chart')}${btn(tr('Xuất CSV', 'Export CSV'),'export-recognition-csv','download')}</div>`
@@ -156,6 +236,9 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
       ['hearts', 'heart', S.recognition.heart],
       ['claps', 'clap', S.recognition.clap]
     ];
+    const ccBccMetaHtml = typeof window !== 'undefined' && typeof window.renderCcBccMeta === 'function'
+      ? window.renderCcBccMeta(c, u, { kind: 'cards', compact: true })
+      : '';
 
     return `<article id="card-${c.id}" class="thank-card ${frost ? 'frosted' : ''}" data-card="${c.id}" data-value="${Number(c.value)}">
       <div class="frost-content" ${frost ? 'aria-hidden="true" inert' : ''}>
@@ -170,6 +253,7 @@ function jarMarkup(count) {const beans=Math.min(40,count);return `<svg viewBox="
         <div class="wall-note-art">
           ${renderCardArtwork(c.design, c.message, recipient, sender, c.value)}
         </div>
+        ${ccBccMetaHtml}
         <footer class="wall-note-footer">
           <div class="wall-note-sender">
             ${avatar(c.sender, 'sm')}

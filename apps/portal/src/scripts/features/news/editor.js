@@ -1,6 +1,17 @@
 // === NEWS COMPOSER: MEDIA, FIELD VALIDATION AND SUBMISSION ===
   const NEWS_IMAGE_MAX_FILE = 8 * 1024 * 1024;
 
+  function isNewsCcBccEnabled() {
+    if (typeof window !== 'undefined' && typeof window.isCcBccFeatureEnabled === 'function') {
+      return window.isCcBccFeatureEnabled('enableNewsCcBcc');
+    }
+    const srvVal = typeof state !== 'undefined' ? state?.serverState?.systemConfig?.features?.enableNewsCcBcc : undefined;
+    if (srvVal !== undefined) return srvVal !== false;
+    const dbVal = typeof db !== 'undefined' ? db?.systemConfig?.features?.enableNewsCcBcc : undefined;
+    if (dbVal !== undefined) return dbVal !== false;
+    return true;
+  }
+
   function newsCategoryOptionsForCompose(old, categories) {
     const selected = articleCategoryId(old);
     const items = categories.filter(c => !c.archived || c.id === selected);
@@ -285,6 +296,18 @@
             </div>
           </div>
         </section>
+        ${isNewsCcBccEnabled() && typeof window.renderCcBccPicker === 'function' ? `
+          <section id="news-cc-bcc-section" class="news-editor-cc-bcc" aria-label="${esc(tr('Đồng nhận CC / BCC', 'CC / BCC recipients'))}">
+            ${window.renderCcBccPicker({
+              context: 'news',
+              idPrefix: 'news-ccbcc',
+              allowBcc: true,
+              cc: Array.isArray(old?.cc) ? old.cc : [],
+              bcc: Array.isArray(old?.bcc) ? old.bcc : [],
+              excludeIds: [u.id]
+            })}
+          </section>
+        ` : ''}
         <details class="news-editor-section news-editor-options">
           <summary>${tr('Thời hạn và tùy chọn khác', 'Dates and options')}</summary>
           <div class="news-editor-option-fields">
@@ -362,7 +385,9 @@
       // Programmatic changes on hidden inputs also change defaultValue.
       return field.hasAttribute('data-news-editor-image')
         ? field.value !== field.dataset.originalImage
-        : field.value !== field.defaultValue;
+        : field.hasAttribute('data-cc-bcc-input')
+          ? field.value !== (field.dataset.originalCcBcc ?? '')
+          : field.value !== field.defaultValue;
     });
     const label = changed ? tr('Có thay đổi chưa lưu', 'Unsaved changes') : tr('Chưa có thay đổi', 'No changes yet');
     if (status.textContent !== label) status.textContent = label;
@@ -519,6 +544,10 @@
 
     const nextNum = Math.max(0, ...(db.news || []).map(x => Number(/^N(\d{1,8})$/.exec(String(x.id))?.[1]) || 0)) + 1;
     const targetId = old ? old.id : ('N' + nextNum);
+    const ccBccEnabled = isNewsCcBccEnabled();
+    const pickedCcBcc = (ccBccEnabled && typeof window.readCcBccFromForm === 'function')
+      ? window.readCcBccFromForm(form, { excludeIds: [u.id] })
+      : { cc: [], bcc: [] };
 
     const fields = {
       id: targetId,
@@ -560,7 +589,10 @@
       rejectedBy: null,
       readBy: old?.readBy || [],
       reactionsMap: old?.reactionsMap || { heart: [], wow: [], smile: [], sad: [], coffee: [], clap: [] },
-      reactions: old?.reactions || [[], [], [], []]
+      reactions: old?.reactions || [[], [], [], []],
+      cc: pickedCcBcc.cc,
+      bcc: pickedCcBcc.bcc,
+      ccBccId: old?.ccBccId || null
     };
 
     const send = beginSendFeedback(form);
@@ -572,6 +604,15 @@
           ...(old ? { articleId: old.id, expectedRevision: Number(form.dataset.revision) } : {}),
           article: fields
         });
+        if (result?.id && ccBccEnabled && (pickedCcBcc.cc.length || pickedCcBcc.bcc.length) && typeof window.submitCcBccItem === 'function') {
+          await window.submitCcBccItem('news', {
+            title,
+            message: lead || body1Text.slice(0, 400),
+            visibility: 'public',
+            cc: pickedCcBcc.cc,
+            bcc: pickedCcBcc.bcc
+          });
+        }
         if (result?.id && await send.success()) {
           toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
           go('news-article', result.id);
@@ -598,9 +639,35 @@
       send.release();
       return formError(form, tr('Không lưu được bản tin trên trình duyệt.', 'Could not save this post in the browser.'));
     }
+
+    let finalTargetId = targetId;
+    if (ccBccEnabled && typeof window.submitCcBccItem === 'function') {
+      const srvNewsCc = await window.submitCcBccItem('news', {
+        title,
+        message: lead || body1Text.slice(0, 400),
+        visibility: 'public',
+        cc: pickedCcBcc.cc,
+        bcc: pickedCcBcc.bcc
+      });
+      if (srvNewsCc?.id) {
+        const savedArticle = (db.news || []).find(item => item.id === targetId);
+        if (savedArticle) {
+          savedArticle.ccBccId = srvNewsCc.id;
+          if (!old) {
+            savedArticle.id = srvNewsCc.id;
+            finalTargetId = srvNewsCc.id;
+            (db.notifications || []).forEach(nt => {
+              if (nt && nt.ref === targetId && nt.route === 'news-article') nt.ref = srvNewsCc.id;
+            });
+          }
+          persist();
+        }
+      }
+    }
+
     if (await send.success()) {
       toast(tr('Đã gửi duyệt.', 'Submitted for approval.'));
-      go('news-article', targetId);
+      go('news-article', finalTargetId);
     }
     send.release();
   }

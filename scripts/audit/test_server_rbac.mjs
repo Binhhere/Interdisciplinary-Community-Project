@@ -548,4 +548,377 @@ describe("iLD Portal Server RBAC, Privacy & Dual-Control Invariants", () => {
     const leakedServer = await api("/server/portal-store.server.mjs");
     assert.equal(leakedServer.status, 404, "Direct static access to server/ folder must return 404");
   });
+
+  test("(h) PATCH /api/portal/tickets/:id lifecycle state machine, HR RBAC & illegal transitions", async () => {
+    const created = await api("/api/portal/tickets", {
+      method: "POST",
+      cookie: cookies["ILD-001"],
+      body: {
+        title: "Kiểm tra đồng bộ vòng đời phiếu W2",
+        body: "Đề nghị HR kiểm tra chi tiết phụ cấp chuyên cần tháng 11.",
+        ticketType: "request",
+        serviceType: "payroll",
+        anonymous: false,
+      },
+    });
+    assert.equal(created.status, 201, `Create ticket failed: ${created.status} ${created.rawText}`);
+    const tId = created.data.id;
+    const tCode = created.data.code;
+    assert.equal(created.data.status, "new");
+
+    // Non-HR users (owner ILD-001 and IT Admin ILD-008) cannot mutate workflow fields
+    for (const nonHr of ["ILD-001", "ILD-008"]) {
+      for (const payload of [
+        { assignee: "ILD-002" },
+        { status: "assigned" },
+        { slaPaused: true, pauseReason: "Test" },
+        { primaryDept: "TECH" },
+        { closeRequested: true, requestClose: true },
+      ]) {
+        const denied = await api(`/api/portal/tickets/${tId}`, {
+          method: "PATCH",
+          cookie: cookies[nonHr],
+          body: payload,
+        });
+        assert.equal(
+          denied.status,
+          403,
+          `${nonHr} must get 403 on PATCH ${JSON.stringify(payload)}, got ${denied.status}: ${denied.rawText}`
+        );
+        assert.equal(denied.data?.code, "FORBIDDEN");
+      }
+    }
+
+    // Illegal jumps from 'new'
+    for (const illegalStatus of ["waiting", "done"]) {
+      const badJump = await api(`/api/portal/tickets/${tId}`, {
+        method: "PATCH",
+        cookie: cookies["ILD-002"],
+        body: { status: illegalStatus },
+      });
+      assert.equal(
+        badJump.status,
+        409,
+        `Illegal jump new -> ${illegalStatus} must return 409, got ${badJump.status}: ${badJump.rawText}`
+      );
+      assert.equal(badJump.data?.code, "INVALID_TRANSITION");
+    }
+
+    // Legal transition: new -> assigned + assign
+    const stepAssigned = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { assignee: "ILD-002", status: "assigned" },
+    });
+    assert.equal(stepAssigned.status, 200, `new -> assigned failed: ${stepAssigned.status} ${stepAssigned.rawText}`);
+    assert.equal(stepAssigned.data.status, "assigned");
+    assert.equal(stepAssigned.data.assignee, "ILD-002");
+
+    // Legal transition: assigned -> progress + primaryDept + routingNote
+    const stepProgress = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { status: "progress", primaryDept: "TECH", routingNote: "Phối hợp đối chiếu dữ liệu" },
+    });
+    assert.equal(stepProgress.status, 200, `assigned -> progress failed: ${stepProgress.status} ${stepProgress.rawText}`);
+    assert.equal(stepProgress.data.status, "progress");
+    assert.equal(stepProgress.data.primaryDept, "TECH");
+
+    // Legal transition: progress -> waiting + slaPaused
+    const stepWaiting = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { status: "waiting", slaPaused: true, pauseReason: "Chờ kỹ sư bổ sung bảng công" },
+    });
+    assert.equal(stepWaiting.status, 200, `progress -> waiting failed: ${stepWaiting.status} ${stepWaiting.rawText}`);
+    assert.equal(stepWaiting.data.status, "waiting");
+    assert.equal(stepWaiting.data.slaPaused, true);
+
+    // Legal transition: waiting -> progress + resume SLA
+    const stepResumed = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { status: "progress", slaPaused: false },
+    });
+    assert.equal(stepResumed.status, 200, `waiting -> progress failed: ${stepResumed.status} ${stepResumed.rawText}`);
+    assert.equal(stepResumed.data.status, "progress");
+    assert.equal(stepResumed.data.slaPaused, false);
+
+    // Closure request without prematurely setting status='done'
+    const stepCloseReq = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { requestClose: true, closeRequested: true },
+    });
+    assert.equal(stepCloseReq.status, 200, `closeRequested failed: ${stepCloseReq.status} ${stepCloseReq.rawText}`);
+    assert.equal(stepCloseReq.data.closeRequested, true);
+    assert.notEqual(stepCloseReq.data.status, "done", "requestClose must not prematurely mark ticket done");
+
+    // Legal transition: progress -> done
+    const stepDone = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { status: "done" },
+    });
+    assert.equal(stepDone.status, 200, `progress -> done failed: ${stepDone.status} ${stepDone.rawText}`);
+    assert.equal(stepDone.data.status, "done");
+
+    // Any workflow mutation after 'done' must return 409 INVALID_TRANSITION
+    for (const afterDonePayload of [
+      { status: "progress" },
+      { assignee: "ILD-003" },
+      { slaPaused: true },
+      { primaryDept: "HR" },
+    ]) {
+      const blocked = await api(`/api/portal/tickets/${tId}`, {
+        method: "PATCH",
+        cookie: cookies["ILD-002"],
+        body: afterDonePayload,
+      });
+      assert.equal(
+        blocked.status,
+        409,
+        `Mutation after done (${JSON.stringify(afterDonePayload)}) must return 409, got ${blocked.status}: ${blocked.rawText}`
+      );
+      assert.equal(blocked.data?.code, "INVALID_TRANSITION");
+    }
+
+    // Verify audit entries exist for named ticket
+    const auditRes = await api("/api/portal/admin/audit", { cookie: cookies["ILD-003"] });
+    assert.equal(auditRes.status, 200);
+    const logs = asArray(auditRes.data, ["auditLogs", "logs", "items"]);
+    assert.ok(
+      logs.some((e) => e.action === "TICKET_UPDATED" && (e.target === tCode || e.target === tId)),
+      `Audit log must record TICKET_UPDATED for ${tCode}`
+    );
+    assert.ok(
+      logs.some((e) => e.action === "TICKET_CLOSED" && (e.target === tCode || e.target === tId)),
+      `Audit log must record TICKET_CLOSED for ${tCode}`
+    );
+  });
+
+  test("(i) PATCH /api/portal/tickets/:id owner-only CSAT 1..5 rating & validation", async () => {
+    const created = await api("/api/portal/tickets", {
+      method: "POST",
+      cookie: cookies["ILD-001"],
+      body: {
+        title: "Kiểm thử đánh giá CSAT chỉ dành cho chủ phiếu",
+        body: "Xác nhận chỉ người tạo phiếu mới được đánh giá 1 đến 5 sao.",
+        ticketType: "request",
+        serviceType: "document",
+        anonymous: false,
+      },
+    });
+    assert.equal(created.status, 201);
+    const tId = created.data.id;
+    const tCode = created.data.code;
+
+    // Close ticket via HR Handler
+    const assigned = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { assignee: "ILD-002", status: "assigned" },
+    });
+    assert.equal(assigned.status, 200);
+    const closed = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { status: "done" },
+    });
+    assert.equal(closed.status, 200);
+
+    // HR Handler, HR Manager, General Director, and unrelated engineer CANNOT rate -> 403 FORBIDDEN
+    for (const nonOwner of ["ILD-002", "ILD-003", "ILD-004", "ILD-007"]) {
+      const hrRate = await api(`/api/portal/tickets/${tId}`, {
+        method: "PATCH",
+        cookie: cookies[nonOwner],
+        body: { rating: 5 },
+      });
+      assert.equal(
+        hrRate.status,
+        403,
+        `${nonOwner} attempting CSAT rating must return 403, got ${hrRate.status}: ${hrRate.rawText}`
+      );
+      assert.equal(hrRate.data?.code, "FORBIDDEN");
+    }
+
+    // Out-of-range or non-integer ratings by owner -> 400 INVALID_RATING
+    for (const badRating of [0, 6, -1, 3.5, "five"]) {
+      const invalid = await api(`/api/portal/tickets/${tId}`, {
+        method: "PATCH",
+        cookie: cookies["ILD-001"],
+        body: { rating: badRating },
+      });
+      assert.equal(
+        invalid.status,
+        400,
+        `Out-of-range rating ${JSON.stringify(badRating)} must return 400, got ${invalid.status}: ${invalid.rawText}`
+      );
+      assert.equal(invalid.data?.code, "INVALID_RATING");
+    }
+
+    // Owner valid CSAT 1..5 succeeds & persists
+    const rated = await api(`/api/portal/tickets/${tId}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-001"],
+      body: { rating: 5 },
+    });
+    assert.equal(rated.status, 200, `Owner CSAT rating failed: ${rated.status} ${rated.rawText}`);
+    assert.equal(rated.data.rating, 5);
+
+    const fetched = await api(`/api/portal/tickets/${tId}`, { cookie: cookies["ILD-001"] });
+    assert.equal(fetched.status, 200);
+    assert.equal(fetched.data.rating, 5);
+
+    const auditRes = await api("/api/portal/admin/audit", { cookie: cookies["ILD-003"] });
+    const logs = asArray(auditRes.data, ["auditLogs", "logs", "items"]);
+    assert.ok(
+      logs.some((e) => e.action === "TICKET_RATED" && (e.target === tCode || e.target === tId)),
+      `Audit log must record TICKET_RATED for ${tCode}`
+    );
+  });
+
+  test("(j) Anonymous ticket lookup-code scope, sensitive-role RBAC & audit privacy", async () => {
+    const secretTitle = "ANON_SECRET_TITLE_W2_991";
+    const secretBody = "ANON_SECRET_BODY_W2_991 phản ánh bảo mật cần cô lập danh tính.";
+    const secretReply = "ANON_SECRET_REPLY_W2_991 thông tin bổ sung từ người gửi ẩn danh.";
+
+    const created = await api("/api/portal/tickets", {
+      method: "POST",
+      cookie: cookies["ILD-001"],
+      body: {
+        title: secretTitle,
+        body: secretBody,
+        ticketType: "report",
+        serviceType: "report",
+        anonymous: true,
+      },
+    });
+    assert.equal(created.status, 201, `Anonymous create failed: ${created.status} ${created.rawText}`);
+    const anonId = created.data.id;
+    const anonCode = created.data.code;
+    assert.equal(created.data.anonymous, true);
+    assert.equal(created.data.creator, null);
+    assert.equal(Object.hasOwn(created.data, "lookupOwnerId"), false, "lookupOwnerId must never be exposed");
+
+    // HR Handler (ILD-002, non-sensitive) MUST be forbidden from reading or mutating anonymous ticket
+    const hrHandlerGet = await api(`/api/portal/tickets/${anonCode}`, { cookie: cookies["ILD-002"] });
+    assert.equal(hrHandlerGet.status, 403);
+    const hrHandlerPatch = await api(`/api/portal/tickets/${anonCode}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-002"],
+      body: { status: "progress" },
+    });
+    assert.equal(hrHandlerPatch.status, 403);
+    assert.equal(hrHandlerPatch.data?.code, "FORBIDDEN");
+
+    // Lookup-code caller (ILD-001): read + sender reply allowed
+    const lookupRead = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
+      cookie: cookies["ILD-001"],
+    });
+    assert.equal(lookupRead.status, 200, `Lookup read failed: ${lookupRead.status} ${lookupRead.rawText}`);
+    assert.equal(lookupRead.data.code, anonCode);
+    assert.equal(Object.hasOwn(lookupRead.data, "lookupOwnerId"), false);
+
+    const lookupReply = await api(`/api/portal/tickets/${anonCode}/reply`, {
+      method: "POST",
+      cookie: cookies["ILD-001"],
+      body: { text: secretReply, lookupCode: anonCode },
+    });
+    assert.equal(lookupReply.status, 200, `Lookup reply failed: ${lookupReply.status} ${lookupReply.rawText}`);
+    assert.equal(lookupReply.data.senderId, null, "Anonymous sender reply must not leak senderId");
+
+    // Lookup-code caller MUST get 403 FORBIDDEN on workflow mutations
+    for (const forbiddenPatch of [
+      { assignee: "ILD-004", lookupCode: anonCode },
+      { status: "progress", lookupCode: anonCode },
+      { slaPaused: true, lookupCode: anonCode },
+      { primaryDept: "QA", lookupCode: anonCode },
+      { requestClose: true, closeRequested: true, lookupCode: anonCode },
+    ]) {
+      const denied = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
+        method: "PATCH",
+        cookie: cookies["ILD-001"],
+        body: forbiddenPatch,
+      });
+      assert.equal(
+        denied.status,
+        403,
+        `Lookup-only caller must get 403 on ${JSON.stringify(forbiddenPatch)}, got ${denied.status}: ${denied.rawText}`
+      );
+      assert.equal(denied.data?.code, "FORBIDDEN");
+    }
+
+    // Sensitive role (ILD-003 HR Manager) processes anonymous ticket cleanly
+    const mgrProg = await api(`/api/portal/tickets/${anonCode}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-003"],
+      body: { assignee: "ILD-004", status: "progress", primaryDept: "HR" },
+    });
+    assert.equal(mgrProg.status, 200, `HR Manager progress failed: ${mgrProg.status} ${mgrProg.rawText}`);
+    assert.equal(mgrProg.data.assignee, "ILD-004");
+    assert.equal(mgrProg.data.status, "progress");
+
+    const mgrPause = await api(`/api/portal/tickets/${anonCode}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-003"],
+      body: { status: "waiting", slaPaused: true, pauseReason: "Xác minh nội bộ" },
+    });
+    assert.equal(mgrPause.status, 200);
+    assert.equal(mgrPause.data.slaPaused, true);
+
+    const mgrClose = await api(`/api/portal/tickets/${anonCode}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-003"],
+      body: { status: "done", slaPaused: false },
+    });
+    assert.equal(mgrClose.status, 200);
+    assert.equal(mgrClose.data.status, "done");
+
+    // Sensitive roles (ILD-003, ILD-004) CANNOT submit CSAT rating -> 403 FORBIDDEN
+    for (const reviewer of ["ILD-003", "ILD-004"]) {
+      const staffRate = await api(`/api/portal/tickets/${anonCode}`, {
+        method: "PATCH",
+        cookie: cookies[reviewer],
+        body: { rating: 5 },
+      });
+      assert.equal(staffRate.status, 403, `${reviewer} must get 403 on anonymous CSAT`);
+      assert.equal(staffRate.data?.code, "FORBIDDEN");
+    }
+
+    // Different non-owner engineer (ILD-007) even with lookupCode CANNOT rate when lookupOwnerId is ILD-001
+    const wrongOwnerRate = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-007"],
+      body: { rating: 4, lookupCode: anonCode },
+    });
+    assert.equal(wrongOwnerRate.status, 403, "Non-owner engineer with lookupCode must get 403 on CSAT");
+    assert.equal(wrongOwnerRate.data?.code, "FORBIDDEN");
+
+    // True anonymous owner (ILD-001) WITH lookupCode CAN submit owner CSAT
+    const ownerRate = await api(`/api/portal/tickets/${anonCode}?lookup=${encodeURIComponent(anonCode)}`, {
+      method: "PATCH",
+      cookie: cookies["ILD-001"],
+      body: { rating: 4, lookupCode: anonCode },
+    });
+    assert.equal(ownerRate.status, 200, `Anonymous owner CSAT failed: ${ownerRate.status} ${ownerRate.rawText}`);
+    assert.equal(ownerRate.data.rating, 4);
+
+    // Audit log check: TICKET_UPDATED, TICKET_CLOSED, TICKET_RATED recorded with ZERO anonymous leak
+    const auditRes = await api("/api/portal/admin/audit", { cookie: cookies["ILD-003"] });
+    assert.equal(auditRes.status, 200);
+    const logs = asArray(auditRes.data, ["auditLogs", "logs", "items"]);
+    const anonLogs = logs.filter((e) => e.target === anonCode || e.target === anonId);
+    assert.ok(anonLogs.some((e) => e.action === "TICKET_UPDATED"), "Missing TICKET_UPDATED audit for anonymous ticket");
+    assert.ok(anonLogs.some((e) => e.action === "TICKET_CLOSED"), "Missing TICKET_CLOSED audit for anonymous ticket");
+    const ratedEvent = anonLogs.find((e) => e.action === "TICKET_RATED");
+    assert.ok(ratedEvent, "Missing TICKET_RATED audit for anonymous ticket");
+    assert.equal(ratedEvent.actorId, "ANONYMOUS", "Anonymous TICKET_RATED must mask actorId as ANONYMOUS");
+
+    const serializedAnonLogs = JSON.stringify(anonLogs);
+    assert.ok(!serializedAnonLogs.includes("ILD-001"), "Anonymous ticket audit logs must NEVER leak owner userId");
+    assert.ok(!serializedAnonLogs.includes(secretTitle), "Anonymous ticket audit logs must NEVER leak title");
+    assert.ok(!serializedAnonLogs.includes(secretBody), "Anonymous ticket audit logs must NEVER leak body");
+    assert.ok(!serializedAnonLogs.includes(secretReply), "Anonymous ticket audit logs must NEVER leak reply text");
+  });
 });

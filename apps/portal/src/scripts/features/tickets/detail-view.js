@@ -31,6 +31,8 @@ function openTicketTimelineSheet(id) {
     const activeTab = canSeeInternal && state.ticketDetailTab === 'internal' ? 'internal' : 'public';
     const internalList = visibleInternalNotes(t, u);
     const s = ticketSla(t), sender = isTicketSender(t, u, token), handler = canProcessTicket(t, u), canReply = canMutateTicket(t, u, 'reply', token);
+    const canRateAsOwner = sender && !(t.anonymous && confidential(u)) && !(hrStaff(u) && t.creator !== u.id);
+    const showRatingForm = canRateAsOwner && ((t.pendingClosure && t.status !== 'done') || (t.status === 'done' && !t.csat && !t.autoClosed && typeof isServerBackedTicket === 'function' && isServerBackedTicket(t)));
     const pDept = S.tickets.depts[t.primaryDept] || S.tickets.depts.HR;
     const isReq = (t.ticketType || 'request') === 'request';
     const showPrio = isReq && canViewPriority(u);
@@ -79,7 +81,7 @@ function openTicketTimelineSheet(id) {
         </button>
 
         ${escInfo && escInfo.level >= 2 ? `<div class="m-pad" style="background:var(--st-red-bg);color:var(--st-red-fg);border-bottom:1px solid var(--st-red-bd)"><strong>${esc(escInfo.label)}:</strong> ${esc(escInfo.detail)}</div>` : ''}
-        ${s.frozen ? `<div class="m-pad" style="background:var(--soft);border-bottom:1px solid var(--line)">${icon('snow', 'xs')} <span>${esc(S.tickets.frozen)}</span></div>` : ''}
+        ${s.frozen ? `<div class="m-pad" style="background:var(--soft);border-bottom:1px solid var(--line)">${icon('snow', 'xs')} <span>${esc(S.tickets.frozen)}${t.pauseReason ? ` — ${esc(t.pauseReason)}` : ''}</span></div>` : ''}
 
         <div class="m-section-gap"></div>
         <div class="m-section-head"><h3>${tr('Thông tin xử lý', 'Processing Details')}</h3></div>
@@ -140,8 +142,8 @@ function openTicketTimelineSheet(id) {
               ${state.deptCoordOpen ? renderAssignDeptInline(t) : ''}
               <div class="stack-sm">
                 ${['new', 'assigned'].includes(t.status) ? btn(tr('Bắt đầu xử lý', 'Start processing'), 'ticket-state', 'clock', 'primary w100', `data-id="${t.id}" data-status="progress"`) : ''}
-                ${t.status === 'progress' ? btn(S.tickets.pauseSlaBtn, 'pause-sla', 'snow', 'ghost w100', `data-id="${t.id}"`) : ''}
-                ${t.status === 'waiting' ? btn(S.tickets.resumeSlaBtn, 'resume-sla', 'play', 'ghost w100', `data-id="${t.id}"`) : ''}
+                ${t.status === 'progress' && !t.slaPaused ? btn(S.tickets.pauseSlaBtn, 'pause-sla', 'snow', 'ghost w100', `data-id="${t.id}"`) : ''}
+                ${(t.status === 'waiting' || t.slaPaused) ? btn(S.tickets.resumeSlaBtn, 'resume-sla', 'play', 'ghost w100', `data-id="${t.id}"`) : ''}
                 ${t.status !== 'waiting' && !t.pendingClosure ? btn(S.tickets.completeBtn, 'request-close-ticket', 'checkCircle', 'primary w100', `data-id="${t.id}"`) : ''}
               </div>
             ` : ''}
@@ -152,14 +154,14 @@ function openTicketTimelineSheet(id) {
           <div class="m-section-gap"></div>
           <div class="m-section-head"><h3>${tr('Đánh giá dịch vụ (CSAT)', 'Service Rating (CSAT)')}</h3></div>
           <div class="m-pad" style="background:var(--surface)">
-            ${t.status === 'done' ? `
+            ${t.status === 'done' && !showRatingForm ? `
               ${t.autoClosed && !t.csat ? `<div class="notice">${icon('clock', 'sm')}<span>${esc(S.tickets.closureAutoDoneNotice)}</span></div>` : `
                 <div class="row gap8 items-center">${[1, 2, 3, 4, 5].map(n => `<span class="${n <= (t.csat || 0) ? 'csat-star-filled' : 'csat-star-empty'}">${icon('star', 'md')}</span>`).join('')}<strong>${t.csat ? fmt(S.tickets.star, { n: t.csat }) : S.common.none}</strong></div>
                 ${t.csatComment ? `<p class="small muted mt8">${esc(t.csatComment)}</p>` : ''}
               `}
             ` : `
-              <div class="notice warning mb12">${cw ? esc(fmt(S.tickets.closureAutoNote, { from: dateLabel(cw.requestedAt), deadline: dateLabel(cw.deadline) })) : esc(S.tickets.pendingClose)}</div>
-              ${sender ? `
+              ${t.status !== 'done' ? `<div class="notice warning mb12">${cw ? esc(fmt(S.tickets.closureAutoNote, { from: dateLabel(cw.requestedAt), deadline: dateLabel(cw.deadline) })) : esc(S.tickets.pendingClose)}</div>` : ''}
+              ${showRatingForm ? `
                 <form id="rating-form" data-id="${t.id}" novalidate>
                   <input name="rating" type="hidden" value="0">
                   <div class="stars mb12">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star" data-action="select-rating" data-rating="${n}" aria-label="${fmt(S.tickets.star, { n })}" aria-pressed="false">${icon('star', 'lg')}</button>`).join('')}</div>
@@ -199,10 +201,25 @@ function openTicketTimelineSheet(id) {
     `;
   }
 
-function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id === id);
+function renderTicketDetailPage(id) {
+    const idUpper = String(id || '').trim().toUpperCase();
+    const t = db?.tickets.find(x => x.id === id || x.code === idUpper);
     const u = currentUser();
     const token = state.ticketToken;
     if (!t) {
+      const hasHttpOrigin = typeof hasHttpPortalOrigin === 'function' ? hasHttpPortalOrigin() : (typeof isTicketPortalHttpMode === 'function' && isTicketPortalHttpMode());
+      if (u && id && hasHttpOrigin && typeof hydrateTicketDetailFromServer === 'function') {
+        const key = `${u.id}:${id}:${token ? String(token).trim().toUpperCase() : ''}`;
+        if (typeof ticketSyncState !== 'undefined' && ticketSyncState.failedDetailKey !== key && ticketSyncState.apiAvailable !== false) {
+          hydrateTicketDetailFromServer(id, token);
+          return `
+            <div class="subpage-container">
+              ${backRow(tr('Chi tiết phiếu', 'Ticket Details'), 'tickets')}
+              <div class="panel panel-pad"><p class="muted">${esc(tr('Đang tải thông tin phiếu…', 'Loading ticket details…'))}</p></div>
+            </div>
+          `;
+        }
+      }
       toast(S.common.notFound, true);
       go('tickets');
       return '';
@@ -212,12 +229,13 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
       go('tickets');
       return '';
     }
-    if (state.currentTicket !== id) {
+    if (typeof hydrateTicketDetailIfStale === 'function') hydrateTicketDetailIfStale(t);
+    if (state.currentTicket !== t.id) {
       state.deptCoordOpen = false;
       state.ticketDetailTab = 'public';
-      if (state.justCreatedTicket !== id) state.justCreatedTicket = null;
+      if (state.justCreatedTicket !== t.id) state.justCreatedTicket = null;
     }
-    state.currentTicket = id;
+    state.currentTicket = t.id;
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return renderTicketDetailMobile(t, u, token);
     }
@@ -227,6 +245,8 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
     const activeTab = canSeeInternal && state.ticketDetailTab === 'internal' ? 'internal' : 'public';
     const internalList = visibleInternalNotes(t, u);
     const s = ticketSla(t), sender = isTicketSender(t, u, token), handler = canProcessTicket(t, u), canReply = canMutateTicket(t, u, 'reply', token);
+    const canRateAsOwner = sender && !(t.anonymous && confidential(u)) && !(hrStaff(u) && t.creator !== u.id);
+    const showRatingForm = canRateAsOwner && ((t.pendingClosure && t.status !== 'done') || (t.status === 'done' && !t.csat && !t.autoClosed && typeof isServerBackedTicket === 'function' && isServerBackedTicket(t)));
     const pDept = S.tickets.depts[t.primaryDept] || S.tickets.depts.HR;
     const suppDepts = (t.supportingDepts || []).map(d => S.tickets.depts[d] || d);
     const tType = ['request', 'complaint', 'report'].includes(t.ticketType) ? t.ticketType : 'request';
@@ -333,7 +353,7 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
                 ` : ''}
               </div>
               ${escInfo && escInfo.level >= 2 ? `<div class="notice warning mb12" style="background:var(--st-red-bg);border-color:var(--st-red-bd);color:var(--st-red-fg)"><strong>${esc(escInfo.label)}:</strong> ${esc(escInfo.detail)}</div>` : ''}
-              ${s.frozen ? `<div class="freeze-note mb12">${icon('snow')}<span>${S.tickets.frozen}</span></div>` : ''}
+              ${s.frozen ? `<div class="freeze-note mb12">${icon('snow')}<span>${esc(S.tickets.frozen)}${t.pauseReason ? ` — ${esc(t.pauseReason)}` : ''}</span></div>` : ''}
               ${s.soon && s.remaining > 0 ? `<div class="notice mb12">${esc(fmt(S.tickets.soonMessage, { n: s.remaining }))}</div>` : ''}
               ${s.soon && s.remaining === 0 ? `<div class="notice warning mb12">${S.tickets.dueToday}</div>` : ''}
 
@@ -385,6 +405,12 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
                   <span class="dossier-meta-label">${tr('Cam kết SLA:', 'SLA Commitment:')}</span>
                   <span class="dossier-meta-value small" style="color:var(--${s.hard < 0 ? 'danger' : 'muted'})">${s.hard < 0 ? S.tickets.hardLate : fmt(S.tickets.hardCap, { n: s.hard })}</span>
                 </div>
+                ${canSeeInternal && t.routingNote ? `
+                  <div class="dossier-meta-row">
+                    <span class="dossier-meta-label">${tr('Ghi chú điều phối:', 'Routing Note:')}</span>
+                    <span class="dossier-meta-value small">${esc(t.routingNote)}</span>
+                  </div>
+                ` : ''}
               </div>
               ${visibleHistory.length ? `
                 <div class="audit-history mt12">
@@ -411,7 +437,7 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
                     : `<span class="badge ${cw && cw.remaining <= 1 ? 'st-red' : 'st-amber'}">${cw ? (cw.remaining <= 0 ? tr('Hạn hôm nay', 'Due today') : tr(`Còn ${cw.remaining}/${cw.limit} ngày · ${dateLabel(cw.deadline)}`, `${cw.remaining}/${cw.limit}d left · ${dateLabel(cw.deadline)}`)) : tr('Chờ đánh giá', 'Pending rating')}</span>`
                   }
                 </div>
-                ${t.status === 'done' ? `
+                ${t.status === 'done' && !showRatingForm ? `
                   ${t.autoClosed && !t.csat ? `
                     <div class="notice">${icon('clock', 'sm')}<span>${S.tickets.closureAutoDoneNotice}</span></div>
                   ` : `
@@ -425,8 +451,8 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
                     ${t.csatComment ? `<div class="csat-comment-box">${esc(t.csatComment)}</div>` : ''}
                   `}
                 ` : `
-                  <div class="notice warning mb12">${cw ? esc(fmt(S.tickets.closureAutoNote, { from: dateLabel(cw.requestedAt), deadline: dateLabel(cw.deadline) })) : S.tickets.pendingClose}</div>
-                  ${sender ? `
+                  ${t.status !== 'done' ? `<div class="notice warning mb12">${cw ? esc(fmt(S.tickets.closureAutoNote, { from: dateLabel(cw.requestedAt), deadline: dateLabel(cw.deadline) })) : S.tickets.pendingClose}</div>` : ''}
+                  ${showRatingForm ? `
                     <form id="rating-form" data-id="${t.id}" novalidate>
                       <p class="small muted">${S.tickets.rateHelp}</p>
                       <input name="rating" type="hidden" value="0">
@@ -595,8 +621,8 @@ function renderTicketDetailPage(id) {    const t = db?.tickets.find(x => x.id ==
                   ` : ''}
                   <div class="stack-sm mt14">
                     ${['new', 'assigned'].includes(t.status) ? btn(tr('Bắt đầu xử lý', 'Start processing'), 'ticket-state', 'clock', 'primary', `data-id="${t.id}" data-status="progress"`) : ''}
-                    ${t.status === 'progress' ? btn(S.tickets.pauseSlaBtn, 'pause-sla', 'snow', 'ghost', `data-id="${t.id}"`) : ''}
-                    ${t.status === 'waiting' ? btn(S.tickets.resumeSlaBtn, 'resume-sla', 'play', 'ghost', `data-id="${t.id}"`) : ''}
+                    ${t.status === 'progress' && !t.slaPaused ? btn(S.tickets.pauseSlaBtn, 'pause-sla', 'snow', 'ghost', `data-id="${t.id}"`) : ''}
+                    ${(t.status === 'waiting' || t.slaPaused) ? btn(S.tickets.resumeSlaBtn, 'resume-sla', 'play', 'ghost', `data-id="${t.id}"`) : ''}
                     ${t.status !== 'waiting' && !t.pendingClosure ? btn(S.tickets.completeBtn, 'request-close-ticket', 'checkCircle', 'primary', `data-id="${t.id}"`) : ''}
                   </div>
                 ` : ''}

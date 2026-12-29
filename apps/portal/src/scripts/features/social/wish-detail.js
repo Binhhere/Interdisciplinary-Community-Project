@@ -1,6 +1,15 @@
 function renderWishDetailPage(id) {
     const viewer = currentUser();
-    const w = db.wishes.find(item => item.id === id && canReadBirthdayWish(item, viewer));
+    if (typeof window !== 'undefined' && typeof window.fetchCcBccItems === 'function' && window.needsCcBccFetch?.('wishes')) {
+      window.fetchCcBccItems('wishes', { rerenderRoutes: ['wish'] });
+    }
+    const wishesPool = typeof window !== 'undefined' && typeof window.getMergedBirthdayWishes === 'function'
+      ? window.getMergedBirthdayWishes(viewer)
+      : (db.wishes || []).filter(item => canReadBirthdayWish(item, viewer));
+    const w = wishesPool.find(item => item.id === id || item.ccBccId === id);
+    if (!w && typeof window !== 'undefined' && window.isCcBccLoading?.('wishes')) {
+      return `<div class="subpage-container">${backRow(tr('Chi tiết lời chúc sinh nhật', 'Birthday Wish Details'), 'birthday')}<div class="panel panel-pad" data-cc-bcc-loading="true"><p class="muted m0">${esc(S.common.loading)}</p></div></div>`;
+    }
     if (!w) {
       toast(S.common.notFound, true);
       go('birthday');
@@ -11,6 +20,9 @@ function renderWishDetailPage(id) {
     const senderText = w.senderHidden ? tr('Đồng nghiệp ẩn danh', 'Anonymous Colleague') : personName(w.sender);
 
     const senderAvatar = avatar(w.senderHidden ? null : w.sender);
+    const ccBccMetaHtml = !isSecret && typeof window !== 'undefined' && typeof window.renderCcBccMeta === 'function'
+      ? window.renderCcBccMeta(w, viewer, { kind: 'wishes' })
+      : '';
 
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return `
@@ -26,6 +38,7 @@ function renderWishDetailPage(id) {
                 ${senderAvatar}
                 <div><strong>${esc(senderText)}</strong><div class="small muted">${tr('gửi tới', 'to')} ${esc(recipientText)}</div></div>
               </div>
+              ${ccBccMetaHtml}
               <div class="message"><p class="m0">${esc(tx(w.message))}</p></div>
               ${w.design ? `<div>${renderCardArtwork(w.design)}</div>` : ''}
             </div>
@@ -48,6 +61,7 @@ function renderWishDetailPage(id) {
               <div class="small muted">${tr('gửi tới', 'to')} ${esc(recipientText)}</div>
             </div>
           </div>
+          ${ccBccMetaHtml ? `<div class="mb16">${ccBccMetaHtml}</div>` : ''}
           <div class="message mb24">
             <p>${esc(tx(w.message))}</p>
           </div>
@@ -91,6 +105,9 @@ function renderWishDetailPage(id) {
     const today = ENV.businessDate;
     const mmdd = today.slice(5);
     const secretPeople = (db.people || []).filter(p => p.birthdayVisibility === 'secret' && (p.birthday || p.birthdate || '').slice(-5) === mmdd);
+    const secretLockedCcBccHtml = typeof window !== 'undefined' && typeof window.renderCcBccPicker === 'function'
+      ? `<div id="birthday-secret-cc-bcc-section">${window.renderCcBccPicker({ context: 'wishes', idPrefix: 'secret-wish-ccbcc', allowBcc: true, disabled: true, compact: true })}</div>`
+      : '';
 
     if (typeof isMobileShell === 'function' && isMobileShell() && !state.mobileFullStudio) {
       return `
@@ -107,6 +124,7 @@ function renderWishDetailPage(id) {
                   ${icon('lock', 'sm')} <strong>${tr('Bạn đồng nghiệp bí mật', 'Secret Colleague')}</strong>
                 </div>
               </div>
+              ${secretLockedCcBccHtml}
               <div class="field">
                 <label for="secret-wish-msg">${tr('Lời chúc *', 'Birthday Message *')}</label>
                 <textarea id="secret-wish-msg" name="designerWish" rows="4" maxlength="500" required>${esc(message)}</textarea>
@@ -140,6 +158,8 @@ function renderWishDetailPage(id) {
                   <span class="badge neutral" style="font-size:11px">${tr('Bảo mật danh tính', 'Identity Protected')}</span>
                 </div>
               </div>
+
+              ${secretLockedCcBccHtml}
 
               ${isMobileCardViewport()
                 ? `<div style="height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#FAF8F6;"><iframe id="ild-canva-iframe" src="./cards/kudos_fast.html?kind=birthday&to=${encodeURIComponent(secretBirthdayRecipient())}&from=${encodeURIComponent(genericSender)}&role=${encodeURIComponent(genericSender)}&msg=${encodeURIComponent(message)}&date=${encodeURIComponent(dateLabel(ENV.businessDate))}&occasion=anniversary" style="width:100%;height:100%;border:none;display:block;" title="${esc(tr('Soạn thiệp nhanh', 'Quick Card'))}"></iframe></div>`

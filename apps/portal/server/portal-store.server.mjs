@@ -31,6 +31,14 @@ export const HR_CHAT_TRANSITIONS = Object.freeze({
   closed: new Set([]),
 });
 
+export const TICKET_TRANSITIONS = Object.freeze({
+  new: new Set(["assigned", "progress"]),
+  assigned: new Set(["progress", "waiting", "done"]),
+  progress: new Set(["waiting", "done"]),
+  waiting: new Set(["progress", "done"]),
+  done: new Set([]),
+});
+
 export const DEFAULT_SYSTEM_CONFIG = Object.freeze({
   features: {
     enableLiveHrChat: true,
@@ -156,6 +164,20 @@ export function createInitialServerState() {
         priority: "normal",
         assignee: "ILD-002",
         primaryDept: "HR",
+        supportingDepts: [],
+        routingNote: "",
+        slaPaused: false,
+        pauseReason: "",
+        pauses: [],
+        closeRequested: false,
+        closureRequestedAt: null,
+        closedAt: null,
+        received: true,
+        receivedAt: "2026-10-30T09:30:00.000Z",
+        receivedBy: "ILD-002",
+        rating: null,
+        ratingComment: "",
+        ratedAt: null,
         cc: [],
         source: "portal",
         createdAt: "2026-10-30T09:15:00.000Z",
@@ -178,6 +200,20 @@ export function createInitialServerState() {
         priority: null,
         assignee: "ILD-003",
         primaryDept: "HR",
+        supportingDepts: [],
+        routingNote: "",
+        slaPaused: false,
+        pauseReason: "",
+        pauses: [],
+        closeRequested: false,
+        closureRequestedAt: null,
+        closedAt: null,
+        received: true,
+        receivedAt: "2026-11-01T14:30:00.000Z",
+        receivedBy: "ILD-003",
+        rating: null,
+        ratingComment: "",
+        ratedAt: null,
         cc: [],
         source: "portal",
         createdAt: "2026-11-01T14:20:00.000Z",
@@ -396,21 +432,48 @@ export function createPortalStore({ dataDir }) {
     };
   }
 
+  function projectTicketOutput(ticket) {
+    const copy = clone(ticket);
+    delete copy.lookupOwnerId;
+    copy.slaPaused = Boolean(copy.slaPaused);
+    copy.pauseReason = typeof copy.pauseReason === "string" ? copy.pauseReason : "";
+    copy.pauses = Array.isArray(copy.pauses) ? copy.pauses : [];
+    copy.closeRequested = Boolean(copy.closeRequested);
+    copy.closureRequestedAt = copy.closureRequestedAt || null;
+    copy.closedAt = copy.closedAt || null;
+    copy.routingNote = typeof copy.routingNote === "string" ? copy.routingNote : "";
+    copy.supportingDepts = Array.isArray(copy.supportingDepts) ? copy.supportingDepts : [];
+    copy.received = copy.received !== undefined ? Boolean(copy.received) : copy.status !== "new";
+    copy.receivedAt = copy.receivedAt || null;
+    copy.receivedBy = copy.receivedBy || null;
+    copy.rating = copy.rating ?? null;
+    copy.ratingComment = typeof copy.ratingComment === "string" ? copy.ratingComment : "";
+    copy.ratedAt = copy.ratedAt || null;
+    copy.cc = copy.anonymous ? [] : (Array.isArray(copy.cc) ? copy.cc : []);
+    copy.messages = Array.isArray(copy.messages) ? copy.messages : [];
+    return copy;
+  }
+
+  function findTicket(state, idOrCode) {
+    const raw = String(idOrCode || "").trim();
+    if (!raw) return null;
+    const upper = raw.toUpperCase();
+    return state.tickets.find((t) => t.id === raw || t.code === upper) || null;
+  }
+
   function projectTicketForSession(ticket, session, lookupCode = null) {
     if (!ticket || !session) return null;
     if (ticket.anonymous) {
       const allowedRole = SENSITIVE_ROLES.has(session.role);
-      const allowedCode = lookupCode && String(lookupCode).trim().toUpperCase() === ticket.code;
+      const allowedCode = Boolean(lookupCode) && String(lookupCode).trim().toUpperCase() === ticket.code;
       if (!allowedRole && !allowedCode) return null;
-      const copy = clone(ticket);
-      delete copy.lookupOwnerId;
-      return copy;
+      return projectTicketOutput(ticket);
     }
     const isOwner = ticket.creator === session.userId;
     const isHr = HR_STAFF_ROLES.has(session.role);
     const isCc = Array.isArray(ticket.cc) && ticket.cc.includes(session.userId);
     if (!isOwner && !isHr && !isCc) return null;
-    return clone(ticket);
+    return projectTicketOutput(ticket);
   }
 
   function sliceHrVisibleMessages(sessionObj) {
@@ -563,7 +626,7 @@ export function createPortalStore({ dataDir }) {
 
     async getTicket(session, ticketIdOrCode, lookupCode = null) {
       const state = await ensureLoaded();
-      const target = state.tickets.find((t) => t.id === ticketIdOrCode || t.code === ticketIdOrCode);
+      const target = findTicket(state, ticketIdOrCode);
       if (!target) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiếu.");
       const projected = projectTicketForSession(target, session, lookupCode);
       if (!projected) throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền truy cập phiếu này.");
@@ -583,6 +646,7 @@ export function createPortalStore({ dataDir }) {
           ? [...new Set(body.cc.map(String).filter((id) => state.users.some((u) => u.id === id && id !== session.userId)))]
           : [];
         const code = nextTicketCode(state);
+        const createdTs = nowIso();
         const ticket = {
           id: makeId("T"),
           code,
@@ -597,10 +661,24 @@ export function createPortalStore({ dataDir }) {
           priority: anonymous ? null : (body?.priority === "high" ? "high" : "normal"),
           assignee: anonymous ? "ILD-003" : null,
           primaryDept: String(body?.primaryDept || "HR"),
+          supportingDepts: [],
+          routingNote: "",
+          slaPaused: false,
+          pauseReason: "",
+          pauses: [],
+          closeRequested: false,
+          closureRequestedAt: null,
+          closedAt: null,
+          received: anonymous,
+          receivedAt: anonymous ? createdTs : null,
+          receivedBy: anonymous ? "ILD-003" : null,
+          rating: null,
+          ratingComment: "",
+          ratedAt: null,
           cc: ccList,
           source: String(body?.source || "portal"),
-          createdAt: nowIso(),
-          updatedAt: nowIso(),
+          createdAt: createdTs,
+          updatedAt: createdTs,
           messages: [],
         };
         state.tickets.unshift(ticket);
@@ -611,9 +689,349 @@ export function createPortalStore({ dataDir }) {
           target: code,
           summary: anonymous ? "Tạo phiếu bảo mật ẩn danh (nội dung được cô lập)." : `Tạo phiếu ${code}`,
         });
-        const out = clone(ticket);
-        delete out.lookupOwnerId;
-        return out;
+        return projectTicketOutput(ticket);
+      });
+    },
+
+    async updateTicket(session, idOrCode, body = {}, lookupCode = null) {
+      const payload = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+      const resolvedLookup = lookupCode || payload.lookup || payload.lookupCode || null;
+      const normLookup = resolvedLookup ? String(resolvedLookup).trim().toUpperCase() : null;
+
+      return runSerialized((state) => {
+        const ticket = findTicket(state, idOrCode);
+        if (!ticket) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiếu.");
+
+        const isSensitive = SENSITIVE_ROLES.has(session.role);
+        const isHrStaff = HR_STAFF_ROLES.has(session.role);
+        const canHandle = ticket.anonymous ? isSensitive : isHrStaff;
+        const hasValidLookup = Boolean(ticket.anonymous && normLookup && normLookup === ticket.code);
+        const isNamedOwner = !ticket.anonymous && ticket.creator === session.userId;
+        const isActingAsHandler = canHandle && (ticket.assignee === session.userId || ticket.creator !== session.userId);
+        const isAnonOwner =
+          ticket.anonymous &&
+          hasValidLookup &&
+          (ticket.lookupOwnerId ? ticket.lookupOwnerId === session.userId : !isSensitive) &&
+          !isActingAsHandler;
+        const isOwner = ticket.anonymous
+          ? isAnonOwner
+          : isNamedOwner && !(isHrStaff && ticket.assignee === session.userId);
+
+        if (!canHandle && !isNamedOwner && !hasValidLookup) {
+          throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền truy cập phiếu này.");
+        }
+
+        const hasAssignee = Object.hasOwn(payload, "assignee") || Object.hasOwn(payload, "assign");
+        const hasStatus = Object.hasOwn(payload, "status") && payload.status !== undefined;
+        const hasCloseRequested = Object.hasOwn(payload, "closeRequested") || Object.hasOwn(payload, "requestClose");
+        const hasSlaPaused = Object.hasOwn(payload, "slaPaused") && payload.slaPaused !== undefined;
+        const hasPauseReason = Object.hasOwn(payload, "pauseReason") && payload.pauseReason !== undefined;
+        const hasPrimaryDept = Object.hasOwn(payload, "primaryDept") && payload.primaryDept !== undefined;
+        const hasSupportingDepts = Object.hasOwn(payload, "supportingDepts") && payload.supportingDepts !== undefined;
+        const hasRoutingNote = Object.hasOwn(payload, "routingNote") && payload.routingNote !== undefined;
+        const hasPriority = Object.hasOwn(payload, "priority") && payload.priority !== undefined;
+        const hasReceived = Object.hasOwn(payload, "received") && payload.received !== undefined;
+        const hasRating = Object.hasOwn(payload, "rating") && payload.rating !== undefined && payload.rating !== null;
+        const hasRatingComment = Object.hasOwn(payload, "ratingComment") || Object.hasOwn(payload, "csatComment");
+
+        const wantsHandlerFields =
+          hasAssignee ||
+          hasStatus ||
+          hasCloseRequested ||
+          hasSlaPaused ||
+          hasPauseReason ||
+          hasPrimaryDept ||
+          hasSupportingDepts ||
+          hasRoutingNote ||
+          hasPriority ||
+          hasReceived;
+
+        // 1. Strict RBAC checks BEFORE state checks and mutations
+        if (wantsHandlerFields && !canHandle) {
+          throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền cập nhật trạng thái hoặc điều phối phiếu này.");
+        }
+        if ((hasRating || hasRatingComment) && !isOwner) {
+          throw new StoreError(403, "FORBIDDEN", "Chỉ người gửi phiếu mới có quyền đánh giá CSAT.");
+        }
+        if (!wantsHandlerFields && !hasRating) {
+          if (ticket.status === "done") {
+            throw new StoreError(409, "INVALID_TRANSITION", "Phiếu đã đóng và khóa vĩnh viễn.");
+          }
+          throw new StoreError(400, "INVALID_INPUT", "Không có trường cập nhật hợp lệ.");
+        }
+
+        // 2. Strict state & value validation BEFORE mutations (atomic on failure)
+        if (ticket.status === "done" && wantsHandlerFields) {
+          throw new StoreError(409, "INVALID_TRANSITION", "Phiếu đã đóng và khóa vĩnh viễn, không thể chỉnh sửa.");
+        }
+
+        let validatedAssignee = undefined;
+        if (hasAssignee) {
+          const rawAssignee = Object.hasOwn(payload, "assignee") ? payload.assignee : payload.assign;
+          if (rawAssignee === null || rawAssignee === "") {
+            validatedAssignee = null;
+          } else {
+            const targetId = String(rawAssignee).trim();
+            const targetUser = state.users.find((u) => u.id === targetId);
+            if (!targetUser) {
+              throw new StoreError(400, "INVALID_ASSIGNEE", "Không tìm thấy nhân sự được phân công.");
+            }
+            if (ticket.anonymous && !SENSITIVE_ROLES.has(targetUser.role)) {
+              throw new StoreError(
+                403,
+                "FORBIDDEN",
+                "Phiếu ẩn danh chỉ được phân công cho Trưởng phòng Nhân sự hoặc Tổng Giám đốc."
+              );
+            }
+            if (!ticket.anonymous && !HR_STAFF_ROLES.has(targetUser.role)) {
+              throw new StoreError(400, "INVALID_ASSIGNEE", "Chỉ có thể phân công cho nhân sự thuộc phòng Nhân sự.");
+            }
+            validatedAssignee = targetUser.id;
+          }
+        }
+
+        let nextStatus = null;
+        if (hasStatus) {
+          nextStatus = String(payload.status).trim();
+          const allowedTargets = TICKET_TRANSITIONS[ticket.status] || new Set();
+          if (!allowedTargets.has(nextStatus)) {
+            throw new StoreError(
+              409,
+              "INVALID_TRANSITION",
+              `Không thể chuyển trạng thái phiếu từ '${ticket.status}' sang '${nextStatus}'.`
+            );
+          }
+        }
+
+        let nextCloseRequested = undefined;
+        if (hasCloseRequested) {
+          const rawClose = Object.hasOwn(payload, "closeRequested") ? payload.closeRequested : payload.requestClose;
+          if (typeof rawClose !== "boolean") {
+            throw new StoreError(400, "INVALID_INPUT", "Trường 'closeRequested' phải là giá trị true hoặc false.");
+          }
+          nextCloseRequested = rawClose;
+        }
+
+        if (hasSlaPaused && typeof payload.slaPaused !== "boolean") {
+          throw new StoreError(400, "INVALID_INPUT", "Trường 'slaPaused' phải là giá trị true hoặc false.");
+        }
+
+        let nextPrimaryDept = undefined;
+        if (hasPrimaryDept) {
+          const deptVal = String(payload.primaryDept).trim().slice(0, 40);
+          if (!deptVal) {
+            throw new StoreError(400, "INVALID_INPUT", "Đơn vị chủ trì không hợp lệ.");
+          }
+          nextPrimaryDept = deptVal;
+        }
+
+        let nextSupportingDepts = undefined;
+        if (hasSupportingDepts) {
+          if (!Array.isArray(payload.supportingDepts)) {
+            throw new StoreError(400, "INVALID_INPUT", "Danh sách đơn vị phối hợp phải là mảng hợp lệ.");
+          }
+          const basePrimary = nextPrimaryDept || ticket.primaryDept || "HR";
+          nextSupportingDepts = [...new Set(payload.supportingDepts.map((d) => String(d || "").trim().slice(0, 40)).filter((d) => d && d !== basePrimary))].slice(0, 10);
+        }
+
+        let nextPriority = undefined;
+        if (hasPriority) {
+          if (ticket.anonymous) {
+            if (payload.priority !== null) {
+              throw new StoreError(400, "INVALID_INPUT", "Phiếu ẩn danh không sử dụng mức ưu tiên.");
+            }
+            nextPriority = null;
+          } else {
+            const pVal = payload.priority === null ? null : String(payload.priority).trim();
+            if (pVal !== null && pVal !== "normal" && pVal !== "high") {
+              throw new StoreError(400, "INVALID_INPUT", "Mức ưu tiên chỉ chấp nhận 'normal' hoặc 'high'.");
+            }
+            nextPriority = pVal;
+          }
+        }
+
+        let ratingVal = null;
+        if (hasRating) {
+          const rawRating = payload.rating;
+          const parsed = typeof rawRating === "boolean" || rawRating === "" ? NaN : Number(rawRating);
+          if (!Number.isInteger(parsed) || parsed < 1 || parsed > 5) {
+            throw new StoreError(400, "INVALID_RATING", "Điểm đánh giá CSAT phải là số nguyên từ 1 đến 5.");
+          }
+          if (ticket.rating !== null && ticket.rating !== undefined) {
+            throw new StoreError(409, "INVALID_TRANSITION", "Phiếu này đã được đánh giá CSAT trước đó.");
+          }
+          const effectiveStatus = nextStatus || ticket.status;
+          const canRateNow =
+            effectiveStatus === "waiting" ||
+            effectiveStatus === "done" ||
+            Boolean(ticket.closeRequested);
+          if (!canRateNow) {
+            throw new StoreError(
+              409,
+              "INVALID_TRANSITION",
+              "Chỉ có thể gửi đánh giá CSAT khi phiếu đang chờ đóng/chờ phản hồi hoặc đã hoàn thành."
+            );
+          }
+          ratingVal = parsed;
+        }
+
+        // 3. Apply validated mutations atomically
+        const changedFields = [];
+        let becameDone = false;
+        let ratedNow = false;
+        ticket.pauses = Array.isArray(ticket.pauses) ? ticket.pauses : [];
+
+        const closeOpenPauses = () => {
+          const today = todayIso();
+          for (const p of ticket.pauses) {
+            if (p && !p.to) p.to = today;
+          }
+        };
+        const ensureOpenPause = () => {
+          if (!ticket.pauses.some((p) => p && !p.to)) {
+            ticket.pauses.push({ from: todayIso(), to: null });
+          }
+        };
+
+        if (hasAssignee) {
+          ticket.assignee = validatedAssignee;
+          changedFields.push("assignee");
+        }
+        if (hasPrimaryDept) {
+          ticket.primaryDept = nextPrimaryDept;
+          changedFields.push("primaryDept");
+        }
+        if (hasSupportingDepts) {
+          ticket.supportingDepts = nextSupportingDepts;
+          changedFields.push("supportingDepts");
+        }
+        if (hasRoutingNote) {
+          ticket.routingNote = String(payload.routingNote || "").trim().slice(0, 1000);
+          changedFields.push("routingNote");
+        }
+        if (hasPriority) {
+          ticket.priority = nextPriority;
+          changedFields.push("priority");
+        }
+        if (hasReceived) {
+          ticket.received = Boolean(payload.received);
+          if (ticket.received) {
+            ticket.receivedAt = ticket.receivedAt || nowIso();
+            ticket.receivedBy = ticket.receivedBy || session.userId;
+          }
+          changedFields.push("received");
+        }
+
+        if (hasStatus) {
+          const prevStatus = ticket.status;
+          ticket.status = nextStatus;
+          changedFields.push("status");
+          if (nextStatus !== "new" && !ticket.received) {
+            ticket.received = true;
+            ticket.receivedAt = ticket.receivedAt || nowIso();
+            ticket.receivedBy = ticket.receivedBy || session.userId;
+          }
+          if (nextStatus === "waiting" && !hasSlaPaused) {
+            ticket.slaPaused = true;
+            ensureOpenPause();
+          } else if (prevStatus === "waiting" && nextStatus !== "waiting" && !hasSlaPaused) {
+            ticket.slaPaused = false;
+            closeOpenPauses();
+            if (!hasPauseReason) ticket.pauseReason = "";
+          }
+          if (nextStatus === "done") {
+            becameDone = true;
+            ticket.slaPaused = false;
+            ticket.closeRequested = false;
+            ticket.closedAt = nowIso();
+            closeOpenPauses();
+          }
+        }
+
+        if (hasSlaPaused && ticket.status !== "done") {
+          ticket.slaPaused = payload.slaPaused;
+          changedFields.push("slaPaused");
+          if (payload.slaPaused) {
+            ensureOpenPause();
+          } else {
+            closeOpenPauses();
+            if (!hasPauseReason) ticket.pauseReason = "";
+          }
+        }
+
+        if (hasPauseReason && ticket.status !== "done") {
+          ticket.pauseReason = String(payload.pauseReason || "").trim().slice(0, 300);
+          changedFields.push("pauseReason");
+        }
+
+        if (hasCloseRequested && ticket.status !== "done") {
+          ticket.closeRequested = nextCloseRequested;
+          ticket.closureRequestedAt = nextCloseRequested ? (ticket.closureRequestedAt || nowIso()) : null;
+          changedFields.push("closeRequested");
+        }
+
+        if (hasRating) {
+          ticket.rating = ratingVal;
+          if (hasRatingComment) {
+            const rawComment = Object.hasOwn(payload, "ratingComment") ? payload.ratingComment : payload.csatComment;
+            ticket.ratingComment = String(rawComment || "").trim().slice(0, 500);
+          }
+          ticket.ratedAt = nowIso();
+          ratedNow = true;
+          if (ticket.closeRequested && ticket.status !== "done") {
+            ticket.status = "done";
+            ticket.closeRequested = false;
+            ticket.slaPaused = false;
+            ticket.closedAt = nowIso();
+            closeOpenPauses();
+            becameDone = true;
+          }
+        }
+
+        ticket.updatedAt = nowIso();
+
+        // 4. Append-only audit logs without leaking anonymous identity or body
+        const isAnonOwnerAction = ticket.anonymous && !canHandle;
+        const auditActorId = isAnonOwnerAction ? "ANONYMOUS" : session.userId;
+        const auditActorRole = isAnonOwnerAction ? "ANONYMOUS" : session.role;
+
+        if (wantsHandlerFields && (!becameDone || changedFields.some((f) => f !== "status"))) {
+          appendAudit(state, {
+            actorId: auditActorId,
+            actorRole: auditActorRole,
+            action: "TICKET_UPDATED",
+            target: ticket.code,
+            summary: ticket.anonymous
+              ? `Cập nhật phiếu bảo mật ẩn danh ${ticket.code} (${changedFields.join(", ")}).`
+              : `Cập nhật phiếu ${ticket.code} (${changedFields.join(", ")}).`,
+          });
+        }
+
+        if (becameDone) {
+          appendAudit(state, {
+            actorId: auditActorId,
+            actorRole: auditActorRole,
+            action: "TICKET_CLOSED",
+            target: ticket.code,
+            summary: ticket.anonymous
+              ? `Đóng phiếu bảo mật ẩn danh ${ticket.code}.`
+              : `Đóng phiếu ${ticket.code}.`,
+          });
+        }
+
+        if (ratedNow) {
+          appendAudit(state, {
+            actorId: ticket.anonymous ? "ANONYMOUS" : session.userId,
+            actorRole: ticket.anonymous ? "ANONYMOUS" : session.role,
+            action: "TICKET_RATED",
+            target: ticket.code,
+            summary: ticket.anonymous
+              ? `Đánh giá CSAT phiếu bảo mật ẩn danh (${ratingVal}/5 sao).`
+              : `Đánh giá CSAT phiếu ${ticket.code} (${ratingVal}/5 sao).`,
+          });
+        }
+
+        return projectTicketOutput(ticket);
       });
     },
 
@@ -621,7 +1039,7 @@ export function createPortalStore({ dataDir }) {
       const cleanText = String(text || "").trim();
       if (!cleanText) throw new StoreError(400, "INVALID_INPUT", "Nội dung phản hồi trống.");
       return runSerialized((state) => {
-        const ticket = state.tickets.find((t) => t.id === ticketId || t.code === ticketId);
+        const ticket = findTicket(state, ticketId);
         if (!ticket) throw new StoreError(404, "NOT_FOUND", "Không tìm thấy phiếu.");
         if (!projectTicketForSession(ticket, session, lookupCode)) {
           throw new StoreError(403, "FORBIDDEN", "Bạn không có quyền phản hồi phiếu này.");
@@ -629,10 +1047,11 @@ export function createPortalStore({ dataDir }) {
         if (ticket.status === "done") {
           throw new StoreError(409, "TICKET_CLOSED", "Phiếu đã đóng và khóa vĩnh viễn.");
         }
+        const isAnonSender = ticket.anonymous && !SENSITIVE_ROLES.has(session.role);
         const msg = {
           id: makeId("TM"),
-          senderId: ticket.anonymous && !SENSITIVE_ROLES.has(session.role) ? null : session.userId,
-          senderRole: session.role,
+          senderId: isAnonSender ? null : session.userId,
+          senderRole: isAnonSender ? "ANONYMOUS" : session.role,
           text: cleanText.slice(0, 2000),
           createdAt: nowIso(),
         };
@@ -787,6 +1206,7 @@ export function createPortalStore({ dataDir }) {
             .map((m) => `[${m.senderType === "hr" ? "HR" : m.senderType === "bot" ? "Crema" : "Nhân sự"}]: ${m.text}`)
             .join("\n");
           const code = nextTicketCode(state);
+          const createdTs = nowIso();
           const ticket = {
             id: makeId("T"),
             code,
@@ -801,11 +1221,25 @@ export function createPortalStore({ dataDir }) {
             priority: chat.anonymous ? null : "normal",
             assignee: session.userId,
             primaryDept: "HR",
+            supportingDepts: [],
+            routingNote: "",
+            slaPaused: false,
+            pauseReason: "",
+            pauses: [],
+            closeRequested: false,
+            closureRequestedAt: null,
+            closedAt: null,
+            received: true,
+            receivedAt: createdTs,
+            receivedBy: session.userId,
+            rating: null,
+            ratingComment: "",
+            ratedAt: null,
             cc: [],
             source: "crema_live_chat",
             linkedChatId: chat.id,
-            createdAt: nowIso(),
-            updatedAt: nowIso(),
+            createdAt: createdTs,
+            updatedAt: createdTs,
             messages: [],
           };
           state.tickets.unshift(ticket);
@@ -826,9 +1260,7 @@ export function createPortalStore({ dataDir }) {
             target: `${chat.id} -> ${code}`,
             summary: `Chuyển phiên chat ${chat.id} thành phiếu ${code}.`,
           });
-          const ticketOut = clone(ticket);
-          delete ticketOut.lookupOwnerId;
-          return { session: projectHrChatForSession(chat, session), ticket: ticketOut };
+          return { session: projectHrChatForSession(chat, session), ticket: projectTicketOutput(ticket) };
         }
 
         // targetStatus === 'closed'

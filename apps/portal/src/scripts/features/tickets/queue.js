@@ -23,7 +23,7 @@ ticketSla = function (t, asOf = ENV.businessDate) {
     hard,
     standardWorkDays,
     maxCalendarDays,
-    frozen: t.status === 'waiting',
+    frozen: t.status === 'waiting' || Boolean(t.slaPaused),
     overdue: t.status !== 'done' && (remaining < 0 || hard < 0),
     soon: t.status !== 'done' && remaining >= 0 && hard >= 0 && Math.min(remaining, hard) <= 1,
     sort: Math.min(remaining, hard)
@@ -544,7 +544,7 @@ function statusBadge(t) {
     const action = showTriage
       ? btn(tr('Xác nhận tiếp nhận','Confirm intake'), 'complete-triage', 'checkCircle', 'primary', id)
       : triage ? btn(tr('Tiếp nhận phiếu','Receive ticket'), 'open-ticket-desk-triage', 'checkCircle', 'primary', id)
-      : canProcess && t.status === 'waiting' && !t.pendingClosure ? btn(S.tickets.resumeSlaBtn, 'resume-sla', 'play', 'primary', id)
+      : canProcess && (t.status === 'waiting' || t.slaPaused) && !t.pendingClosure ? btn(S.tickets.resumeSlaBtn, 'resume-sla', 'play', 'primary', id)
       : canProcess && t.status !== 'done' && !t.pendingClosure ? btn(S.tickets.completeBtn, 'request-close-ticket', 'checkCircle', 'primary', id)
       : '';
     return `
@@ -1334,6 +1334,7 @@ function statusBadge(t) {
 
   function renderTickets() {
     const u = currentUser();
+    if (typeof ensureTicketsSynced === 'function') ensureTicketsSynced(u);
     const source = visibleTickets(u);
     const isQueue = usesTicketQueue(u);
     if (hrStaff(u)) ensureHrInboxSynced(u);
@@ -1369,6 +1370,8 @@ function statusBadge(t) {
       if (nextTab === 'hr-chat') {
         hrInboxState.mobileThreadOpen = false;
         loadHrInboxData(false);
+      } else if (typeof syncTicketsFromServer === 'function') {
+        syncTicketsFromServer(true);
       }
       renderPage(true);
       return;

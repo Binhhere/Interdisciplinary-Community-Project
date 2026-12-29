@@ -27,6 +27,20 @@ const rateLimitBuckets = new Map();
 const CONTENT_SECURITY_POLICY =
   "default-src 'self'; img-src 'self' data: blob: https://images.pexels.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'";
 
+const IFRAME_STUDIO_CSP =
+  "default-src 'self'; img-src 'self' data: blob: https://images.pexels.com; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; frame-src 'self'; connect-src 'self' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net";
+
+function isIframeStudioPath(pathname) {
+  let rel = String(pathname || "");
+  if (rel.startsWith("/ild-code/")) rel = rel.slice("/ild-code".length);
+  return (
+    rel === "/editor" ||
+    rel.startsWith("/editor/") ||
+    rel === "/cards" ||
+    rel.startsWith("/cards/")
+  );
+}
+
 const BLOCKED_STATIC_TOP_LEVEL = new Set([
   "server",
   ".portal-data",
@@ -166,12 +180,15 @@ function getClientIp(req) {
   return fwd || req.socket?.remoteAddress || "unknown";
 }
 
-function applySecurityHeaders(res, isHttps) {
+function applySecurityHeaders(res, isHttps, pathname = "/") {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Permissions-Policy", "geolocation=(), payment=(), usb=()");
-  res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+  res.setHeader(
+    "Content-Security-Policy",
+    isIframeStudioPath(pathname) ? IFRAME_STUDIO_CSP : CONTENT_SECURITY_POLICY
+  );
   if (isHttps) {
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }
@@ -427,7 +444,7 @@ async function handlePortalApi(req, res, urlObj) {
     if (segments[0] === "tickets") {
       if (segments.length === 1) {
         if (method === "GET") {
-          const lookup = urlObj.searchParams.get("lookup") || null;
+          const lookup = urlObj.searchParams.get("lookup") || urlObj.searchParams.get("lookupCode") || null;
           return sendJson(res, 200, await portalStore.listTickets(session, lookup));
         }
         if (method === "POST") {
@@ -437,16 +454,33 @@ async function handlePortalApi(req, res, urlObj) {
         return sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
       }
       if (segments.length === 2) {
-        if (method !== "GET") return sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
         const id = decodePathParam(segments[1]);
-        const lookup = urlObj.searchParams.get("lookup") || null;
-        return sendJson(res, 200, await portalStore.getTicket(session, id, lookup));
+        if (method === "GET") {
+          const lookup = urlObj.searchParams.get("lookup") || urlObj.searchParams.get("lookupCode") || null;
+          return sendJson(res, 200, await portalStore.getTicket(session, id, lookup));
+        }
+        if (method === "PATCH") {
+          const body = await readJsonBody(req);
+          const lookup =
+            urlObj.searchParams.get("lookup") ||
+            urlObj.searchParams.get("lookupCode") ||
+            body.lookup ||
+            body.lookupCode ||
+            null;
+          return sendJson(res, 200, await portalStore.updateTicket(session, id, body, lookup));
+        }
+        return sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
       }
       if (segments.length === 3 && segments[2] === "reply") {
         if (method !== "POST") return sendJson(res, 405, { error: "Method not allowed", code: "METHOD_NOT_ALLOWED" });
         const id = decodePathParam(segments[1]);
         const body = await readJsonBody(req);
-        const lookup = urlObj.searchParams.get("lookup") || body.lookup || body.lookupCode || null;
+        const lookup =
+          urlObj.searchParams.get("lookup") ||
+          urlObj.searchParams.get("lookupCode") ||
+          body.lookup ||
+          body.lookupCode ||
+          null;
         return sendJson(res, 200, await portalStore.replyTicket(session, id, body.text ?? body.message, lookup));
       }
     }
@@ -817,10 +851,9 @@ async function serveStatic(req, res, pathname) {
 const server = http.createServer(async (req, res) => {
   try {
     const isHttps = isHttpsRequest(req);
-    applySecurityHeaders(res, isHttps);
-
     const urlObj = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     const p = urlObj.pathname;
+    applySecurityHeaders(res, isHttps, p);
 
     if (p === "/healthz") {
       return sendJson(res, 200, { ok: true, service: "ild-together-portal" });

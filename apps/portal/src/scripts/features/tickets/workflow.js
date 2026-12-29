@@ -1,31 +1,169 @@
-  function isTicketPortalHttpMode() {
+  const SERVER_TICKET_ID_RE = /^T-(?:SRV-\d+|[A-F0-9]{8})$/i;
+  const ticketSyncState = {
+    apiAvailable: null,
+    fetchedForUser: null,
+    needsRefresh: true,
+    loadingList: false,
+    detailSyncedKey: null,
+    detailLoadingKey: null,
+    failedDetailKey: null,
+    mutatingId: null
+  };
+
+  function hasHttpPortalOrigin() {
     return typeof window !== 'undefined' &&
       typeof fetch === 'function' &&
       typeof location !== 'undefined' &&
       (location.protocol === 'http:' || location.protocol === 'https:') &&
       Boolean(ENV?.portalApiBase);
   }
+
+  function isTicketPortalHttpMode() {
+    return hasHttpPortalOrigin() &&
+      ticketSyncState.apiAvailable !== false &&
+      (ticketSyncState.apiAvailable === true || Boolean(state?.serverState));
+  }
+
+  function isServerBackedTicket(t) {
+    if (!t || !hasHttpPortalOrigin()) return false;
+    if (ticketSyncState.apiAvailable === false) return false;
+    if (t.serverBacked === true) return true;
+    return SERVER_TICKET_ID_RE.test(String(t.id || ''));
+  }
+
+  function ticketLookupQuery(t, token = state.ticketToken) {
+    if (!t?.anonymous || !token) return '';
+    return `?lookup=${encodeURIComponent(String(token).trim().toUpperCase())}`;
+  }
+
+  async function ticketApiRequest(subPath, { method = 'GET', body = undefined } = {}, retried = false) {
+    if (!hasHttpPortalOrigin()) return { unavailable: true };
+    try {
+      const headers = { Accept: 'application/json' };
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      const resp = await fetch(`${ENV.portalApiBase}${subPath}`, {
+        method,
+        credentials: 'same-origin',
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+      const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+      const isJson = ct.includes('application/json');
+      const data = isJson ? await resp.json().catch(() => null) : null;
+      if (!isJson && (resp.status === 404 || resp.status === 405 || resp.status === 501)) {
+        ticketSyncState.apiAvailable = false;
+        return { unavailable: true, status: resp.status };
+      }
+      if (resp.status === 401 && !retried && currentUser() && typeof syncPortalAuthSession === 'function') {
+        const synced = await syncPortalAuthSession(currentUser()).catch(() => null);
+        if (synced && synced.authenticated) {
+          return ticketApiRequest(subPath, { method, body }, true);
+        }
+      }
+      if (isJson) ticketSyncState.apiAvailable = true;
+      return {
+        unavailable: false,
+        ok: resp.ok,
+        status: resp.status,
+        data,
+        code: data?.code || null,
+        error: data?.error || null
+      };
+    } catch {
+      ticketSyncState.apiAvailable = false;
+      return { unavailable: true };
+    }
+  }
+
   function mergeServerTicketIntoDb(srvTicket) {
     if (!srvTicket || !db) return null;
     db.tickets = db.tickets || [];
     const existing = db.tickets.find(x => (srvTicket.id && x.id === srvTicket.id) || (srvTicket.code && x.code === srvTicket.code));
     const createdIso = String(srvTicket.created || srvTicket.createdAt || ENV.businessDate).slice(0, 10);
+    const updatedIso = String(srvTicket.updatedAt || createdIso).slice(0, 10);
     const mappedMessages = Array.isArray(srvTicket.messages) ? srvTicket.messages.map(m => ({
       id: m.id || uid('M'),
       sender: m.sender !== undefined ? m.sender : (m.senderId ?? null),
       text: m.text || '',
       date: String(m.date || m.createdAt || createdIso).slice(0, 10)
     })) : [];
+    const mappedPauses = Array.isArray(srvTicket.pauses) && srvTicket.pauses.length
+      ? srvTicket.pauses.map(p => ({
+        from: String(p.from || createdIso).slice(0, 10),
+        to: p.to ? String(p.to).slice(0, 10) : null
+      }))
+      : (srvTicket.slaPaused ? [{ from: updatedIso, to: null }] : []);
+    const isAnon = Boolean(srvTicket.anonymous);
+    const status = srvTicket.status || existing?.status || (isAnon ? 'assigned' : 'new');
+    const closeRequested = Boolean(srvTicket.closeRequested);
+    const slaPaused = Boolean(srvTicket.slaPaused) || status === 'waiting';
+    const pauseReason = typeof srvTicket.pauseReason === 'string' ? srvTicket.pauseReason : '';
+    const routingNote = typeof srvTicket.routingNote === 'string' ? srvTicket.routingNote : '';
+    const ratingVal = srvTicket.rating !== undefined && srvTicket.rating !== null ? Number(srvTicket.rating) : null;
+    const ratingComment = typeof srvTicket.ratingComment === 'string' ? srvTicket.ratingComment : '';
+    const closureRequestedAt = srvTicket.closureRequestedAt ? String(srvTicket.closureRequestedAt).slice(0, 10) : (closeRequested ? updatedIso : null);
+    const lockedAt = srvTicket.closedAt
+      ? String(srvTicket.closedAt).slice(0, 10)
+      : (status === 'done' ? updatedIso : null);
+    const primaryDept = srvTicket.primaryDept || existing?.primaryDept || 'HR';
+    const supportingDepts = Array.isArray(srvTicket.supportingDepts) ? [...srvTicket.supportingDepts] : (existing?.supportingDepts || []);
+    const received = srvTicket.received !== undefined ? Boolean(srvTicket.received) : (status !== 'new');
+    const receivedAt = srvTicket.receivedAt ? String(srvTicket.receivedAt).slice(0, 10) : (received ? (existing?.receivedAt || createdIso) : null);
+    const receivedBy = srvTicket.receivedBy || (received ? (existing?.receivedBy || srvTicket.assignee || null) : null);
+
     if (existing) {
-      existing.status = srvTicket.status || existing.status;
+      const prevStatus = existing.status;
+      existing.id = srvTicket.id || existing.id;
+      existing.code = srvTicket.code || existing.code;
+      existing.title = srvTicket.title || existing.title;
+      existing.body = srvTicket.body !== undefined ? srvTicket.body : existing.body;
+      existing.anonymous = isAnon;
+      existing.creator = isAnon ? null : (srvTicket.creator !== undefined ? srvTicket.creator : existing.creator);
+      existing.ticketType = ['request', 'complaint', 'report'].includes(srvTicket.ticketType) ? srvTicket.ticketType : existing.ticketType;
+      existing.serviceType = ['payroll', 'insurance', 'document', 'interdept', 'complaint', 'report'].includes(srvTicket.serviceType) ? srvTicket.serviceType : existing.serviceType;
+      existing.priority = isAnon ? null : (srvTicket.priority !== undefined ? srvTicket.priority : existing.priority);
+      existing.status = status;
       existing.assignee = srvTicket.assignee !== undefined ? srvTicket.assignee : existing.assignee;
-      existing.cc = srvTicket.anonymous ? [] : (Array.isArray(srvTicket.cc) ? srvTicket.cc : (existing.cc || []));
+      existing.primaryDept = primaryDept;
+      existing.supportingDepts = supportingDepts;
+      existing.routingNote = routingNote;
+      existing.slaPaused = slaPaused;
+      existing.pauseReason = pauseReason;
+      existing.pauses = mappedPauses;
+      existing.closeRequested = closeRequested;
+      existing.pendingClosure = closeRequested && status !== 'done';
+      existing.closureRequestedAt = closureRequestedAt;
+      existing.csat = ratingVal;
+      existing.rating = ratingVal;
+      existing.csatComment = ratingComment;
+      existing.lockedAt = lockedAt;
+      existing.received = received;
+      existing.receivedAt = receivedAt;
+      existing.receivedBy = receivedBy;
+      existing.deptReceived = primaryDept === 'HR' ? received : Boolean(existing.deptReceived);
+      existing.cc = isAnon ? [] : (Array.isArray(srvTicket.cc) ? [...srvTicket.cc] : (existing.cc || []));
       if (srvTicket.linkedChatId) existing.linkedChatId = srvTicket.linkedChatId;
       if (srvTicket.source) existing.source = srvTicket.source;
-      if (mappedMessages.length > (existing.messages || []).length) existing.messages = mappedMessages;
+      existing.messages = mappedMessages;
+      existing.serverBacked = true;
+      existing.history = Array.isArray(existing.history) && existing.history.length ? existing.history : [{
+        date: createdIso,
+        event: 'eventCreated',
+        actor: isAnon ? null : (srvTicket.creator || srvTicket.assignee || null),
+        note: srvTicket.linkedChatId
+          ? tr(`Chuyển tiếp từ phiên Chat trực tiếp HR (${srvTicket.linkedChatId})`, `Escalated from Live HR Chat (${srvTicket.linkedChatId})`)
+          : ''
+      }];
+      if (prevStatus !== status) {
+        const evtMap = { assigned: 'eventAssigned', progress: 'eventStarted', waiting: 'eventPaused', done: 'eventClosed' };
+        const evt = evtMap[status];
+        if (evt && existing.history.at(-1)?.event !== evt) {
+          existing.history.push({ date: updatedIso, event: evt, actor: isAnon ? null : (existing.assignee || null) });
+        }
+      }
       return existing;
     }
-    const isAnon = Boolean(srvTicket.anonymous);
+
     const createdTicket = {
       id: srvTicket.id || uid('T'),
       code: srvTicket.code || ticketCode(),
@@ -40,30 +178,36 @@
       creator: isAnon ? null : (srvTicket.creator || null),
       anonymous: isAnon,
       anonymousRecipient: isAnon ? (srvTicket.anonymousRecipient || 'HR_MANAGER') : null,
-      primaryDept: srvTicket.primaryDept || 'HR',
-      supportingDepts: Array.isArray(srvTicket.supportingDepts) ? srvTicket.supportingDepts : [],
-      cc: isAnon ? [] : (Array.isArray(srvTicket.cc) ? srvTicket.cc : []),
+      primaryDept,
+      supportingDepts,
+      routingNote,
+      cc: isAnon ? [] : (Array.isArray(srvTicket.cc) ? [...srvTicket.cc] : []),
       source: srvTicket.source || 'portal',
       linkedChatId: srvTicket.linkedChatId || null,
-      received: srvTicket.status !== 'new',
-      receivedAt: srvTicket.status !== 'new' ? createdIso : null,
-      receivedBy: srvTicket.assignee || null,
-      deptReceived: true,
-      deptReceivedAt: createdIso,
-      deptReceivedBy: srvTicket.assignee || null,
+      received,
+      receivedAt,
+      receivedBy,
+      deptReceived: primaryDept === 'HR' ? received : false,
+      deptReceivedAt: primaryDept === 'HR' && received ? receivedAt : null,
+      deptReceivedBy: primaryDept === 'HR' && received ? receivedBy : null,
       created: createdIso,
-      status: srvTicket.status || 'assigned',
-      assignee: srvTicket.assignee || (isAnon ? 'ILD-003' : null),
-      pauses: [],
-      csat: null,
-      csatComment: '',
-      lockedAt: null,
-      pendingClosure: false,
-      closureRequestedAt: null,
+      status,
+      assignee: srvTicket.assignee !== undefined ? srvTicket.assignee : (isAnon ? 'ILD-003' : null),
+      slaPaused,
+      pauseReason,
+      pauses: mappedPauses,
+      csat: ratingVal,
+      rating: ratingVal,
+      csatComment: ratingComment,
+      lockedAt,
+      closeRequested,
+      pendingClosure: closeRequested && status !== 'done',
+      closureRequestedAt,
       autoClosed: false,
       attachments: [],
       messages: mappedMessages,
       internalNotes: [],
+      serverBacked: true,
       history: [{
         date: createdIso,
         event: 'eventCreated',
@@ -76,6 +220,165 @@
     db.tickets.unshift(createdTicket);
     return createdTicket;
   }
+
+  function isUserTypingInPage() {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    return Boolean(active && active.closest?.('#page') && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName));
+  }
+
+  function syncTicketsFromServer(force = false) {
+    const u = currentUser();
+    if (!u || !hasHttpPortalOrigin()) return Promise.resolve(null);
+    if (!force && ticketSyncState.apiAvailable === false) return Promise.resolve(null);
+    if (ticketSyncState.loadingList) return Promise.resolve(null);
+
+    ticketSyncState.loadingList = true;
+    ticketSyncState.fetchedForUser = u.id;
+    ticketSyncState.needsRefresh = false;
+
+    const lookupQ = state.ticketToken ? `?lookup=${encodeURIComponent(state.ticketToken)}` : '';
+    return ticketApiRequest(`/tickets${lookupQ}`, { method: 'GET' })
+      .then(res => {
+        if (state.userId !== u.id) return null;
+        if (res.unavailable || !res.ok || !Array.isArray(res.data)) return null;
+
+        const returnedIds = new Set();
+        for (const st of res.data) {
+          const merged = mergeServerTicketIntoDb(st);
+          if (merged?.id) returnedIds.add(merged.id);
+        }
+        // Remove stale server-backed tickets that this user is no longer authorized to see
+        if (Array.isArray(db?.tickets)) {
+          const activeToken = state.ticketToken ? String(state.ticketToken).trim().toUpperCase() : null;
+          db.tickets = db.tickets.filter(t => {
+            if (!t) return false;
+            const looksServer = t.serverBacked === true || SERVER_TICKET_ID_RE.test(String(t.id || ''));
+            if (!looksServer) return true;
+            if (returnedIds.has(t.id)) return true;
+            if (t.anonymous && activeToken && t.code === activeToken) return true;
+            return false;
+          });
+        }
+        persist();
+        renderHeader();
+        if (state.route === 'tickets' && state.ticketsWorkspaceTab !== 'hr-chat') {
+          if (isTicketDeskUser(u) && $('.ticket-desk')) {
+            rerenderTicketDesk();
+          } else if (!isUserTypingInPage()) {
+            renderPage(true);
+          }
+        }
+        return res.data;
+      })
+      .finally(() => {
+        ticketSyncState.loadingList = false;
+      });
+  }
+
+  function ensureTicketsSynced(u = currentUser()) {
+    if (!u || !hasHttpPortalOrigin()) return;
+    if (Array.isArray(state.serverState?.tickets) && ticketSyncState.fetchedForUser !== u.id) {
+      state.serverState.tickets.forEach(st => mergeServerTicketIntoDb(st));
+    }
+    if (ticketSyncState.apiAvailable === false && ticketSyncState.fetchedForUser === u.id) return;
+    if ((ticketSyncState.needsRefresh || ticketSyncState.fetchedForUser !== u.id) && !ticketSyncState.loadingList) {
+      syncTicketsFromServer(false);
+    }
+  }
+
+  function hydrateTicketDetailFromServer(idOrCode, token = state.ticketToken) {
+    const u = currentUser();
+    if (!u || !idOrCode || !hasHttpPortalOrigin()) return Promise.resolve(null);
+    const normToken = token ? String(token).trim().toUpperCase() : '';
+    const key = `${u.id}:${idOrCode}:${normToken}`;
+    if (ticketSyncState.detailLoadingKey === key) return Promise.resolve(null);
+    ticketSyncState.detailLoadingKey = key;
+
+    const query = normToken ? `?lookup=${encodeURIComponent(normToken)}` : '';
+    return ticketApiRequest(`/tickets/${encodeURIComponent(idOrCode)}${query}`, { method: 'GET' })
+      .then(res => {
+        if (state.userId !== u.id) return null;
+        if (res.unavailable) {
+          ticketSyncState.failedDetailKey = key;
+          const localExists = db?.tickets?.some(x => x.id === idOrCode || x.code === String(idOrCode).toUpperCase());
+          if (!localExists && state.route === 'ticket' && state.routeParam === idOrCode) {
+            toast(S.common.notFound, true);
+            go('tickets');
+          }
+          return null;
+        }
+        if (!res.ok || !res.data) {
+          ticketSyncState.failedDetailKey = key;
+          const local = db?.tickets?.find(x => x.id === idOrCode || x.code === String(idOrCode).toUpperCase());
+          if (!local && state.route === 'ticket' && state.routeParam === idOrCode) {
+            toast(res.status === 403 ? (res.error || S.common.denied) : (res.error || S.common.notFound), true);
+            go('tickets');
+          }
+          return null;
+        }
+        const merged = mergeServerTicketIntoDb(res.data);
+        ticketSyncState.detailSyncedKey = `${u.id}:${merged?.id || idOrCode}:${normToken}`;
+        ticketSyncState.failedDetailKey = null;
+        persist();
+        renderHeader();
+        if (state.route === 'ticket' && (state.routeParam === idOrCode || state.routeParam === merged?.id) && !isUserTypingInPage()) {
+          if (merged && state.routeParam !== merged.id) state.routeParam = merged.id;
+          renderPage(true);
+        }
+        return merged;
+      })
+      .finally(() => {
+        if (ticketSyncState.detailLoadingKey === key) ticketSyncState.detailLoadingKey = null;
+      });
+  }
+
+  function hydrateTicketDetailIfStale(t) {
+    const u = currentUser();
+    if (!u || !t || !hasHttpPortalOrigin()) return;
+    if (!isServerBackedTicket(t)) return;
+    const normToken = t.anonymous && state.ticketToken ? String(state.ticketToken).trim().toUpperCase() : '';
+    const key = `${u.id}:${t.id}:${normToken}`;
+    if (ticketSyncState.detailSyncedKey === key || ticketSyncState.detailLoadingKey === key) return;
+    hydrateTicketDetailFromServer(t.id, normToken || null);
+  }
+
+  async function patchServerTicket(t, patchBody, { onSuccess = null, successToast = '', form = null } = {}) {
+    if (!t || !isServerBackedTicket(t)) return { localFallback: true };
+    if (ticketSyncState.mutatingId === t.id) return { busy: true };
+    ticketSyncState.mutatingId = t.id;
+    try {
+      const token = t.anonymous ? state.ticketToken : null;
+      const query = ticketLookupQuery(t, token);
+      const bodyWithLookup = token ? { ...patchBody, lookupCode: token } : patchBody;
+      const res = await ticketApiRequest(`/tickets/${encodeURIComponent(t.id)}${query}`, {
+        method: 'PATCH',
+        body: bodyWithLookup
+      });
+      if (res.unavailable) {
+        return { localFallback: true };
+      }
+      if (!res.ok || !res.data) {
+        const msg = res.error || (res.status === 403 ? S.common.denied : S.common.error);
+        if (form) formError(form, msg);
+        toast(msg, true);
+        if (res.status === 409) hydrateTicketDetailFromServer(t.id, token);
+        return { ok: false, res };
+      }
+      const merged = mergeServerTicketIntoDb(res.data);
+      const u = currentUser();
+      if (u && merged) {
+        const normToken = merged.anonymous && token ? String(token).trim().toUpperCase() : '';
+        ticketSyncState.detailSyncedKey = `${u.id}:${merged.id}:${normToken}`;
+        ticketSyncState.needsRefresh = true;
+      }
+      if (typeof onSuccess === 'function') onSuccess(merged, res.data);
+      if (successToast) toast(successToast);
+      return { ok: true, ticket: merged, data: res.data };
+    } finally {
+      if (ticketSyncState.mutatingId === t.id) ticketSyncState.mutatingId = null;
+    }
+  }
+
   function openLinkedTicketByCode(code) {
     const normalized = String(code || '').trim().toUpperCase();
     if (!/^HR-\d{4}$/.test(normalized)) {
@@ -83,64 +386,196 @@
       return Promise.resolve(false);
     }
     const local = db?.tickets?.find(t => t.code === normalized);
-    if (local && canReadTicket(local, currentUser(), normalized)) {
-      openTicket(local.id, local.anonymous ? normalized : null);
-      return Promise.resolve(true);
-    }
-    if (!isTicketPortalHttpMode()) {
+    if (!hasHttpPortalOrigin() || (ticketSyncState.apiAvailable === false && local)) {
+      if (local && canReadTicket(local, currentUser(), normalized)) {
+        openTicket(local.id, local.anonymous ? normalized : null);
+        return Promise.resolve(true);
+      }
       toast(S.tickets.invalidCode, true);
       return Promise.resolve(false);
     }
-    return fetch(`${ENV.portalApiBase}/tickets/${encodeURIComponent(normalized)}?lookup=${encodeURIComponent(normalized)}`, {
-      method: 'GET',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' }
-    })
-      .then(async resp => {
-        const data = await resp.json().catch(() => null);
-        if (!resp.ok || !data) throw new Error(data?.error || S.tickets.invalidCode);
-        const merged = mergeServerTicketIntoDb(data);
-        if (!merged) throw new Error(S.tickets.invalidCode);
+    return ticketApiRequest(`/tickets/${encodeURIComponent(normalized)}?lookup=${encodeURIComponent(normalized)}`, { method: 'GET' })
+      .then(res => {
+        if (res.unavailable) {
+          if (local && canReadTicket(local, currentUser(), normalized)) {
+            openTicket(local.id, local.anonymous ? normalized : null);
+            return true;
+          }
+          toast(S.tickets.invalidCode, true);
+          return false;
+        }
+        if (!res.ok || !res.data) {
+          if (res.status === 404 && local && !isServerBackedTicket(local) && canReadTicket(local, currentUser(), normalized)) {
+            openTicket(local.id, local.anonymous ? normalized : null);
+            return true;
+          }
+          toast(res.error || S.tickets.invalidCode, true);
+          return false;
+        }
+        const merged = mergeServerTicketIntoDb(res.data);
+        if (!merged) {
+          toast(S.tickets.invalidCode, true);
+          return false;
+        }
+        persist();
         openTicket(merged.id, merged.anonymous ? merged.code : null);
         return true;
-      })
-      .catch(err => {
-        toast(err?.message || S.tickets.invalidCode, true);
-        return false;
       });
   }
+
   function openLookup() { go('ticket-lookup'); }
-  function lookupTicket(code,form=null) {
-    const normalized=String(code).trim().toUpperCase();
-    const t=/^HR-\d{4}$/.test(normalized)?db?.tickets.find(t=>t.code===normalized):null;
-    if(t&&canReadTicket(t,currentUser(),normalized)){
-      openTicket(t.id,normalized);
-      return true;
+
+  function lookupTicket(code, form = null) {
+    const normalized = String(code).trim().toUpperCase();
+    if (!/^HR-\d{4}$/.test(normalized)) {
+      if (form) formError(form, S.tickets.invalidCode); else toast(S.tickets.invalidCode, true);
+      return false;
     }
-    if(/^HR-\d{4}$/.test(normalized)&&isTicketPortalHttpMode()){
+    const local = db?.tickets.find(t => t.code === normalized) || null;
+    if (local && !isServerBackedTicket(local) && ticketSyncState.apiAvailable === false) {
+      if (canReadTicket(local, currentUser(), normalized)) {
+        openTicket(local.id, normalized);
+        return true;
+      }
+      if (form) formError(form, S.tickets.invalidCode); else toast(S.tickets.invalidCode, true);
+      return false;
+    }
+    if (hasHttpPortalOrigin() && ticketSyncState.apiAvailable !== false) {
       openLinkedTicketByCode(normalized).then(ok => {
-        if(!ok && form) formError(form, S.tickets.invalidCode);
+        if (!ok && form) formError(form, S.tickets.invalidCode);
       });
       return true;
     }
-    if(form)formError(form,S.tickets.invalidCode);else toast(S.tickets.invalidCode,true);
+    if (local && canReadTicket(local, currentUser(), normalized)) {
+      openTicket(local.id, normalized);
+      return true;
+    }
+    if (form) formError(form, S.tickets.invalidCode); else toast(S.tickets.invalidCode, true);
     return false;
   }
-  function ticketMessageMarkup(m,t) {const own=(m.sender===state.userId)||(m.sender===null&&isTicketSender(t));return `<div class="message ${own?'own':''}"><div class="message-head"><strong>${esc(m.sender?personName(m.sender):S.tickets.anonymousSender)}</strong><span class="muted">${dateLabel(m.date)}</span></div><p>${esc(tx(m.text))}</p></div>`;}
-  function openTicket(id,token=null) { if(token) state.ticketToken=token; go("ticket", id); }
-  function refreshTicket(t,message='') {const token=state.ticketToken;persist();renderSidebar();if(!updateTicketDesk(t)){renderPage(true);openTicket(t.id,token);}if(message)toast(message);}
-  function transitionTicket(id,status) {const t=db.tickets.find(t=>t.id===id),u=currentUser();const transitions={new:['progress','assigned'],assigned:['progress'],progress:['waiting'],waiting:['progress']};if(!canMutateTicket(t,u,'status')||!transitions[t.status]?.includes(status)||t.pendingClosure)return toast(S.common.denied,true);let event='eventStarted';if(status==='waiting'){t.pauses.push({from:ENV.businessDate,to:null});event='eventPaused';}else if(t.status==='waiting'){t.pauses.filter(p=>!p.to).forEach(p=>p.to=ENV.businessDate);event='eventResumed';}t.status=status;t.history.push({date:ENV.businessDate,event,actor:u.id});refreshTicket(t,S.tickets.changed);}
-  function assignTicket(id) {const t=db.tickets.find(t=>t.id===id),assignee=$('#assign-person')?.value;if(!canMutateTicket(t,currentUser(),'assign')||!canAssignTicket(t,assignee))return toast(S.common.denied,true);t.assignee=assignee;if(t.status==='new')t.status='assigned';t.history.push({date:ENV.businessDate,event:'eventAssigned',actor:state.userId});refreshTicket(t,S.tickets.reassigned);}
+
+  function ticketMessageMarkup(m, t) {
+    const own = (m.sender === state.userId) || (m.sender === null && isTicketSender(t));
+    return `<div class="message ${own ? 'own' : ''}"><div class="message-head"><strong>${esc(m.sender ? personName(m.sender) : S.tickets.anonymousSender)}</strong><span class="muted">${dateLabel(m.date)}</span></div><p>${esc(tx(m.text))}</p></div>`;
+  }
+
+  function openTicket(id, token = null) {
+    if (token) state.ticketToken = token;
+    ticketSyncState.detailSyncedKey = null;
+    go('ticket', id);
+  }
+
+  function refreshTicket(t, message = '') {
+    const token = state.ticketToken;
+    const syncedKey = ticketSyncState.detailSyncedKey;
+    persist();
+    renderSidebar();
+    if (!updateTicketDesk(t)) {
+      if (state.route === 'ticket' && state.routeParam === t.id) {
+        if (token) state.ticketToken = token;
+        renderPage(true);
+      } else {
+        openTicket(t.id, token);
+      }
+      ticketSyncState.detailSyncedKey = syncedKey;
+    }
+    if (message) toast(message);
+  }
+
+  function transitionTicket(id, status) {
+    const t = db.tickets.find(x => x.id === id), u = currentUser();
+    const transitions = { new: ['progress', 'assigned'], assigned: ['progress', 'waiting', 'done'], progress: ['waiting', 'done'], waiting: ['progress', 'done'] };
+    if (!canMutateTicket(t, u, 'status') || !transitions[t.status]?.includes(status) || t.pendingClosure) return toast(S.common.denied, true);
+    const prevStatus = t.status;
+    if (isServerBackedTicket(t)) {
+      const body = { status };
+      if (status === 'waiting') body.slaPaused = true;
+      else if (prevStatus === 'waiting') { body.slaPaused = false; body.pauseReason = ''; }
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          const event = status === 'waiting' ? 'eventPaused' : (prevStatus === 'waiting' ? 'eventResumed' : (status === 'done' ? 'eventClosed' : 'eventStarted'));
+          if (merged && merged.history?.at(-1)?.event !== event) {
+            merged.history = merged.history || [];
+            merged.history.push({ date: ENV.businessDate, event, actor: u.id });
+          }
+          refreshTicket(merged || t, S.tickets.changed);
+        }
+      }).then(res => {
+        if (res?.localFallback) {
+          let event = 'eventStarted';
+          if (status === 'waiting') { t.pauses.push({ from: ENV.businessDate, to: null }); event = 'eventPaused'; }
+          else if (prevStatus === 'waiting') { t.pauses.filter(p => !p.to).forEach(p => { p.to = ENV.businessDate; }); event = 'eventResumed'; }
+          t.status = status;
+          t.history.push({ date: ENV.businessDate, event, actor: u.id });
+          refreshTicket(t, S.tickets.changed);
+        }
+      });
+      return;
+    }
+    let event = 'eventStarted';
+    if (status === 'waiting') { t.pauses.push({ from: ENV.businessDate, to: null }); event = 'eventPaused'; }
+    else if (prevStatus === 'waiting') { t.pauses.filter(p => !p.to).forEach(p => { p.to = ENV.businessDate; }); event = 'eventResumed'; }
+    t.status = status;
+    t.history.push({ date: ENV.businessDate, event, actor: u.id });
+    refreshTicket(t, S.tickets.changed);
+  }
+
+  function assignTicket(id) {
+    const t = db.tickets.find(x => x.id === id), assignee = $('#assign-person')?.value;
+    if (!canMutateTicket(t, currentUser(), 'assign') || !canAssignTicket(t, assignee)) return toast(S.common.denied, true);
+    if (isServerBackedTicket(t)) {
+      const body = { assignee };
+      if (t.status === 'new') body.status = 'assigned';
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.history = merged.history || [];
+          merged.history.push({ date: ENV.businessDate, event: 'eventAssigned', actor: state.userId });
+          refreshTicket(merged, S.tickets.reassigned);
+        }
+      }).then(res => {
+        if (res?.localFallback) {
+          t.assignee = assignee;
+          if (t.status === 'new') t.status = 'assigned';
+          t.history.push({ date: ENV.businessDate, event: 'eventAssigned', actor: state.userId });
+          refreshTicket(t, S.tickets.reassigned);
+        }
+      });
+      return;
+    }
+    t.assignee = assignee;
+    if (t.status === 'new') t.status = 'assigned';
+    t.history.push({ date: ENV.businessDate, event: 'eventAssigned', actor: state.userId });
+    refreshTicket(t, S.tickets.reassigned);
+  }
+
   function updateTicketPriority(id, priority) {
     const t = db?.tickets.find(x => x.id === id);
     const u = currentUser();
     if (!t || (t.ticketType || 'request') !== 'request' || !canMutateTicket(t, u, 'priority') || !['normal', 'high'].includes(priority)) return toast(S.common.denied, true);
     if (t.priority === priority) return;
+    if (isServerBackedTicket(t)) {
+      patchServerTicket(t, { priority }, {
+        onSuccess: merged => {
+          merged.history = merged.history || [];
+          merged.history.push({ date: ENV.businessDate, event: 'eventPriority', actor: u.id, note: `Cập nhật mức ưu tiên: ${S.tickets.priorities[priority]}` });
+          refreshTicket(merged, S.tickets.priorityChanged);
+        }
+      }).then(res => {
+        if (res?.localFallback) {
+          t.priority = priority;
+          t.history = t.history || [];
+          t.history.push({ date: ENV.businessDate, event: 'eventPriority', actor: u.id, note: `Cập nhật mức ưu tiên: ${S.tickets.priorities[priority]}` });
+          refreshTicket(t, S.tickets.priorityChanged);
+        }
+      });
+      return;
+    }
     t.priority = priority;
     t.history = t.history || [];
     t.history.push({ date: ENV.businessDate, event: 'eventPriority', actor: u.id, note: `Cập nhật mức ưu tiên: ${S.tickets.priorities[priority]}` });
     refreshTicket(t, S.tickets.priorityChanged);
   }
+
   function submitInternalNote(form) {
     const t = db?.tickets.find(x => x.id === form.dataset.id);
     const u = currentUser();
@@ -154,12 +589,369 @@
     renderPage(true);
     toast(S.tickets.internalNoteAdded);
   }
-  function submitReply(form) {const t=db.tickets.find(t=>t.id===form.dataset.id),u=currentUser(),text=String(new FormData(form).get('message')||'').trim();if(!canMutateTicket(t,u,'reply',state.ticketToken))return toast(S.common.denied,true);if(!validText(text,1,4000))return formError(form,S.common.required);const sender=isTicketSender(t,u,state.ticketToken);t.messages.push({id:uid('M'),sender:t.anonymous&&sender?null:u.id,text,date:ENV.businessDate});notify(sender?t.assignee:t.creator,fmt(S.notifications.reply,{code:t.code}),'tickets',t.id,'ticket');refreshTicket(t,S.tickets.replied);playSound();}
-  function requestClose(id) {const t=db.tickets.find(t=>t.id===id);if(!canMutateTicket(t,currentUser(),'close')||t.pendingClosure)return toast(S.common.denied,true);if(t.status==='waiting')t.pauses.filter(p=>!p.to).forEach(p=>p.to=ENV.businessDate);t.status='progress';t.pendingClosure=true;t.closureRequestedAt=ENV.businessDate;t.autoClosed=false;const cw=ticketClosureWindow(t);t.history.push({date:ENV.businessDate,event:'eventClosure',actor:state.userId});notify(t.creator,fmt(S.notifications.closure,{code:t.code})+(cw?` (${tr('Hạn', 'Due')}: ${dateLabel(cw.deadline)})`:''),'tickets',t.id,'closure');refreshTicket(t,S.tickets.closureRequested);}
-  function completeWithRating(t,u,rating,token=null,comment='') {if(!Number.isInteger(rating)||rating<1||rating>5||!canMutateTicket(t,u,'rate',token))return false;t.csat=rating;t.csatComment=String(comment||'').trim().slice(0,500);t.status='done';t.pendingClosure=false;t.autoClosed=false;t.lockedAt=ENV.businessDate;t.pauses.filter(p=>!p.to).forEach(p=>p.to=ENV.businessDate);t.history.push({date:ENV.businessDate,event:'eventClosed',actor:t.anonymous?null:u.id});return true;}
-  function submitRating(form) {const fd=new FormData(form),t=db.tickets.find(t=>t.id===form.dataset.id),rating=Number(fd.get('rating')),comment=String(fd.get('comment')||'').trim();if(!completeWithRating(t,currentUser(),rating,state.ticketToken,comment))return formError(form,S.tickets.selectStar);refreshTicket(t,S.tickets.rated);playSound('ting');}
-  function downloadTicketAttachment(id,index) {const t=db.tickets.find(t=>t.id===id);if(!canReadTicket(t,currentUser(),state.ticketToken))return toast(S.common.denied,true);const f=t.attachments[Number(index)];if(!f||!allowedFileType(f.type)||!f.data?.startsWith('data:'))return toast(S.common.unavailable,true);downloadDataFile(f);}
-  function downloadDataFile(f) {try{const raw=atob(f.data.split(',')[1]),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));downloadBlob(new Blob([bytes],{type:f.type}),f.name);}catch{toast(S.common.fileError,true);}}
+
+  function submitReply(form) {
+    const t = db.tickets.find(x => x.id === form.dataset.id), u = currentUser(), text = String(new FormData(form).get('message') || '').trim();
+    if (!canMutateTicket(t, u, 'reply', state.ticketToken)) return toast(S.common.denied, true);
+    if (!validText(text, 1, 4000)) return formError(form, S.common.required);
+    const sender = isTicketSender(t, u, state.ticketToken);
+    if (isServerBackedTicket(t)) {
+      const token = t.anonymous ? state.ticketToken : null;
+      const query = ticketLookupQuery(t, token);
+      const payload = token ? { text, lookupCode: token } : { text };
+      ticketApiRequest(`/tickets/${encodeURIComponent(t.id)}/reply${query}`, { method: 'POST', body: payload })
+        .then(res => {
+          if (res.unavailable) {
+            t.messages.push({ id: uid('M'), sender: t.anonymous && sender ? null : u.id, text, date: ENV.businessDate });
+            notify(sender ? t.assignee : t.creator, fmt(S.notifications.reply, { code: t.code }), 'tickets', t.id, 'ticket');
+            refreshTicket(t, S.tickets.replied);
+            playSound();
+            return;
+          }
+          if (!res.ok || !res.data) {
+            const msg = res.error || (res.status === 403 ? S.common.denied : S.common.error);
+            formError(form, msg);
+            toast(msg, true);
+            return;
+          }
+          const createdMsg = {
+            id: res.data.id || uid('M'),
+            sender: res.data.senderId !== undefined ? res.data.senderId : (t.anonymous && sender ? null : u.id),
+            text: res.data.text || text,
+            date: String(res.data.createdAt || ENV.businessDate).slice(0, 10)
+          };
+          t.messages = t.messages || [];
+          if (!t.messages.some(m => m.id === createdMsg.id)) t.messages.push(createdMsg);
+          ticketSyncState.needsRefresh = true;
+          notify(sender ? t.assignee : t.creator, fmt(S.notifications.reply, { code: t.code }), 'tickets', t.id, 'ticket');
+          refreshTicket(t, S.tickets.replied);
+          playSound();
+        });
+      return;
+    }
+    t.messages.push({ id: uid('M'), sender: t.anonymous && sender ? null : u.id, text, date: ENV.businessDate });
+    notify(sender ? t.assignee : t.creator, fmt(S.notifications.reply, { code: t.code }), 'tickets', t.id, 'ticket');
+    refreshTicket(t, S.tickets.replied);
+    playSound();
+  }
+
+  function requestClose(id) {
+    const t = db.tickets.find(x => x.id === id);
+    if (!canMutateTicket(t, currentUser(), 'close') || t.pendingClosure) return toast(S.common.denied, true);
+    if (isServerBackedTicket(t)) {
+      const body = { closeRequested: true, requestClose: true };
+      if (t.status !== 'progress') {
+        body.status = 'progress';
+        if (t.status === 'waiting' || t.slaPaused) {
+          body.slaPaused = false;
+          body.pauseReason = '';
+        }
+      }
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.history = merged.history || [];
+          merged.history.push({ date: ENV.businessDate, event: 'eventClosure', actor: state.userId });
+          const cw = ticketClosureWindow(merged);
+          notify(merged.creator, fmt(S.notifications.closure, { code: merged.code }) + (cw ? ` (${tr('Hạn', 'Due')}: ${dateLabel(cw.deadline)})` : ''), 'tickets', merged.id, 'closure');
+          refreshTicket(merged, S.tickets.closureRequested);
+        }
+      }).then(res => {
+        if (res?.localFallback) {
+          if (t.status === 'waiting') t.pauses.filter(p => !p.to).forEach(p => { p.to = ENV.businessDate; });
+          t.status = 'progress';
+          t.pendingClosure = true;
+          t.closureRequestedAt = ENV.businessDate;
+          t.autoClosed = false;
+          const cw = ticketClosureWindow(t);
+          t.history.push({ date: ENV.businessDate, event: 'eventClosure', actor: state.userId });
+          notify(t.creator, fmt(S.notifications.closure, { code: t.code }) + (cw ? ` (${tr('Hạn', 'Due')}: ${dateLabel(cw.deadline)})` : ''), 'tickets', t.id, 'closure');
+          refreshTicket(t, S.tickets.closureRequested);
+        }
+      });
+      return;
+    }
+    if (t.status === 'waiting') t.pauses.filter(p => !p.to).forEach(p => { p.to = ENV.businessDate; });
+    t.status = 'progress';
+    t.pendingClosure = true;
+    t.closureRequestedAt = ENV.businessDate;
+    t.autoClosed = false;
+    const cw = ticketClosureWindow(t);
+    t.history.push({ date: ENV.businessDate, event: 'eventClosure', actor: state.userId });
+    notify(t.creator, fmt(S.notifications.closure, { code: t.code }) + (cw ? ` (${tr('Hạn', 'Due')}: ${dateLabel(cw.deadline)})` : ''), 'tickets', t.id, 'closure');
+    refreshTicket(t, S.tickets.closureRequested);
+  }
+
+  function completeWithRating(t, u, rating, token = null, comment = '') {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !canMutateTicket(t, u, 'rate', token)) return false;
+    t.csat = rating;
+    t.rating = rating;
+    t.csatComment = String(comment || '').trim().slice(0, 500);
+    t.status = 'done';
+    t.pendingClosure = false;
+    t.closeRequested = false;
+    t.autoClosed = false;
+    t.lockedAt = ENV.businessDate;
+    t.pauses.filter(p => !p.to).forEach(p => { p.to = ENV.businessDate; });
+    t.history.push({ date: ENV.businessDate, event: 'eventClosed', actor: t.anonymous ? null : u.id });
+    return true;
+  }
+
+  function submitRating(form) {
+    const fd = new FormData(form), t = db.tickets.find(x => x.id === form.dataset.id), rating = Number(fd.get('rating')), comment = String(fd.get('comment') || '').trim();
+    const u = currentUser();
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return formError(form, S.tickets.selectStar);
+    if (isServerBackedTicket(t)) {
+      const sender = isTicketSender(t, u, state.ticketToken);
+      const canRateOwner = sender && !(t.anonymous && confidential(u)) && !(hrStaff(u) && t.creator !== u.id);
+      if (!canRateOwner) {
+        formError(form, S.common.denied);
+        toast(S.common.denied, true);
+        return;
+      }
+      patchServerTicket(t, { rating, ratingComment: comment }, {
+        form,
+        onSuccess: merged => {
+          if (merged.status === 'done' && merged.history?.at(-1)?.event !== 'eventClosed') {
+            merged.history = merged.history || [];
+            merged.history.push({ date: ENV.businessDate, event: 'eventClosed', actor: merged.anonymous ? null : u.id });
+          }
+          refreshTicket(merged, S.tickets.rated);
+          playSound('ting');
+        }
+      }).then(res => {
+        if (res?.localFallback) {
+          if (!completeWithRating(t, u, rating, state.ticketToken, comment)) return formError(form, S.tickets.selectStar);
+          refreshTicket(t, S.tickets.rated);
+          playSound('ting');
+        }
+      });
+      return;
+    }
+    if (!completeWithRating(t, u, rating, state.ticketToken, comment)) return formError(form, S.tickets.selectStar);
+    refreshTicket(t, S.tickets.rated);
+    playSound('ting');
+  }
+
+  // === DELEGATED SERVER-SYNC INTERCEPTORS FOR SERVER-BACKED TICKET ACTIONS ===
+  if (typeof window !== 'undefined' && !window.__ticketSyncWatchersInstalled) {
+    window.__ticketSyncWatchersInstalled = true;
+    window.addEventListener('hashchange', () => {
+      const h = String(location.hash || '');
+      if (h.startsWith('#tickets') || h.startsWith('#ticket/')) {
+        ticketSyncState.needsRefresh = true;
+        ticketSyncState.detailSyncedKey = null;
+        ticketSyncState.failedDetailKey = null;
+      } else if (h.startsWith('#ticket-new') && ticketSyncState.apiAvailable === null && !state?.serverState) {
+        ensureTicketsSynced();
+      }
+    });
+  }
+
+  document.addEventListener('click', event => {
+    const control = event.target.closest?.('[data-action]');
+    if (!control || control.disabled) return;
+    const action = control.dataset.action;
+    if (!['complete-triage', 'receive-ticket', 'pause-sla', 'resume-sla', 'claim-ticket', 'dept-receive-ticket'].includes(action)) return;
+    const id = control.dataset.id;
+    const t = db?.tickets?.find(x => x.id === id);
+    if (!t || !isServerBackedTicket(t)) return;
+    const u = currentUser();
+    if (!u) return;
+
+    if (action === 'dept-receive-ticket' && !hrStaff(u)) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    if (action === 'complete-triage') {
+      if (!canProcessTicket(t, u)) return toast(S.common.denied, true);
+      const chosenAssignee = $('#triage-assignee')?.value || u.id;
+      const chosenDept = t.anonymous ? 'HR' : ($('#triage-primary-dept')?.value || t.primaryDept || 'HR');
+      if (!canAssignTicket(t, chosenAssignee)) return toast(S.common.denied, true);
+      const targetStatus = chosenDept === 'HR' ? 'progress' : 'assigned';
+      const body = { assignee: chosenAssignee, primaryDept: chosenDept, received: true };
+      if (targetStatus !== t.status) body.status = targetStatus;
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.deptReceived = chosenDept === 'HR';
+          merged.history = merged.history || [];
+          merged.history.push({
+            date: ENV.businessDate,
+            event: 'eventReceived',
+            actor: u.id,
+            note: tr(`${u.name} tiếp nhận & phân loại: Chủ trì [${S.tickets.depts[chosenDept] || chosenDept}], Phụ trách [${personName(chosenAssignee)}]`, `${tx(u.name)} triaged & assigned: Lead [${S.tickets.depts[chosenDept] || chosenDept}], Assignee [${tx(personName(chosenAssignee))}]`)
+          });
+          if (merged.creator) notify(merged.creator, tr(`Phiếu ${merged.code} đã được tiếp nhận và phân loại xử lý.`, `Case ${merged.code} has been acknowledged and assigned.`), 'tickets', merged.id, 'ticket');
+          persist();
+          renderHeader();
+          toast(tr(`Đã tiếp nhận & phân loại phiếu ${merged.code}`, `Acknowledged & triaged case ${merged.code}`));
+          if (!updateTicketDesk(merged)) go('ticket', merged.id);
+        }
+      });
+      return;
+    }
+
+    if (action === 'receive-ticket') {
+      if (!canProcessTicket(t, u)) return toast(S.common.denied, true);
+      const body = { received: true };
+      if (t.status === 'new') {
+        body.status = 'assigned';
+        body.assignee = t.assignee || u.id;
+      }
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.history = merged.history || [];
+          merged.history.push({ date: ENV.businessDate, event: 'eventReceived', actor: u.id, note: tr(`Đơn vị tiếp nhận bởi ${u.name}`, `Unit intake recorded by ${tx(u.name)}`) });
+          persist();
+          toast(tr('Đã tiếp nhận xử lý phiếu.', 'Case acknowledged.'));
+          go('ticket', merged.id);
+        }
+      });
+      return;
+    }
+
+    if (action === 'pause-sla') {
+      if (!canProcessTicket(t, u)) return toast(S.common.denied, true);
+      const reason = tr('Chờ kỹ sư bổ sung thông tin', 'Awaiting additional details from engineer');
+      const body = { slaPaused: true, pauseReason: reason };
+      if (t.status !== 'waiting' && ['assigned', 'progress'].includes(t.status)) body.status = 'waiting';
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.history = merged.history || [];
+          merged.history.push({ date: ENV.businessDate, event: 'eventWaiting', actor: u.id, note: tr('Tạm dừng SLA chờ kỹ sư bổ sung thông tin', 'SLA paused awaiting engineer details') });
+          persist();
+          toast(tr('Đã tạm dừng SLA.', 'SLA paused.'));
+          if (!updateTicketDesk(merged)) go('ticket', merged.id);
+        }
+      });
+      return;
+    }
+
+    if (action === 'resume-sla') {
+      if (!canProcessTicket(t, u)) return toast(S.common.denied, true);
+      const body = { slaPaused: false, pauseReason: '' };
+      if (t.status === 'waiting') body.status = 'progress';
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.history = merged.history || [];
+          merged.history.push({ date: ENV.businessDate, event: 'eventProgress', actor: u.id, note: tr('Tiếp tục xử lý sau khi nhận đủ thông tin, kích hoạt lại đồng hồ SLA', 'Resumed processing after receiving info; SLA clock restarted') });
+          persist();
+          toast(tr('Đã kích hoạt lại đồng hồ SLA.', 'SLA clock resumed.'));
+          if (!updateTicketDesk(merged)) go('ticket', merged.id);
+        }
+      });
+      return;
+    }
+
+    if (action === 'claim-ticket') {
+      if (!canAssignTicket(t, u.id)) return toast(S.common.denied, true);
+      const body = { assignee: u.id };
+      if (t.status === 'new') body.status = 'assigned';
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.history = merged.history || [];
+          merged.history.push({ date: ENV.businessDate, event: 'eventAssigned', actor: u.id, note: `${u.name} tự nhận thụ lý phiếu.` });
+          persist();
+          renderPage(true);
+          toast(tr(`Đã nhận xử lý phiếu ${merged.code}`, `Claimed ticket ${merged.code}`));
+        }
+      });
+      return;
+    }
+
+    if (action === 'dept-receive-ticket') {
+      if (!canDeptReceiveTicket(t, u)) return toast(S.common.denied, true);
+      const body = { received: true };
+      if (['new', 'assigned'].includes(t.status)) body.status = 'progress';
+      patchServerTicket(t, body, {
+        onSuccess: merged => {
+          merged.deptReceived = true;
+          merged.deptReceivedAt = ENV.businessDate;
+          merged.deptReceivedBy = u.id;
+          merged.history = merged.history || [];
+          merged.history.push({
+            date: ENV.businessDate,
+            event: 'eventDeptReceived',
+            actor: u.id,
+            note: tr(`${S.tickets.depts[merged.primaryDept] || merged.primaryDept} tiếp nhận xử lý (${u.name})`, `${S.tickets.depts[merged.primaryDept] || merged.primaryDept} acknowledged case (${tx(u.name)})`)
+          });
+          persist();
+          toast(S.tickets.deptReceivedToast);
+          renderPage(true);
+        }
+      });
+    }
+  });
+
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.id !== 'assign-dept-form') return;
+    const ticketId = form.dataset.id;
+    const t = db?.tickets?.find(x => x.id === ticketId);
+    if (!t || !isServerBackedTicket(t)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const u = currentUser();
+    if (!canProcessTicket(t, u)) return toast(S.common.denied, true);
+    const fd = new FormData(form);
+    const primaryDept = String(fd.get('primaryDept') || 'HR');
+    const supportingDepts = fd.getAll('supportingDepts').map(String).filter(d => d !== primaryDept);
+    const note = String(fd.get('deptNote') || '').trim();
+    const prevPrimary = t.primaryDept || 'HR';
+    const body = { primaryDept, supportingDepts };
+    if (note) body.routingNote = note;
+    if (t.status === 'new') body.status = 'assigned';
+    patchServerTicket(t, body, {
+      form,
+      onSuccess: merged => {
+        if (primaryDept === 'HR') {
+          merged.deptReceived = !!merged.received;
+          merged.deptReceivedAt = merged.received ? merged.receivedAt : null;
+          merged.deptReceivedBy = merged.received ? merged.receivedBy : null;
+        } else if (prevPrimary !== primaryDept) {
+          merged.deptReceived = false;
+          merged.deptReceivedAt = null;
+          merged.deptReceivedBy = null;
+        }
+        merged.history = merged.history || [];
+        merged.history.push({
+          date: ENV.businessDate,
+          event: 'eventDeptAssigned',
+          actor: u.id,
+          note: `Điều phối: Chủ trì [${S.tickets.depts[primaryDept] || primaryDept}], Phối hợp [${supportingDepts.map(d => S.tickets.depts[d] || d).join(', ') || 'Không'}]`
+        });
+        if (note) {
+          merged.internalNotes = merged.internalNotes || [];
+          merged.internalNotes.push({
+            id: uid('IN'),
+            author: u.id,
+            text: `[Điều phối: ${S.tickets.depts[primaryDept] || primaryDept}] ${note}`,
+            date: ENV.businessDate
+          });
+        }
+        state.deptCoordOpen = false;
+        persist();
+        toast(S.tickets.deptCoordSaved);
+        renderPage(true);
+      }
+    });
+  });
+
+  function downloadTicketAttachment(id, index) {
+    const t = db.tickets.find(x => x.id === id);
+    if (!canReadTicket(t, currentUser(), state.ticketToken)) return toast(S.common.denied, true);
+    const f = t.attachments[Number(index)];
+    if (!f || !allowedFileType(f.type) || !f.data?.startsWith('data:')) return toast(S.common.unavailable, true);
+    downloadDataFile(f);
+  }
+  function downloadDataFile(f) {
+    try {
+      const raw = atob(f.data.split(',')[1]), bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+      downloadBlob(new Blob([bytes], { type: f.type }), f.name);
+    } catch {
+      toast(S.common.fileError, true);
+    }
+  }
   function exportAllTickets() {
     const u = currentUser();
     if (!u || !hrStaff(u)) return toast(S.common.denied, true);
