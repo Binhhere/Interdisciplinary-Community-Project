@@ -217,6 +217,18 @@ def create_anonymous_ticket(page, base, width, title, shots):
     assert receipt.locator("xpath=ancestor::*[@role='dialog']").count() == 0, "Ticket receipt should be inline"
     assert_absent_from_storage(page, title, "Dữ liệu giả lập để kiểm tra tra cứu phiếu báo cáo.", key)
     shot(page, shots, width, "receipt", RECEIPT_KEY)
+    if width == 390:
+        assert "Lưu mã phiếu và khóa tra cứu" in page.locator("#page").inner_text(), (
+            "Anonymous ticket receipt must tell the sender to save both values"
+        )
+        copy_code = f'[data-action="copy-code"][data-code="{ticket["code"]}"]'
+        copy_key = '[data-action="copy-ticket-lookup-key"]'
+        assert_layout(page, width, copy_code, copy_key)
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+        for selector, expected in ((copy_code, ticket["code"]), (copy_key, key)):
+            page.locator(selector).tap()
+            page.wait_for_function("text => navigator.clipboard.readText().then(value => value === text)", arg=expected)
+        print("390px: receipt identifies and copies both values needed for anonymous lookup", flush=True)
     return ticket["code"], key
 
 

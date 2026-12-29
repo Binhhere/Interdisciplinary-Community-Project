@@ -33,6 +33,7 @@ UI_PRIVATE = "[RIENG-TU-UI-W1] Câu hỏi riêng trước khi gọi HR"
 HANDOFF_Q = "Phụ cấp độc hại tháng 10 của tôi chưa thấy, nhờ kiểm tra"
 FOLLOW_UP = "Em bổ sung: bảng công tháng 10 đã ký."
 HR_REPLY = "HR-W1-REPLY: Đã nhận, HR kiểm tra phụ cấp ngay."
+HR_DRAFT = "Em có thể gửi thêm bản xác nhận."
 CUSTOM = "Bỏ câu chào, nêu thẳng số liệu."
 MEMORY = "Luôn dùng gạch đầu dòng ngắn"
 
@@ -427,11 +428,36 @@ def run_pass(browser, width: int, theme: str, shots: Path | None) -> None:
         check(OLD_PRIVATE not in leak["ls"] and "RIENG-TU-UI-W1" not in leak["ls"], f"{tag}: HR localStorage holds no private history")
 
         # ---------- ILD-001 sees HR reply with distinct styling ----------
+        if mobile:
+            pe.fill("#crema-input", HR_DRAFT)
         with pe.expect_response(lambda r: r.url.endswith(f"/api/portal/hr-chat/{new_id}") and r.request.method == "GET"):
-            pe.locator("[data-action=refresh-hr-chat]").click()
+            refresh = pe.locator("[data-action=refresh-hr-chat]")
+            refresh.tap() if mobile else refresh.click()
         hr_msg_el = pe.locator(".hr-staff-msg", has_text=HR_REPLY)
         expect(hr_msg_el).to_be_visible()
         expect(hr_msg_el.locator(".hr-staff-badge")).to_contain_text("Phòng Nhân sự")
+        if mobile:
+            draft_kept = check(
+                pe.locator("#crema-input").input_value() == HR_DRAFT,
+                f"{tag}: HR refresh preserves the unsent message",
+            )
+            composer_reachable = check(pe.evaluate("""() =>
+                ['#crema-input', '#crema-form button[type=submit]'].every(selector => {
+                    const control = document.querySelector(selector);
+                    const bounds = control.getBoundingClientRect();
+                    const hit = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+                    return control.contains(hit);
+                })
+            """), f"{tag}: HR refresh leaves the message input and send button tappable")
+            if draft_kept and composer_reachable:
+                with pe.expect_response(
+                    lambda r: r.url.endswith(f"/api/portal/hr-chat/{new_id}/message") and r.request.method == "POST"
+                ) as draft_sent:
+                    pe.locator("#crema-form button[type=submit]").tap()
+                check(
+                    draft_sent.value.ok and HR_DRAFT in draft_sent.value.request.post_data,
+                    f"{tag}: tap sends the preserved draft to HR",
+                )
         styles = pe.evaluate("""() => {
             const pick = el => { if (!el) return null; const s = getComputedStyle(el);
               return {bl: s.borderLeftWidth + ' ' + s.borderLeftColor, bc: s.borderTopColor, bg: s.backgroundColor}; };

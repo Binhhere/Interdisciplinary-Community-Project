@@ -2,7 +2,7 @@
     const requireLookupKey = !(typeof isPortalStaticDemo === 'function' && isPortalStaticDemo());
     const prefillCode = state.lookupPrefillCode || '';
     state.lookupPrefillCode = null;
-    const lookupKeyField = requireLookupKey ? `<div class="field"><label for="lookup-key">${esc(tr('Mã tra cứu bảo mật', 'Private lookup key'))}</label><input name="lookupKey" id="lookup-key" type="password" autocomplete="off" spellcheck="false"></div><button type="button" class="btn ghost" id="ticket-lookup-renew" data-action="ticket-lookup-renew">${esc(tr('Cấp lại khóa tra cứu', 'Reissue lookup key'))}</button>` : '';
+    const lookupKeyField = requireLookupKey ? `<div class="field"><label for="lookup-key">${esc(tr('Khóa tra cứu', 'Private lookup key'))}</label><input name="lookupKey" id="lookup-key" type="password" autocomplete="off" spellcheck="false"></div><button type="button" class="btn ghost" id="ticket-lookup-renew" data-action="ticket-lookup-renew">${esc(tr('Cấp lại khóa tra cứu', 'Reissue lookup key'))}</button>` : '';
     if (typeof isMobileShell === 'function' && isMobileShell()) {
       return `
         <div>
@@ -16,7 +16,9 @@
               ${lookupKeyField}
               <button type="submit" class="btn primary w100">${icon('search', 'sm')}<span>${S.qr.lookup}</span></button>
             </form>
-            <div class="notice mt16">${icon('qr', 'sm')}<span>${tr('Nhập mã phiếu và mã tra cứu bảo mật trên phiếu xác nhận.', 'Enter the ticket ID and private lookup key from your receipt.')}</span></div>
+            <div class="notice mt16">${icon('qr', 'sm')}<span>${requireLookupKey
+              ? tr('Nhập mã phiếu và khóa tra cứu trên biên nhận.', 'Enter the ticket ID and lookup key from your receipt.')
+              : tr('Nhập mã phiếu trên biên nhận.', 'Enter the ticket ID from your receipt.')}</span></div>
           </div>
         </div>
       `;

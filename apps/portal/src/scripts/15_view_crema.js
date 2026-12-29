@@ -562,13 +562,24 @@ function loadUserHrChats(userId, { showToast = false } = {}) {
     });
 }
 
-function refreshSingleHrChat(sessionId, { showToast = true } = {}) {
+function refreshSingleHrChat(sessionId, { showFeedback = true } = {}) {
   const u = currentUser();
   if (!u || !sessionId) return Promise.resolve(null);
+  const conversationId = state.cremaActiveConvId;
+  const requestEpoch = epoch;
+  const onSameAccount = () => epoch === requestEpoch && state.userId === u.id;
+  const onSameConversation = () => onSameAccount() && state.route === 'chatbot' &&
+    state.cremaActiveConvId === conversationId;
+  const reportRefresh = text => {
+    if (!showFeedback || !onSameConversation()) return;
+    const status = $('.hr-session-bar [data-hr-refresh-status]');
+    if (status) status.textContent = text;
+  };
   if (!isCremaPortalHttpMode()) {
-    if (showToast) toast(tr('Đang ở chế độ cục bộ (không kết nối máy chủ).', 'Running in local static mode.'));
+    reportRefresh(tr('Chế độ xem thử cục bộ.', 'Local preview mode.'));
     return Promise.resolve(null);
   }
+  reportRefresh(tr('Đang làm mới…', 'Refreshing…'));
   return fetch(`${ENV.portalApiBase}/hr-chat/${encodeURIComponent(sessionId)}`, {
     method: 'GET',
     credentials: 'same-origin',
@@ -577,16 +588,29 @@ function refreshSingleHrChat(sessionId, { showToast = true } = {}) {
     .then(async r => {
       const data = await r.json().catch(() => null);
       if (!r.ok || !data) throw new Error(data?.error || S.common.error);
+      if (!onSameAccount()) return null;
       upsertCremaHrSession(data);
-      if (showToast) toast(tr('Đã làm mới phản hồi HR.', 'HR replies refreshed.'));
-      if (state.route === 'chatbot') {
+      if (onSameConversation()) {
+        const input = $('#crema-form.is-hr-live-mode #crema-input');
+        const draft = input?.value;
+        const selectionStart = input?.selectionStart;
+        const selectionEnd = input?.selectionEnd;
+        const composerFocused = input && document.activeElement === input;
+        const refreshFocused = document.activeElement?.matches('[data-action="refresh-hr-chat"]');
         renderPage(true);
-        scrollChat();
+        const composer = $('#crema-form.is-hr-live-mode #crema-input');
+        if (composer && draft !== undefined) {
+          composer.value = draft;
+          composer.setSelectionRange(selectionStart, selectionEnd);
+        }
+        if (composerFocused && composer) composer.focus({ preventScroll: true });
+        else if (refreshFocused) $('[data-action="refresh-hr-chat"]')?.focus({ preventScroll: true });
+        reportRefresh(tr('Đã làm mới.', 'Refreshed.'));
       }
       return data;
     })
     .catch(err => {
-      if (showToast) toast(err?.message || S.common.error, true);
+      reportRefresh(err?.message || S.common.error);
       return null;
     });
 }
@@ -891,6 +915,7 @@ function renderActiveHrSessionBar(openHr) {
           </span>
           ${openHr.anonymous ? `<span class="badge st-violet sm">${icon('lock', 'xs')} ${esc(tr('Ẩn danh', 'Anonymous'))}</span>` : ''}
           <span class="caption muted num">${esc(openHr.id)}</span>
+          <span class="caption muted" data-hr-refresh-status role="status"></span>
         </div>
         <div class="hr-session-bar-actions">
           <button type="button" class="btn ghost sm hr-bar-btn" data-action="refresh-hr-chat" data-id="${esc(openHr.id)}">
@@ -2616,13 +2641,13 @@ function toggleCremaCitation(control) {
       state.cremaActiveConvId = convId;
       cremaHrChatState.closeRatingSessionId = null;
       go('chatbot', convId);
-      if (sessId && isCremaPortalHttpMode()) refreshSingleHrChat(sessId, { showToast: false });
+      if (sessId && isCremaPortalHttpMode()) refreshSingleHrChat(sessId, { showFeedback: false });
       return;
     }
 
     if (action === 'refresh-hr-chat') {
       const sessId = control.dataset.id;
-      if (sessId) refreshSingleHrChat(sessId, { showToast: true });
+      if (sessId) refreshSingleHrChat(sessId);
       return;
     }
 

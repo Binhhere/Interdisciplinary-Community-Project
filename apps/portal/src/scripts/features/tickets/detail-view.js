@@ -2,10 +2,10 @@ function anonymousLookupKeyMarkup(t) {
   const showKey = Boolean(state.ticketLookupKey && (state.justCreatedTicket === t.id || state.ticketLookupNoticeId === t.id || state.ticketLookupNoticeId === t.code));
   if (!t?.anonymous || (!showKey && t.viewerScope !== 'owner')) return '';
   return `<section class="notice success stack-sm" id="ticket-lookup-receipt" role="status">
-    <strong>${esc(tr('Mã tra cứu bảo mật', 'Private lookup key'))}</strong>
-    ${showKey ? `<input id="ticket-lookup-key-value" class="num" type="text" value="${esc(state.ticketLookupKey)}" aria-label="${esc(tr('Mã tra cứu bảo mật', 'Private lookup key'))}" readonly autocomplete="off"><button type="button" class="btn ghost" data-action="copy-ticket-lookup-key">${icon('copy','sm')}${esc(S.common.copy)}</button>` : ''}
-    ${t.viewerScope === 'owner' ? `<button type="button" class="btn ghost" id="ticket-lookup-renew" data-action="ticket-lookup-renew" data-id="${esc(t.id)}">${esc(tr('Cấp mã tra cứu mới', 'Issue a new lookup key'))}</button>` : ''}
-    ${showKey ? `<span class="small">${esc(tr('Lưu khóa này an toàn. Khóa cũ sẽ mất hiệu lực khi cấp khóa mới.', 'Save this key securely. Issuing a new key disables the previous one.'))}</span>` : ''}
+    <strong>${esc(tr('Khóa tra cứu', 'Private lookup key'))}</strong>
+    ${showKey ? `<input id="ticket-lookup-key-value" class="num" type="text" value="${esc(state.ticketLookupKey)}" aria-label="${esc(tr('Khóa tra cứu', 'Private lookup key'))}" readonly autocomplete="off"><button type="button" class="btn ghost" data-action="copy-ticket-lookup-key">${icon('copy','sm')}${esc(tr('Sao chép khóa', 'Copy key'))}</button>` : ''}
+    ${t.viewerScope === 'owner' ? `<button type="button" class="btn ghost" id="ticket-lookup-renew" data-action="ticket-lookup-renew" data-id="${esc(t.id)}">${esc(tr('Cấp lại khóa tra cứu', 'Reissue lookup key'))}</button>` : ''}
+    ${showKey ? `<span class="small">${esc(tr('Lưu mã phiếu và khóa tra cứu ở nơi an toàn. Khóa cũ hết hiệu lực khi cấp khóa mới.', 'Keep the ticket ID and lookup key somewhere safe. Issuing a new key disables the previous one.'))}</span>` : ''}
   </section>`;
 }
 
@@ -60,7 +60,7 @@ function openTicketTimelineSheet(id) {
         ${state.justCreatedTicket === t.id ? `
           <div class="m-pad" style="background:var(--st-green-bg);color:var(--st-green-fg);border-bottom:1px solid var(--st-green-bd)">
             <strong>${esc(fmt(S.tickets.sent, { code: t.code }))}</strong>
-            ${t.anonymous ? `<div class="small mt4">${esc(S.tickets.keepCode)}</div>` : ''}
+            ${t.anonymous && !state.ticketLookupKey ? `<div class="small mt4">${esc(S.tickets.keepCode)}</div>` : ''}
           </div>
         ` : ''}
         ${anonymousLookupKeyMarkup(t)}
@@ -279,7 +279,7 @@ function renderTicketDetailPage(id) {
             <div class="notice success between wrap gap12 mb16" role="status">
               <div class="stack-sm">
                 <strong>${esc(fmt(S.tickets.sent, { code: t.code }))}</strong>
-                ${t.anonymous ? `<span class="small">${esc(S.tickets.keepCode)}</span>` : ''}
+                ${t.anonymous && !state.ticketLookupKey ? `<span class="small">${esc(S.tickets.keepCode)}</span>` : ''}
               </div>
               ${btn(S.common.copy, 'copy-code', 'copy', 'ghost', `data-code="${t.code}"`)}
             </div>
